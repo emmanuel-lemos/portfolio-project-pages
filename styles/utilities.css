@@ -1,5 +1,31 @@
 /* =======================================================
-   TYPOGRAPHY
+   LAYOUT
+   ======================================================= */
+
+.container {
+  width: 100%;
+
+  max-width: var(--container);
+
+  margin-inline: auto;
+
+  padding-inline: 1.5rem;
+}
+
+.section-spacing {
+  padding-block: var(--section-spacing);
+}
+
+.content-spacing {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: var(--content-spacing);
+}
+
+/* =======================================================
+   TEXT
    ======================================================= */
 
 .text-title {
@@ -26,23 +52,21 @@
   color: var(--color-accent);
 }
 
-.text-on-accent {
-  color: var(--text-on-accent);
-}
-
 .text-gradient {
   background: var(--gradient-accent);
+
   -webkit-background-clip: text;
+
   background-clip: text;
+
   -webkit-text-fill-color: transparent;
 }
 
-
 /* =======================================================
-   BACKGROUNDS
+   SURFACES
    ======================================================= */
 
-.bg-main {
+.bg-primary {
   background: var(--background-primary);
 }
 
@@ -54,33 +78,93 @@
   background: var(--background-tertiary);
 }
 
-.bg-surface-1 {
+.surface-1 {
   background: var(--surface-1);
 }
 
-.bg-surface-2 {
+.surface-2 {
   background: var(--surface-2);
 }
 
-.bg-surface-3 {
+.surface-3 {
   background: var(--surface-3);
 }
 
-.bg-surface-4 {
+.surface-4 {
   background: var(--surface-4);
 }
 
+/* =======================================================
+   GLASS
+   ======================================================= */
+
+.glass {
+  background: rgb(var(--glass-bg) / var(--glass-alpha));
+
+  border: 1px solid rgb(var(--glass-bg) / var(--glass-border-alpha));
+
+  backdrop-filter: blur(var(--glass-blur));
+
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+.glass-card {
+  background: var(--surface-1);
+
+  border: 1px solid var(--border);
+
+  backdrop-filter: blur(var(--glass-blur));
+
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+
+  transition:
+    background var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.glass-card:hover {
+  background: var(--surface-2);
+
+  border-color: var(--border-accent);
+
+  box-shadow: var(--shadow-accent);
+}
+
+/* =======================================================
+   PANELS
+   ======================================================= */
+
+.panel {
+  background: var(--surface-1);
+
+  border: 1px solid var(--border);
+
+  border-radius: var(--radius-xl);
+}
+
+.panel-hover {
+  transition: var(--transition-base);
+}
+
+.panel-hover:hover {
+  background: var(--surface-2);
+
+  border-color: var(--border-accent);
+
+  box-shadow: var(--shadow-accent);
+}
 
 /* =======================================================
    BORDERS
    ======================================================= */
 
-.border-soft {
-  border: 1px solid var(--border-soft);
-}
-
 .border-default {
   border: 1px solid var(--border);
+}
+
+.border-soft {
+  border: 1px solid var(--border-soft);
 }
 
 .border-strong {
@@ -90,203 +174,6 @@
 .border-accent {
   border: 1px solid var(--border-accent);
 }
-
-.border-accent-strong {
-  border: 1px solid var(--border-accent-strong);
-}
-
-.border-top-soft {
-  border-top: 1px solid var(--border-soft);
-}
-
-.border-bottom-soft {
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.border-right-soft {
-  border-right: 1px solid var(--border-soft);
-}
-
-
-/* =======================================================
-   GLASS
-   ======================================================= */
-
-.glass {
-  background: rgb(var(--glass-bg) / var(--glass-alpha));
-  border: 1px solid rgb(var(--glass-bg) / var(--glass-border-alpha));
-
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.glass-card {
-  background: var(--surface-1);
-
-  border: 1px solid var(--border);
-
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-
-  transition:
-    background var(--transition-base),
-    border-color var(--transition-base),
-    box-shadow var(--transition-base);
-}
-
-.glass-card:hover {
-
-  background: var(--surface-2);
-
-  border-color: var(--border-accent);
-
-  box-shadow: var(--shadow-accent);
-
-}
-
-
-/* =======================================================
-   PANELS
-   ======================================================= */
-
-.panel {
-
-  background: var(--surface-1);
-
-  border: 1px solid var(--border);
-
-  border-radius: var(--radius-lg);
-
-}
-
-.panel-hover {
-
-  transition: var(--transition-base);
-
-}
-
-.panel-hover:hover {
-
-  background: var(--surface-2);
-
-  border-color: var(--border-accent);
-
-  box-shadow: var(--shadow-accent);
-
-}
-
-
-/* =======================================================
-   BUTTONS
-   ======================================================= */
-
-.btn-primary {
-
-  display: inline-flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  gap: .5rem;
-
-  padding: .75rem 1.5rem;
-
-  border-radius: var(--radius-md);
-
-  background: var(--gradient-accent);
-
-  color: var(--text-on-accent);
-
-  font-weight: 600;
-
-  text-decoration: none;
-
-  transition: var(--transition-base);
-
-  box-shadow: var(--shadow-accent);
-
-}
-
-.btn-primary:hover {
-
-  box-shadow: var(--shadow-accent-lg);
-
-  transform: translateY(-2px);
-
-}
-
-.btn-secondary {
-
-  display: inline-flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  gap: .5rem;
-
-  padding: .75rem 1.5rem;
-
-  border-radius: var(--radius-md);
-
-  border: 1px solid var(--border);
-
-  background: var(--surface-1);
-
-  color: var(--text-body);
-
-  text-decoration: none;
-
-  transition: var(--transition-base);
-
-}
-
-.btn-secondary:hover {
-
-  background: var(--surface-2);
-
-  border-color: var(--border-accent);
-
-}
-
-
-/* =======================================================
-   LINKS
-   ======================================================= */
-
-.link {
-
-  color: var(--text-secondary);
-
-  transition: color var(--transition-fast);
-
-  text-decoration: none;
-
-}
-
-.link:hover {
-
-  color: var(--text-title);
-
-}
-
-.link-muted {
-
-  color: var(--text-muted);
-
-  transition: color var(--transition-fast);
-
-  text-decoration: none;
-
-}
-
-.link-muted:hover {
-
-  color: var(--text-secondary);
-
-}
-
 
 /* =======================================================
    SHADOWS
@@ -304,10 +191,13 @@
   box-shadow: var(--shadow-accent-lg);
 }
 
-
 /* =======================================================
    RADIUS
    ======================================================= */
+
+.radius-xs {
+  border-radius: var(--radius-xs);
+}
 
 .radius-sm {
   border-radius: var(--radius-sm);
@@ -329,6 +219,9 @@
   border-radius: var(--radius-2xl);
 }
 
+.radius-full {
+  border-radius: var(--radius-full);
+}
 
 /* =======================================================
    TRANSITIONS
@@ -346,102 +239,127 @@
   transition: var(--transition-slow);
 }
 
-
 /* =======================================================
    EFFECTS
    ======================================================= */
 
 .blur-panel {
+  backdrop-filter: blur(var(--glass-blur));
 
-  backdrop-filter: blur(14px);
-
-  -webkit-backdrop-filter: blur(14px);
-
+  -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
 .glow-accent {
-
   box-shadow:
     0 0 24px rgb(var(--accent) / .25),
-    0 0 64px rgb(var(--accent) / .18);
-
+    0 0 64px rgb(var(--accent) / .12);
 }
-
-.gradient-border {
-
-  position: relative;
-
-}
-
-.gradient-border::before {
-
-  content: "";
-
-  position: absolute;
-
-  inset: 0;
-
-  padding: 1px;
-
-  border-radius: inherit;
-
-  background: var(--gradient-accent);
-
-  -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-
-  -webkit-mask-composite: xor;
-
-          mask-composite: exclude;
-
-  pointer-events: none;
-
-}
-
 
 /* =======================================================
    CODE
    ======================================================= */
 
 .code {
-
   font-family: var(--font-mono);
-
-  color: var(--text-body);
-
-}
-
-.code-accent {
-
-  color: var(--color-accent);
-
 }
 
 .code-panel {
-
   background: var(--surface-1);
 
   border: 1px solid var(--border);
 
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 
-  padding: 1rem;
+  padding: 1.25rem;
+
+  overflow-x: auto;
+}
+
+.container-sm {
+  max-width: 48rem;
+}
+
+.container-md {
+  max-width: 64rem;
+}
+
+.container-lg {
+  max-width: 72rem;
+}
+
+.container-xl {
+  max-width: 80rem;
+}
+
+.glow {
+  position: absolute;
+
+  inset: 0;
+
+  pointer-events: none;
+}
+
+.grid-bg {
+  position: absolute;
+
+  inset: 0;
+
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(
+      rgb(var(--accent) / .04) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgb(var(--accent) / .04) 1px,
+      transparent 1px
+    );
+
+  background-size: 80px 80px;
+}
+
+/* =======================================================
+   ORB
+   ======================================================= */
+
+.orb {
+
+  width: 320px;
+
+  height: 320px;
+
+  pointer-events: none;
+
+  position: absolute;
+
+  border-radius: var(--radius-full);
+
+  background:
+    radial-gradient(
+      circle,
+      rgb(var(--accent) / .16),
+      rgb(var(--background-primary) / .15) 70%,
+      transparent 76%
+    );
+
+  filter: blur(1px);
+
+  box-shadow:
+    0 0 80px rgb(var(--accent) / .1);
 
 }
 
-.container{
+/* =======================================================
+   APP
+   ======================================================= */
 
-  width:100%;
+.app {
 
-  max-width:72rem;
+  min-height: 100vh;
 
-  margin-left:auto;
-
-  margin-right:auto;
-
-  padding-left:1.5rem;
-
-  padding-right:1.5rem;
+  background:
+    var(--background-primary);
 
 }

@@ -1,0 +1,80 @@
+/* =======================================================
+   RESET
+   ======================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+
+  background: var(--background-primary);
+  color: var(--text-body);
+
+  font-family: var(--font-sans);
+
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  background: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+
+/* =======================================================
+   SELECTION
+   ======================================================= */
+
+::selection {
+  background: rgb(var(--accent) / .28);
+  color: var(--text-title);
+}
+
+
+/* =======================================================
+   ROOT
+   ======================================================= */
+
+#root {
+  min-height: 100vh;
+}
