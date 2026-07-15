@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+
+@import './variables.css';
+
+@import './base.css';
+
+@import './utilities.css';
+
+@import './animations.css';
+
+@import './scrollbar.css';
+
+@import './components.css';
