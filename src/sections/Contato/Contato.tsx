@@ -1,0 +1,152 @@
+import GridBg from '@/components/ui/GridBg'
+import Glow from '@/components/ui/Glow'
+import Orb from '@/components/ui/Orb'
+import SectionLabel from '@/components/ui/SectionLabel'
+
+import { useProjectData } from '@/hooks/useProjectData'
+
+import type { ContactLink } from '@/types/project'
+
+import { ContatoProps } from './Contato.types'
+
+export default function Contato({
+  className = '',
+}: ContatoProps) {
+
+  const {
+    t,
+    assets,
+  } = useProjectData()
+
+
+
+  if (!t) {
+
+    return null
+
+  }
+
+  const contato =
+    t.contato
+
+  return (
+
+    <section
+      id="contato"
+      className={[
+        'contact',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+
+      <GridBg />
+
+      <Glow
+        cx="50%"
+        cy="50%"
+        opacity={0.12}
+        size="80% 70%"
+      />
+
+      <Orb
+        style={{
+          top: '10%',
+          right: '10%',
+          opacity: 0.3,
+          animation: 'float-a 6s ease-in-out infinite',
+        }}
+      />
+
+      <div className="contact-content">
+
+        <SectionLabel>
+
+          {t.sectionLabels.contato}
+
+        </SectionLabel>
+
+        <h2 className="contact-title">
+
+          {contato.title}
+
+          <br />
+
+          <span className="text-gradient">
+
+            {contato.highlight}
+
+          </span>
+
+        </h2>
+
+        <p className="contact-description">
+
+          {contato.description}
+
+        </p>
+
+        <div className="contact-actions">
+
+          {contato.links.map(
+            (link: ContactLink) => (
+
+              <a
+                key={link.label}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary"
+              >
+
+                {link.label}
+
+              </a>
+
+            ),
+          )}
+
+        </div>
+
+        <div className="contact-divider" />
+
+        <div className="contact-footer-content">
+
+          <span className="contact-footer-text">
+
+            © {new Date().getFullYear()} {contato.footerName}
+
+          </span>
+
+          <div className="contact-footer-links">
+
+            {contato.links.map(
+              (link: ContactLink) => (
+
+                <a
+                  key={`footer-${link.label}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="contact-footer-link"
+                >
+
+                  {link.label}
+
+                </a>
+
+              ),
+            )}
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  )
+
+}

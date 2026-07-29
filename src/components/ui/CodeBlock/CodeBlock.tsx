@@ -37,9 +37,9 @@ export default function CodeBlock({
 
 
       <pre className="code">
-
+      <code>
         {code}
-
+      </code>
       </pre>
 
     </div>

@@ -1,13 +1,24 @@
-import lattice from './lattice'
-import ecommerce from './ecommerce'
-import analytics from './analytics'
+import type { ProjectData } from '@/types/project'
 
-export const PROJECTS = {
 
-lattice,
+import emmanuelPortfolio from './emmanuel-portfolio'
+import projectExample from './project-example'
 
-ecommerce,
 
-analytics
+
+const projects: Record<string, ProjectData> = {
+
+
+  'emmanuel-portfolio':
+    emmanuelPortfolio,
+
+
+  'project-example':
+    projectExample,
+
 
 }
+
+
+
+export default projects

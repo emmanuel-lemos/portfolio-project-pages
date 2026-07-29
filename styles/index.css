@@ -1,17 +1,25 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-@import "./tokens.css";
+@import './tokens.css';
 
-@import "./theme.css";
+@import './theme.css';
 
-@import "./typography.css";
+@import './typography.css';
 
-@import "./base.css";
+@import './base.css';
 
-@import "./utilities.css";
+@import './utilities.css';
 
-@import "./components.css";
+@import './components.css';
 
-@import "./animations.css";
+@import './animations.css';
 
-@import "./scrollbar.css";
+@import './scrollbar.css';
+
+@import './prints.css';
+
+@import './responsividade.css';
+
+@import './lightbox.css';
+
+@import './notfound.css';

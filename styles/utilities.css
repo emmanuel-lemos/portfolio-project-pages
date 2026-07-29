@@ -251,8 +251,8 @@
 
 .glow-accent {
   box-shadow:
-    0 0 24px rgb(var(--accent) / .25),
-    0 0 64px rgb(var(--accent) / .12);
+    0 0 24px rgb(var(--accent) / 0.25),
+    0 0 64px rgb(var(--accent) / 0.12);
 }
 
 /* =======================================================
@@ -307,15 +307,8 @@
   pointer-events: none;
 
   background-image:
-    linear-gradient(
-      rgb(var(--accent) / .04) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      90deg,
-      rgb(var(--accent) / .04) 1px,
-      transparent 1px
-    );
+    linear-gradient(rgb(var(--accent) / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--accent) / 0.04) 1px, transparent 1px);
 
   background-size: 80px 80px;
 }
@@ -325,7 +318,6 @@
    ======================================================= */
 
 .orb {
-
   width: 320px;
 
   height: 320px;
@@ -336,19 +328,16 @@
 
   border-radius: var(--radius-full);
 
-  background:
-    radial-gradient(
-      circle,
-      rgb(var(--accent) / .16),
-      rgb(var(--background-primary) / .15) 70%,
-      transparent 76%
-    );
+  background: radial-gradient(
+    circle,
+    rgb(var(--accent) / 0.16),
+    rgb(var(--background-primary) / 0.15) 70%,
+    transparent 76%
+  );
 
   filter: blur(1px);
 
-  box-shadow:
-    0 0 80px rgb(var(--accent) / .1);
-
+  box-shadow: 0 0 80px rgb(var(--accent) / 0.1);
 }
 
 /* =======================================================
@@ -356,10 +345,7 @@
    ======================================================= */
 
 .app {
-
   min-height: 100vh;
 
-  background:
-    var(--background-primary);
-
+  background: var(--background-primary);
 }

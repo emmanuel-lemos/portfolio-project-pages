@@ -9,3 +9,7 @@ vite.config.*.timestamp-*
 *-debug.log*
 .claude-replay.*
 .tmp-*
+.DS_Store
+.vscode/settings.json
+.vercel
+.env.local

@@ -1,0 +1,111 @@
+import type { ArchitectureData } from '@/types/project'
+
+const arquitetura: ArchitectureData = {
+  title: 'Arquitetura pensada para',
+  highlight: 'escalabilidade e manutenção.',
+
+  stack: [
+    {
+      name: 'React',
+      role: 'Interface',
+      color: '#61dafb',
+    },
+
+    {
+      name: 'TypeScript',
+      role: 'Tipagem',
+      color: '#3178c6',
+    },
+
+    {
+      name: 'Vite',
+      role: 'Build',
+      color: '#646cff',
+    },
+
+    {
+      name: 'CSS',
+      role: 'Estilos',
+      color: '#1572b6',
+    },
+
+    {
+      name: 'Git',
+      role: 'Versionamento',
+      color: '#f05032',
+    },
+
+    {
+      name: 'Vercel',
+      role: 'Deploy',
+      color: '#ffffff',
+    },
+  ],
+
+  diagram: {
+    image: '/projects/example/architecture.webp',
+
+    caption:
+      'Exemplo de arquitetura modular, separando componentes, dados, lógica e recursos estáticos para facilitar evolução e manutenção.',
+  },
+
+  code: {
+    snippets: [
+      {
+        tech: 'React',
+        lang: 'tsx',
+        code: `export default function Home() {
+  return (
+    <main>
+      <Hero />
+    </main>
+  )
+}`,
+      },
+
+      {
+        tech: 'TypeScript',
+        lang: 'ts',
+        code: `interface Project {
+  title: string
+  description: string
+}`,
+      },
+
+      {
+        tech: 'Vite',
+        lang: 'ts',
+        code: `import { defineConfig } from 'vite'
+
+export default defineConfig({})`,
+      },
+
+      {
+        tech: 'CSS',
+        lang: 'css',
+        code: `.card {
+  border-radius: 1rem;
+  padding: 1.5rem;
+}`,
+      },
+
+      {
+        tech: 'Git',
+        lang: 'bash',
+        code: `git add .
+git commit -m "feat: add project"
+git push`,
+      },
+
+      {
+        tech: 'Vercel',
+        lang: 'json',
+        code: `{
+  "framework": "vite"
+}`,
+      },
+    ],
+  },
+}
+
+export default arquitetura

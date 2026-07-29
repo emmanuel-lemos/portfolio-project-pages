@@ -75,7 +75,7 @@ pre {
 }
 
 ::selection {
-  background: rgb(var(--accent) / .25);
+  background: rgb(var(--accent) / 0.25);
 
   color: white;
 }

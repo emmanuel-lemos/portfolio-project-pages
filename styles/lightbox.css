@@ -1,0 +1,258 @@
+/* ==========================================================
+   IMAGE LIGHTBOX
+========================================================== */
+
+.image-lightbox {
+
+  position: fixed;
+
+  inset: 0;
+
+  z-index: 9999;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  padding: 3rem;
+
+  background: rgba(6, 6, 10, 0.88);
+
+  backdrop-filter: blur(14px);
+
+  animation: imageLightboxFade .25s ease;
+
+}
+
+
+
+
+/* ==========================================================
+   GLOW
+========================================================== */
+
+.image-lightbox-glow {
+
+  position: absolute;
+
+  width: 900px;
+
+  height: 900px;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(168,85,247,.18) 0%,
+      rgba(168,85,247,.08) 35%,
+      transparent 75%
+    );
+
+  filter: blur(90px);
+
+  pointer-events: none;
+
+}
+
+
+
+
+/* ==========================================================
+   CONTENT
+========================================================== */
+
+.image-lightbox-content {
+
+  position: relative;
+
+  z-index: 2;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  max-width: min(1500px, 95vw);
+
+  max-height: 90vh;
+
+  animation: imageLightboxScale .25s ease;
+
+}
+
+
+
+
+.image-lightbox-content img {
+
+  display: block;
+
+  max-width: 100%;
+
+  max-height: 90vh;
+
+  object-fit: contain;
+
+  border-radius: 1rem;
+
+  border: 1px solid rgba(255,255,255,.08);
+
+  background: #0b0b10;
+
+  box-shadow:
+    0 35px 90px rgba(0,0,0,.75),
+    0 0 70px rgba(168,85,247,.08);
+
+}
+
+
+
+
+/* ==========================================================
+   CLOSE
+========================================================== */
+
+.image-lightbox-close {
+
+  position: fixed;
+
+  top: 2rem;
+
+  right: 2rem;
+
+  z-index: 3;
+
+  width: 52px;
+
+  height: 52px;
+
+  border: none;
+
+  border-radius: 999px;
+
+  cursor: pointer;
+
+  font-size: 2rem;
+
+  line-height: 1;
+
+  color: rgba(255,255,255,.82);
+
+  background: rgba(255,255,255,.05);
+
+  border: 1px solid rgba(255,255,255,.08);
+
+  backdrop-filter: blur(20px);
+
+  transition:
+    .25s ease;
+
+}
+
+
+
+
+.image-lightbox-close:hover {
+
+  color: white;
+
+  background: rgba(168,85,247,.18);
+
+  border-color: rgba(168,85,247,.35);
+
+  transform: scale(1.06);
+
+}
+
+
+
+
+/* ==========================================================
+   ANIMATIONS
+========================================================== */
+
+@keyframes imageLightboxFade {
+
+  from {
+
+    opacity: 0;
+
+  }
+
+  to {
+
+    opacity: 1;
+
+  }
+
+}
+
+
+
+
+@keyframes imageLightboxScale {
+
+  from {
+
+    opacity: 0;
+
+    transform: scale(.94);
+
+  }
+
+  to {
+
+    opacity: 1;
+
+    transform: scale(1);
+
+  }
+
+}
+
+
+
+
+/* ==========================================================
+   MOBILE
+========================================================== */
+
+@media (max-width:768px) {
+
+  .image-lightbox {
+
+    padding: 1rem;
+
+  }
+
+  .image-lightbox-content {
+
+    max-width: 100%;
+
+  }
+
+  .image-lightbox-content img {
+
+    border-radius: .8rem;
+
+  }
+
+  .image-lightbox-close {
+
+    top: 1rem;
+
+    right: 1rem;
+
+    width: 44px;
+
+    height: 44px;
+
+    font-size: 1.6rem;
+
+  }
+
+}

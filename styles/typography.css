@@ -3,247 +3,203 @@
    ======================================================= */
 
 :root {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
 
-  --font-sans:
-    "Geist",
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
-
-  --font-mono:
-    "Geist Mono",
-    ui-monospace,
-    monospace;
-
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
 }
-
 
 /* =======================================================
    DISPLAY
    ======================================================= */
 
-.display-xl{
+.display-xl {
+  font-size: clamp(4rem, 8vw, 7rem);
 
-  font-size:clamp(4rem,8vw,7rem);
+  line-height: 0.92;
 
-  line-height:.92;
+  font-weight: 700;
 
-  font-weight:700;
+  letter-spacing: -0.065em;
 
-  letter-spacing:-.065em;
-
-  color:var(--text-title);
-
+  color: var(--text-title);
 }
 
-.display-lg{
+.display-lg {
+  font-size: clamp(3rem, 6vw, 5.5rem);
 
-  font-size:clamp(3rem,6vw,5.5rem);
+  line-height: 0.96;
 
-  line-height:.96;
+  font-weight: 700;
 
-  font-weight:700;
+  letter-spacing: -0.055em;
 
-  letter-spacing:-.055em;
-
-  color:var(--text-title);
-
+  color: var(--text-title);
 }
-
 
 /* =======================================================
    HEADINGS
    ======================================================= */
 
-.heading-1{
+.heading-1 {
+  font-size: clamp(2.8rem, 5vw, 4.5rem);
 
-  font-size:clamp(2.8rem,5vw,4.5rem);
+  line-height: 1;
 
-  line-height:1;
+  font-weight: 700;
 
-  font-weight:700;
+  letter-spacing: -0.05em;
 
-  letter-spacing:-.05em;
-
-  color:var(--text-title);
-
+  color: var(--text-title);
 }
 
-.heading-2{
+.heading-2 {
+  font-size: clamp(2rem, 3vw, 3rem);
 
-  font-size:clamp(2rem,3vw,3rem);
+  line-height: 1.08;
 
-  line-height:1.08;
+  font-weight: 700;
 
-  font-weight:700;
+  letter-spacing: -0.045em;
 
-  letter-spacing:-.045em;
-
-  color:var(--text-title);
-
+  color: var(--text-title);
 }
 
-.heading-3{
+.heading-3 {
+  font-size: 1.5rem;
 
-  font-size:1.5rem;
+  line-height: 1.2;
 
-  line-height:1.2;
+  font-weight: 600;
 
-  font-weight:600;
+  letter-spacing: -0.03em;
 
-  letter-spacing:-.03em;
-
-  color:var(--text-title);
-
+  color: var(--text-title);
 }
 
-.heading-4{
+.heading-4 {
+  font-size: 1.15rem;
 
-  font-size:1.15rem;
+  line-height: 1.35;
 
-  line-height:1.35;
+  font-weight: 600;
 
-  font-weight:600;
-
-  color:var(--text-title);
-
+  color: var(--text-title);
 }
-
 
 /* =======================================================
    BODY
    ======================================================= */
 
-.body-xl{
+.body-xl {
+  font-size: 1.25rem;
 
-  font-size:1.25rem;
+  line-height: 1.9;
 
-  line-height:1.9;
-
-  color:var(--text-secondary);
-
+  color: var(--text-secondary);
 }
 
-.body-lg{
+.body-lg {
+  font-size: 1.125rem;
 
-  font-size:1.125rem;
+  line-height: 1.85;
 
-  line-height:1.85;
-
-  color:var(--text-secondary);
-
+  color: var(--text-secondary);
 }
 
-.body{
+.body {
+  font-size: 1rem;
 
-  font-size:1rem;
+  line-height: 1.9;
 
-  line-height:1.9;
-
-  color:var(--text-body);
-
+  color: var(--text-body);
 }
 
-.body-sm{
+.body-sm {
+  font-size: 0.9375rem;
 
-  font-size:.9375rem;
+  line-height: 1.75;
 
-  line-height:1.75;
-
-  color:var(--text-secondary);
-
+  color: var(--text-secondary);
 }
-
 
 /* =======================================================
    CAPTION
    ======================================================= */
 
-.caption{
+.caption {
+  font-size: 0.8rem;
 
-  font-size:.8rem;
+  line-height: 1.5;
 
-  line-height:1.5;
+  letter-spacing: 0.06em;
 
-  letter-spacing:.06em;
-
-  color:var(--text-muted);
-
+  color: var(--text-muted);
 }
-
 
 /* =======================================================
    OVERLINE
    ======================================================= */
 
-.overline{
+.overline {
+  font-size: 0.75rem;
 
-  font-size:.75rem;
+  font-weight: 600;
 
-  font-weight:600;
+  letter-spacing: 0.18em;
 
-  letter-spacing:.18em;
+  text-transform: uppercase;
 
-  text-transform:uppercase;
-
-  color:rgb(var(--accent));
-
+  color: rgb(var(--accent));
 }
-
 
 /* =======================================================
    CODE
    ======================================================= */
 
-.code{
+.code {
+  margin: 0;
 
-  font-family:var(--font-mono);
+  white-space: pre-wrap;
 
-  font-size:.92rem;
+  word-break: break-word;
 
-  line-height:1.7;
+  font-family: var(--font-mono);
 
+  font-size: 1em;
+
+  line-height: 1.7;
+
+  color: rgba(192, 132, 252, 0.9);
 }
 
-.code-inline{
+.code-inline {
+  padding: 0.15rem 0.4rem;
 
-  padding:.15rem .4rem;
+  border-radius: 0.35rem;
 
-  border-radius:.35rem;
+  background: var(--surface-2);
 
-  background:var(--surface-2);
-
-  font-family:var(--font-mono);
-
+  font-family: var(--font-mono);
 }
-
 
 /* =======================================================
    LINKS
    ======================================================= */
 
-.link{
+.link {
+  color: var(--text-secondary);
 
-  color:var(--text-secondary);
-
-  transition:color var(--transition-fast);
-
+  transition: color var(--transition-fast);
 }
 
-.link:hover{
-
-  color:var(--text-title);
-
+.link:hover {
+  color: var(--text-title);
 }
 
-.link-accent{
-
-  color:rgb(var(--accent));
-
+.link-accent {
+  color: rgb(var(--accent));
 }
 
-.link-accent:hover{
-
-  color:rgb(var(--accent-3));
-
+.link-accent:hover {
+  color: rgb(var(--accent-3));
 }

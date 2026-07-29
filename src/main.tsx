@@ -1,27 +1,49 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 
-import App from './App'
 
 import '../styles/index.css'
 
-import { ProjectProvider } from '@/context/ProjectContext'
-import lattice from '@/data/projects/lattice'
-import ecommerce from './data/projects/ecommerce'
+
+import Router from './router'
+
+
+import {
+  LightboxProvider,
+} from '@/context/LightboxContext'
+
+
+
 
 
 ReactDOM.createRoot(
+
   document.getElementById('root')!
-).render(
+
+)
+
+.render(
+
+
 
   <React.StrictMode>
 
-    <ProjectProvider project={lattice}>
 
-      <App />
 
-    </ProjectProvider>
+    <LightboxProvider>
+
+
+
+      <Router />
+
+
+
+    </LightboxProvider>
+
+
 
   </React.StrictMode>
+
+
 
 )

@@ -1,46 +1,60 @@
-import { useContext } from 'react'
+import {
+  useContext,
+} from 'react'
 
-import { ProjectContext } from '@/context/ProjectContext'
+import {
+  ProjectContext,
+} from '@/context/ProjectContext'
 
+export function useProject() {
 
-export function useProject(){
+  const context =
+    useContext(
+      ProjectContext,
+    )
 
-  const context = useContext(ProjectContext)
-
-
-  if(!context){
+  if (!context) {
 
     throw new Error(
-      'useProject deve ser usado dentro de um ProjectProvider'
+      'useProject deve ser usado dentro de ProjectProvider',
     )
 
   }
 
-
-  const { project } = context
-
+  const {
+    project,
+  } = context
 
   return {
 
+    /**
+     * Projeto completo
+     */
     project,
 
-    hero: project.hero,
+    /**
+     * Assets
+     */
+    assets:
+      project.assets,
 
-    navLinks: project.navLinks,
+    /**
+     * Locales disponíveis
+     */
+    locales:
+      project.locales,
 
-    metrics: project.metrics,
+    /**
+     * URL do site
+     */
+    siteUrl:
+      project.siteUrl,
 
-    stack: project.stack,
-
-    implementacao: project.implementacao,
-
-    resultados: project.resultados,
-
-    aprendizados: project.aprendizados,
-
-    contato: project.contato,
-
-    slug: project.slug
+    /**
+     * Slug
+     */
+    slug:
+      project.slug,
 
   }
 
