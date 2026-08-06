@@ -1,23 +1,26 @@
 import type { ContactData } from '@/types/project'
 
-
 const contato: ContactData = {
+  title: 'Vamos construir',
 
-  title:
-    'Vamos construir',
-
-
-  highlight:
-    'novos projetos?',
-
+  highlight: 'sua próxima solução digital',
 
   description:
-    'Disponível para oportunidades, projetos frontend e desafios envolvendo tecnologia.',
+    'Se você procura desenvolvimento de aplicações web, APIs, automações de processos ou soluções digitais sob medida, será um prazer conversar sobre seu próximo projeto.',
 
+  primaryAction: {
+    label: 'Entrar em contato',
 
-  footerName:
-    'Emmanuel Lemos',
+    href: 'https://emmanuel-lemos.vercel.app/#contact',
+  },
 
+  secondaryAction: {
+    label: 'Ver LinkedIn',
+
+    href: 'https://www.linkedin.com/in/emmanuel-lemos-1a2400125/',
+  },
+
+  footerName: 'Emmanuel Lemos',
 
   links: [
     {
@@ -33,13 +36,11 @@ const contato: ContactData = {
     },
 
     {
-      label: 'Portfolio',
+      label: 'Portfólio',
 
       url: 'https://emmanuel-lemos.vercel.app/',
     },
   ],
-
 }
-
 
 export default contato

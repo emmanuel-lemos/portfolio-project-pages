@@ -89,23 +89,50 @@ export default function Contato({
 
         <div className="contact-actions">
 
-          {contato.links.map(
-            (link: ContactLink) => (
+          <div className="hero-actions">
 
-              <a
-                key={link.label}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary"
-              >
+  <a
+    href={contato.primaryAction.href}
+    className="hero-cta-primary"
+  >
+    {contato.primaryAction.label}
+  </a>
 
-                {link.label}
+  <a
+    href={contato.secondaryAction.href}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="
+      flex
+      items-center
+      gap-2
+      text-sm
+    "
+    style={{
+      color: 'rgba(255,255,255,0.72)',
+      textDecoration: 'none',
+    }}
+  >
+    {contato.secondaryAction.label}
 
-              </a>
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      fill="none"
+    >
+      <path
+        d="M2 7h10M8 3l4 4-4 4"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
 
-            ),
-          )}
+  </a>
+
+</div>
 
         </div>
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import projects from '@/data/projects'
 
 import RobotCat from "@/components/ui/RobotCat";
 
@@ -39,17 +40,16 @@ const PARTICLES = [
   { x: 60, y: 5,  delay: 1.1, size: 6 },
 ]
 
-const PROJECT_ROUTES = [
-  '/projects/emmanuel-portfolio',
-  '/projects/project-example',
-]
-
 function getRandomProject() {
-  const index = Math.floor(
-    Math.random() * PROJECT_ROUTES.length
+  const routes = Object.keys(projects).map(
+    (slug) => `/projects/${slug}`,
   )
 
-  return PROJECT_ROUTES[index]
+  const index = Math.floor(
+    Math.random() * routes.length,
+  )
+
+  return routes[index]
 }
 
 export default function NotFoundProject() {

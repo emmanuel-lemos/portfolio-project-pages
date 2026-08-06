@@ -27,7 +27,7 @@ const assets: ProjectAssets = {
       `${basePath}/hero.webp`,
 
     browserUrl:
-      'emmanuel-lemos.vercel.app',
+      'emmanuellemos.dev',
 
   },
 

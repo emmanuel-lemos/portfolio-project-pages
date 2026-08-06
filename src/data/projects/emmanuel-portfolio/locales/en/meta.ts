@@ -28,16 +28,25 @@ const meta: ProjectMeta = {
   ],
 
 
-  links: {
+  links: [
 
-    github:
+  {
+    label:
+      'Github',
+
+    url:
       'https://github.com/emmanuel-lemos/emmanuel-lemos-portfolio',
-
-
-    demo:
-      'https://emmanuel-lemos.vercel.app',
-
   },
+
+  {
+    label:
+      'Live',
+
+    url:
+      'https://emmanuellemos.dev',
+  },
+
+],
 
 }
 

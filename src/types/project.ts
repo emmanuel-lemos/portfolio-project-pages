@@ -358,6 +358,12 @@ export interface ContactLink {
 
 }
 
+export interface ContactAction {
+  label: string
+  href: string
+}
+
+
 
 export interface ContactData {
 
@@ -368,6 +374,9 @@ export interface ContactData {
   description: string
 
   footerName: string
+
+  primaryAction: ContactAction
+  secondaryAction: ContactAction
 
   links: ContactLink[]
 
@@ -421,6 +430,15 @@ export interface PrintsData {
 ======================================================= */
 
 
+export interface ProjectLink {
+
+  label: string
+
+  url: string
+
+}
+
+
 export interface ProjectMeta {
 
   year: string
@@ -429,14 +447,7 @@ export interface ProjectMeta {
 
   tags?: string[]
 
-
-  links: {
-
-    github: string
-
-    demo: string
-
-  }
+  links: ProjectLink[]
 
 }
 

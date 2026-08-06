@@ -82,31 +82,25 @@ export default function Resumo({
               ),
             )}
 
-            <div className="resumo-links">
+<div className="resumo-links">
 
-              <a
-                href={links.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="contact-footer-link"
-              >
+  {links.map((link) => (
 
-                GitHub
+    <a
+      key={link.label}
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="contact-footer-link"
+    >
 
-              </a>
+      {link.label}
 
-              <a
-                href={links.demo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="contact-footer-link"
-              >
+    </a>
 
-                Live / Demo
+  ))}
 
-              </a>
-
-            </div>
+</div>
 
           </div>
 
