@@ -15,7 +15,7 @@ const project: ProjectData = {
 
 
   siteUrl:
-    'https://emmanuel-lemos.vercel.app',
+    'https://emmanuellemos.dev/',
 
 
   assets,

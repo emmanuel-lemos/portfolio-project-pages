@@ -4,7 +4,7 @@ import type { ProjectMeta } from '@/types/project'
 const meta: ProjectMeta = {
 
   year:
-    '2024',
+    '2026',
 
 
   featured:
@@ -13,17 +13,17 @@ const meta: ProjectMeta = {
 
   tags: [
 
-    'HTML5',
+    'Python',
 
-    'CSS3',
+    'FastAPI',
 
-    'JavaScript',
+    'OAuth2',
 
-    'Responsive Design',
+    'Google Sheets',
 
-    'Tailwind CSS',
+    'Playwright',
 
-    'Frontend',
+    'Git',
 
   ],
 
@@ -40,11 +40,12 @@ const meta: ProjectMeta = {
 
   {
     label:
-      'Demo',
+      'README',
 
     url:
-      'https://emmanuellemos.dev',
+      'https://github.com/emmanuel-lemos/api_bling_bot_social_media/blob/main/readme.md',
   },
+
 
 ],
 

@@ -35,7 +35,7 @@ const assets: ProjectAssets = {
 
 
     browserUrl:
-      'api-pedidos.vercel.app',
+      'emmanuellemos.dev/projects/api-pedidos',
 
   },
 

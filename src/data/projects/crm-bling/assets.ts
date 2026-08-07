@@ -35,7 +35,7 @@ const assets: ProjectAssets = {
 
 
     browserUrl:
-      'crm-bling.vercel.app',
+      'emmanuellemos.dev/projects/crm-bling',
 
   },
 

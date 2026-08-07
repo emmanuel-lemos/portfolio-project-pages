@@ -9,15 +9,15 @@ const contato: ContactData = {
     'Whether you need REST APIs, authentication, database modeling, workflow automation, or scalable backend architectures, I am available to help turn ideas into reliable software.',
 
   primaryAction: {
-    label: 'Start a project',
+    label: 'Contato',
 
-    href: 'https://emmanuel-lemos.vercel.app/#contact',
+    href: 'https://emmanuellemos.dev/#contact',
   },
 
   secondaryAction: {
-    label: 'Connect on LinkedIn',
+    label: 'Ver LinkedIn',
 
-    href: 'https://www.linkedin.com/in/emmanuel-lemos-1a2400125/',
+    href: 'https://emmanuellemos.dev/linkedin',
   },
 
   footerName: 'Emmanuel Lemos',
@@ -26,19 +26,19 @@ const contato: ContactData = {
     {
       label: 'GitHub',
 
-      url: 'https://github.com/emmanuel-lemos',
+      url: 'https://emmanuellemos.dev/github',
     },
 
     {
       label: 'LinkedIn',
 
-      url: 'https://www.linkedin.com/in/emmanuel-lemos-1a2400125/',
+      url: 'https://emmanuellemos.dev/linkedin',
     },
 
     {
-      label: 'Portfolio',
+      label: 'Portfólio',
 
-      url: 'https://emmanuel-lemos.vercel.app/',
+      url: 'https://emmanuellemos.dev',
     },
   ],
 }

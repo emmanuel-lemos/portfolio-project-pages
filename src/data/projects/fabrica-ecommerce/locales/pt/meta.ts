@@ -4,7 +4,7 @@ import type { ProjectMeta } from '@/types/project'
 const meta: ProjectMeta = {
 
   year:
-    '2024',
+    '2026',
 
 
   featured:
@@ -13,17 +13,17 @@ const meta: ProjectMeta = {
 
   tags: [
 
+    'Tray',
+
     'HTML5',
 
     'CSS3',
 
     'JavaScript',
 
-    'Responsive Design',
+    'Bling ERP',
 
-    'Tailwind CSS',
-
-    'Frontend',
+    'Figma',
 
   ],
 

@@ -9,15 +9,15 @@ const contato: ContactData = {
     'Se você procura automação de CRM, integrações com ERP ou fluxos comerciais inteligentes, será um prazer transformar seus processos em soluções escaláveis.',
 
   primaryAction: {
-    label: 'Enviar mensagem',
+    label: 'Enviar Mensagem',
 
-    href: 'https://emmanuel-lemos.vercel.app/#contact',
+    href: 'https://emmanuellemos.dev/#contact',
   },
 
   secondaryAction: {
-    label: 'Ver LinkedIn',
+    label: 'Ver Linkedin',
 
-    href: 'https://www.linkedin.com/in/emmanuel-lemos-1a2400125/',
+    href: 'https://emmanuellemos.dev/linkedin',
   },
 
   footerName: 'Emmanuel Lemos',
@@ -26,19 +26,19 @@ const contato: ContactData = {
     {
       label: 'GitHub',
 
-      url: 'https://github.com/emmanuel-lemos',
+      url: 'https://emmanuellemos.dev/github',
     },
 
     {
       label: 'LinkedIn',
 
-      url: 'https://www.linkedin.com/in/emmanuel-lemos-1a2400125/',
+      url: 'https://emmanuellemos.dev/linkedin',
     },
 
     {
-      label: 'Portfólio',
+      label: 'Portfolio',
 
-      url: 'https://emmanuel-lemos.vercel.app/',
+      url: 'https://emmanuellemos.dev',
     },
   ],
 }

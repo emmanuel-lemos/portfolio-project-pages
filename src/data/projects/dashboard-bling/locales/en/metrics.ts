@@ -4,17 +4,22 @@ const metrics: Metric[] = [
 
   {
     value: '5 min',
-    label: 'Sync interval',
+    label: 'Sync Interval',
   },
 
   {
     value: '4',
-    label: 'Integrated services',
+    label: 'Integrations',
+  },
+
+  {
+    value: 'Real-Time',
+    label: 'Dashboards',
   },
 
   {
     value: 'OAuth2',
-    label: 'Secure authentication',
+    label: 'Authentication',
   },
 
 ]

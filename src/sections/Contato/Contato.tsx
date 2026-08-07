@@ -26,6 +26,9 @@ export default function Contato({
 
   }
 
+  const meta = 
+   t.meta
+
   const contato =
     t.contato
 
@@ -142,7 +145,7 @@ export default function Contato({
 
           <span className="contact-footer-text">
 
-            © {new Date().getFullYear()} {contato.footerName}
+            © {meta.year} {contato.footerName}
 
           </span>
 

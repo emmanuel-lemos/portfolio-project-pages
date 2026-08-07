@@ -4,7 +4,7 @@ import type { ProjectMeta } from '@/types/project'
 const meta: ProjectMeta = {
 
   year:
-    '2024',
+    '2025',
 
 
   featured:
@@ -13,17 +13,17 @@ const meta: ProjectMeta = {
 
   tags: [
 
-    'HTML5',
+    'Python',
 
-    'CSS3',
+    'FastAPI',
 
-    'JavaScript',
+    'SQLAlchemy',
 
-    'Responsive Design',
+    'JWT',
 
-    'Tailwind CSS',
+    'Alembic',
 
-    'Frontend',
+    'Docker',
 
   ],
 
@@ -32,18 +32,18 @@ const meta: ProjectMeta = {
 
   {
     label:
-      'Manual Demo',
+      'Github',
 
     url:
-      'https://www.behance.net/gallery/253799561/Manual-do-Bling-ERP-Demo',
+      'https://github.com/emmanuel-lemos/fastapi-order-management-api',
   },
 
   {
     label:
-      'Website',
+      'README',
 
     url:
-      'https://fabricadeveus.com.br',
+      'https://github.com/emmanuel-lemos/fastapi-order-management-api/blob/main/README.pt-BR.md',
   },
 
 ],

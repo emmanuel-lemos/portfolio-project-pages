@@ -1,12 +1,6 @@
 import type { Metric } from '@/types/project'
 
-
 const metrics: Metric[] = [
-
-  {
-    value: '1+',
-    label: 'Projeto publicado',
-  },
 
   {
     value: '100%',
@@ -14,11 +8,20 @@ const metrics: Metric[] = [
   },
 
   {
-    value: '6',
-    label: 'Tecnologias utilizadas',
+    value: '4',
+    label: 'Tecnologias',
+  },
+
+  {
+    value: '100%',
+    label: 'Código autoral',
+  },
+
+  {
+    value: '2',
+    label: 'Idiomas',
   },
 
 ]
-
 
 export default metrics
