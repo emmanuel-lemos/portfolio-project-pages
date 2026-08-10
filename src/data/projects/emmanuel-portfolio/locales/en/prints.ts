@@ -11,30 +11,30 @@ const prints: PrintsData = {
   highlight:
     'in production.',
 
-  action:
-    'View Screen',
-
   description:
-    'Screenshots showcasing the main interfaces developed throughout the project.',
+    'Screenshots of the main screens and experiences developed for the project.',
+
+  action:
+    'View screen',
 
   items: [
 
     {
 
       label:
-        'Infinite Project Gallery',
+        'Project Gallery',
 
       tag:
-        'Responsive Design',
+        'Responsive design',
 
       desc:
-        'Gallery built with vanilla JavaScript using an infinite carousel behavior.',
+        'Gallery developed using JavaScript to create seamless navigation between projects.',
 
       accent:
         '#a855f7',
 
       status:
-        'Online',
+        'Live',
 
       featured:
         true,
@@ -47,35 +47,35 @@ const prints: PrintsData = {
         'Skills Section',
 
       tag:
-        'JavaScript',
+        'JavaScript applied',
 
       desc:
-        'Interface inspired by modern software design, organized to highlight the technologies used.',
+        'Interface built with custom interactions inspired by modern software experiences.',
 
       accent:
         '#38bdf8',
 
       status:
-        'Online',
+        'Live',
 
     },
 
     {
 
       label:
-        'Native Light / Dark Theme',
+        'Native Light/Dark Theme',
 
       tag:
         'Page Design',
 
       desc:
-        'Visual system that seamlessly adapts between light and dark themes while preserving interface consistency.',
+        'Visual system adapted to different themes while maintaining consistency and readability.',
 
       accent:
         '#4ade80',
 
       status:
-        'Online',
+        'Live',
 
     },
 

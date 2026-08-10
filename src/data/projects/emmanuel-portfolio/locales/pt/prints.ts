@@ -26,7 +26,7 @@ const prints: PrintsData = {
     {
 
       label:
-        'Galeria de projetos infinita',
+        'Galeria de projetos',
 
 
       tag:
