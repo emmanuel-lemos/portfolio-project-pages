@@ -1,0 +1,109 @@
+---
+import PixelIcon from './art/PixelIcon.astro';
+/**
+ * Retro OS window, drawn for this project: a grey bevelled title bar with a monospace title and
+ * three square controls, then a body. `tone` sets the body: ink (black terminal) or bare (the slot
+ * fills the frame edge to edge, e.g. a screenshot). The controls are decorative unless the caller
+ * fills the `controls` slot with real buttons (the gallery's maximize and close). The `title` slot
+ * replaces the title's text (Contact sets it in the pixel font).
+ */
+interface Props {
+  title: string;
+  tone?: 'ink' | 'bare';
+  as?: 'div' | 'aside' | 'figure';
+  class?: string;
+  /** Raise the window with a hard print offset. */
+  raised?: 'violet' | 'white' | 'none';
+  /** Hide the title bar from assistive technology when the title only repeats nearby text. */
+  decorativeTitle?: boolean;
+  [key: string]: unknown;
+}
+
+const { title, tone = 'ink', as: Tag = 'div', class: className, raised = 'none', decorativeTitle = false, ...rest } = Astro.props;
+---
+
+<Tag class:list={['window', `body-${tone}`, `raised-${raised}`, className]} {...rest}>
+  <div class="titlebar">
+    <span class="title" translate="no" aria-hidden={decorativeTitle ? 'true' : undefined}><slot name="title">{title}</slot></span>
+    <slot name="controls">
+      <span class="controls" aria-hidden="true">
+        <span class="ctl"><PixelIcon name="minimize" /></span>
+        <span class="ctl"><PixelIcon name="maximize" /></span>
+        <span class="ctl"><PixelIcon name="close-sm" /></span>
+      </span>
+    </slot>
+  </div>
+  <div class="body">
+    <slot />
+  </div>
+</Tag>
+
+<style>
+  .window {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 2px solid var(--chrome);
+    background: var(--chrome);
+  }
+
+  .raised-violet {
+    box-shadow: var(--offset) var(--offset) 0 var(--violet);
+  }
+
+  .raised-white {
+    box-shadow: var(--offset) var(--offset) 0 var(--paper);
+  }
+
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 30px;
+    padding: 3px 3px 3px 10px;
+    border-bottom: 2px solid var(--chrome-lo);
+    background: var(--chrome);
+    color: #000;
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    gap: 3px;
+  }
+
+  .ctl {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid;
+    border-color: var(--chrome-hi) var(--chrome-lo) var(--chrome-lo) var(--chrome-hi);
+    background: var(--chrome);
+    color: #000;
+  }
+
+
+  .body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    background: var(--ink);
+    color: #d9d9d9;
+  }
+
+  .body-bare .body {
+    line-height: 0;
+  }
+</style>

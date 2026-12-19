@@ -1,0 +1,270 @@
+---
+import type { SolutionContent } from '../content/cases';
+import PixelIcon from './art/PixelIcon.astro';
+import Headline from './Headline.astro';
+import Section from './Section.astro';
+
+interface Props {
+  content: SolutionContent;
+}
+
+const { content } = Astro.props;
+---
+
+<Section id="solucao" labelledby="solucao-title" class="solution">
+  <div class="layout">
+    <div class="story">
+      <Headline as="h2" id="solucao-title" lines={content.headline} class="title" tape />
+      <p class="lead">{content.lead}</p>
+      <p class="detail">{content.detail}</p>
+    </div>
+
+    <ol class="process" data-progress>
+      {
+        content.steps.map(({ icon, title, text }) => (
+          <li class="stage" data-stage>
+            <span class="chip" aria-hidden="true">
+              <PixelIcon name={icon} />
+            </span>
+            <div class="stage-text">
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</Section>
+
+<script>
+  /*
+   * Data moving through the pipe, the first time the list scrolls into view: each stage's chip
+   * lights violet in turn, top to bottom, and its pipe then fills violet down to the next chip,
+   * which lights as the fill arrives. It plays once and everything stays lit. Purely visual. The
+   * markup ships lit (no JS = every stage violet); the run only plays if the list starts off
+   * screen, and reduced motion skips it entirely.
+   */
+  const STEP = { start: 250, every: 480 };
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const list of document.querySelectorAll<HTMLElement>('[data-progress]')) {
+    const stages = [...list.querySelectorAll<HTMLElement>('[data-stage]')];
+    const box = list.getBoundingClientRect();
+    if (reduce.matches || !('IntersectionObserver' in window) || (box.top < window.innerHeight && box.bottom > 0)) continue;
+
+    const timers: number[] = [];
+    stages.forEach((stage) => (stage.dataset.state = 'idle'));
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        io.disconnect();
+        stages.forEach((stage, i) => {
+          timers.push(window.setTimeout(() => (stage.dataset.state = 'lit'), STEP.start + i * STEP.every));
+        });
+      },
+      { rootMargin: '0px 0px -25% 0px' },
+    );
+    io.observe(list);
+    window.addEventListener('pagehide', () => timers.forEach(clearTimeout));
+  }
+</script>
+
+<style>
+  /*
+   * Narrative left; on the right the approach as one ordered pipe that data runs through. Each
+   * stage is a square chip holding its pixel icon (violet, with a white print, like the
+   * implementation keys), its title level with the chip, and a pipe of violet pixel bits running
+   * from the foot of one chip's print to the top of the next. No cards, no numbers, no checkmarks:
+   * the order reads from the pipe.
+   *
+   * Default styles are the lit state; `data-state` only exists while the run plays.
+   */
+  .layout {
+    display: grid;
+    gap: var(--stack-gap);
+  }
+
+  .story :global(.title) {
+    --headline-max: 5rem;
+  }
+
+  .lead {
+    max-width: 32em;
+    margin-top: clamp(24px, 2.2vw, 32px);
+    padding-left: clamp(14px, 1.4vw, 20px);
+    border-left: 3px solid var(--violet);
+    color: var(--text-body);
+    font-size: var(--text-lead);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .detail {
+    max-width: 36em;
+    margin-top: 16px;
+    padding-left: calc(clamp(14px, 1.4vw, 20px) + 3px);
+    color: var(--text-dim);
+    font-size: var(--text-body-size);
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  /* ---------- The process ---------- */
+  .process {
+    --chip: 56px;
+    --h3: clamp(1.5rem, 1.35rem + 0.5vw, 1.875rem);
+    padding: 0;
+    list-style: none;
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--chip) minmax(0, 1fr);
+    column-gap: 28px;
+    padding-bottom: clamp(28px, 2.6vw, 40px);
+  }
+
+  .stage:last-child {
+    padding-bottom: 0;
+  }
+
+  /*
+   * The pipe: a line of square pixels on the chips' centre (4px bits, 4px apart), from under this
+   * chip's print to the next chip's top edge, so the connection reads as data in transit rather
+   * than a rule. A grey track of the same bits sits underneath; the violet bits cover it exactly.
+   * While the run plays the violet waits, then runs down the track after its chip lights.
+   */
+  .stage:not(:last-child)::before,
+  .stage:not(:last-child)::after {
+    --bits: linear-gradient(var(--bit) 0 4px, #0000 0) 0 4px / 4px 8px repeat-y;
+    content: '';
+    position: absolute;
+    top: calc(var(--chip) + var(--offset-sm));
+    bottom: 4px;
+    left: calc(var(--chip) / 2 - 2px);
+    width: 4px;
+    background: var(--bits);
+  }
+
+  .stage:not(:last-child)::before {
+    --bit: var(--gray-700);
+  }
+
+  /* An explicit full inset (not `none`), so the fill can interpolate from the empty one. */
+  .stage:not(:last-child)::after {
+    --bit: var(--violet);
+    clip-path: inset(0);
+  }
+
+  .chip {
+    --px: 3px;
+    display: grid;
+    place-items: center;
+    width: var(--chip);
+    height: var(--chip);
+    border: 2px solid #fff;
+    background: var(--violet);
+    color: #fff;
+    box-shadow: var(--offset-sm) var(--offset-sm) 0 #fff;
+  }
+
+  /* The title's first line is centred on the chip; the text runs on below it. */
+  .stage-text {
+    padding-top: max(0px, (var(--chip) - 1.05 * var(--h3)) / 2);
+  }
+
+  h3 {
+    color: var(--text);
+    font-family: var(--font-display-stack);
+    font-size: var(--h3);
+    font-weight: 800;
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+
+  .stage p {
+    max-width: 34em;
+    margin-top: 8px;
+    color: var(--text-dim);
+    font-size: var(--text-body-size);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  /*
+   * ---------- The run (only while JS plays it): idle → lit ----------
+   * Eased, not stepped: the chip fills violet and settles from a slightly smaller, flat key into
+   * its full size with the white print; the text comes up; then the pipe's bits light down to the
+   * next chip, landing as it lights.
+   */
+  .stage[data-state] .chip {
+    transition:
+      background-color 280ms ease-out,
+      border-color 280ms ease-out,
+      color 280ms ease-out,
+      box-shadow 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .stage[data-state] .stage-text {
+    transition: opacity 360ms ease-out;
+  }
+
+  /* The fill starts once its chip has lit and lands as the next chip lights. */
+  .stage[data-state]::after {
+    transition: clip-path 340ms cubic-bezier(0.45, 0, 0.25, 1) 120ms;
+  }
+
+  .stage[data-state='idle'] .chip {
+    border-color: var(--gray-700);
+    background: #000;
+    color: var(--gray-500);
+    box-shadow: 0 0 0 #fff;
+    transform: scale(0.92);
+  }
+
+  .stage[data-state='idle']::after {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  .stage[data-state='idle'] .stage-text {
+    opacity: 0.4;
+  }
+
+  @media (min-width: 1100px) {
+    :global(section.section.solution) {
+      padding-block: var(--section-pad-fit);
+    }
+
+    .layout {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: center;
+      column-gap: clamp(56px, 6vw, 112px);
+    }
+  }
+
+  /* Laptop screens (≈768px tall): the same process, in a tighter rhythm, so the section fits one view. */
+  @media (min-width: 1100px) and (max-height: 820px) {
+    .stage {
+      padding-bottom: 20px;
+    }
+
+    .stage p {
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+  }
+
+  @media (max-width: 479px) {
+    .process {
+      --chip: 48px;
+    }
+
+    .stage {
+      column-gap: 20px;
+    }
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+import { Font } from 'astro:assets';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { casePath, htmlLang, locales, ui, type Locale, type SectionId } from '../i18n';
+import '../styles/global.css';
+
+interface Props {
+  locale: Locale;
+  slug: string;
+  title: string;
+  description: string;
+  sections: SectionId[];
+}
+
+const { locale, slug, title, description, sections } = Astro.props;
+const canonical = new URL(casePath(locale, slug), Astro.site);
+---
+
+<!doctype html>
+<html lang={htmlLang[locale]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#000000" />
+    <!-- Experimental edition: keep it out of search results so it never competes with the original. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href={canonical} />
+    {locales.map((code) => <link rel="alternate" hreflang={htmlLang[code]} href={new URL(casePath(code, slug), Astro.site)} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(casePath('pt', slug), Astro.site)} />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={htmlLang[locale].replace('-', '_')} />
+    <!--
+      The Project Pages brand icon (Cat 05, rounded): the official files from Project-Pages-Cat-05, as
+      they are. One PNG per drawn size, so a tab picks the art made for its pixels (the 16px one is
+      simplified, not shrunk); /favicon.ico (16-64) stays at the root for clients that ask for it.
+    -->
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-sans" preload />
+    <Font cssVariable="--font-mono" />
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">{ui[locale].skipToContent}</a>
+    <SiteHeader locale={locale} slug={slug} sections={sections} />
+    <main id="conteudo" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter locale={locale} />
+    <script>
+      import '../scripts/smooth-scroll';
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 20;
+    padding: 12px 18px;
+    border: 2px solid #000;
+    background: #fff;
+    color: #000;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  main:focus {
+    outline: none;
+  }
+</style>

@@ -1,0 +1,65 @@
+---
+import flowDown from '../../assets/art/pattern-flow-down.svg?url';
+import flowRight from '../../assets/art/pattern-flow-right.svg?url';
+import pointer from '../../assets/art/pattern-pointer.svg?url';
+import ripH from '../../assets/art/rip-h.svg?url';
+import ripSlash from '../../assets/art/rip-slash.svg?url';
+import ripV from '../../assets/art/rip-v.svg?url';
+
+/**
+ * A torn band of violet paper: the references' ripped strips. The torn outline is a CSS mask that
+ * stretches to the box; the fill is a CSS background in pixels, so its pattern stays square at
+ * any size. A white fibre layer sits just behind, offset up-left, like a real tear.
+ *
+ * - shape: h (horizontal band), v (vertical band), slash (narrow strip; rotate it from outside)
+ * - fill:  solid · flow-right / flow-down (black `›` chevrons: data moving) · pointer (black pixel
+ *          pointers) · screen
+ *
+ * URLs are quoted: small SVGs are inlined as data URIs, which are only valid inside url("…").
+ * The caller sizes and positions it (it is `position: absolute` by default). Decorative.
+ */
+interface Props {
+  shape?: 'h' | 'v' | 'slash';
+  fill?: 'solid' | 'flow-right' | 'flow-down' | 'pointer' | 'screen';
+  class?: string;
+}
+
+const { shape = 'h', fill = 'solid', class: className } = Astro.props;
+const mask = { h: ripH, v: ripV, slash: ripSlash }[shape];
+const fills = {
+  solid: 'var(--violet)',
+  'flow-right': `url("${flowRight}") 0 0 / 24px 24px, var(--violet)`,
+  'flow-down': `url("${flowDown}") 0 0 / 24px 24px, var(--violet)`,
+  pointer: `url("${pointer}") 0 0 / 44px 48px`,
+  screen: 'var(--screen-ink), var(--violet)',
+};
+---
+
+<div class:list={['rip', className]} style={`--rip-mask: url("${mask}"); --rip-fill: ${fills[fill]}`} aria-hidden="true">
+  <span class="fibre"></span>
+  <span class="face"></span>
+</div>
+
+<style>
+  .rip {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .fibre,
+  .face {
+    position: absolute;
+    inset: 0;
+    -webkit-mask: var(--rip-mask) 0 0 / 100% 100% no-repeat;
+    mask: var(--rip-mask) 0 0 / 100% 100% no-repeat;
+  }
+
+  .fibre {
+    background: #fff;
+    transform: translate(-3px, -3px);
+  }
+
+  .face {
+    background: var(--rip-fill);
+  }
+</style>

@@ -1,0 +1,27 @@
+---
+import { pixelText } from '../../art/pixels';
+
+/**
+ * Decorative type in the project's 5×7 pixel font. `shifts` slips pixel rows sideways: the glitch,
+ * as a torn scanline. Fill follows `currentColor`. Hidden from assistive technology.
+ */
+interface Props {
+  text: string;
+  shifts?: Record<number, number>;
+  class?: string;
+}
+
+const { text, shifts = {}, class: className } = Astro.props;
+const { d, width, height } = pixelText(text, { shifts });
+const pad = 3;
+---
+
+<svg
+  class:list={['pixel-text', className]}
+  viewBox={`${-pad} 0 ${width + pad * 2} ${height}`}
+  aria-hidden="true"
+  focusable="false"
+  shape-rendering="crispEdges"
+>
+  <path fill="currentColor" d={d}></path>
+</svg>

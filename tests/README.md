@@ -1,0 +1,84 @@
+# Browser tests
+
+End-to-end checks of the case-study pages in headless Chromium, written with Node's built-in
+test runner (`node:test`, `node:assert`) and the Playwright library. They drive the real pages from
+outside, through the DOM: the site has no test hooks, and nothing here is part of the build.
+
+| File | Covers |
+| --- | --- |
+| `e2e/spider.test.mjs` | Spider Solitaire rules in the 1-, 2- and 4-suit modes, PT and EN: K→A runs leave the table, mixed-suit K→A does not, run counter and score, deal refused with an empty column, undo after a deal / a run / the win, victory panel, new game, minimize/restore/close/reopen. Plus the two timing regressions (undo during a run's exit, undo during the victory delay) with animations on. |
+| `e2e/spider-decks.mjs` | Fixtures: designed deals (a 53-move win, the same with two aces swapped, an empty-column deal) and the Math.random values that make the game's own shuffle produce them. |
+| `e2e/desktop.test.mjs` | Screenshot desktop: minimize/restore from the taskbar, maximize (viewer on phones), double-click restore, close and reopen, start menu, screenshot viewer, the first-arrival run, and Spider staying in front when opened during that run. |
+| `e2e/navigation.test.mjs` | Every section link lands its section below the header and is marked current (dropdown at 1366×768, menu at 375×812); Hero CTA → Summary; back/forward positions, with and without reduced motion. |
+| `e2e/interactions.test.mjs` | Architecture selector (click, arrows with wrap, Home/End, roving tabindex, focus outline); Results refresh run (state, counter, announcement, stable status bar) with animations and with reduced motion. |
+| `e2e/routes.test.mjs` | PT/EN routes answer 200, an unknown case 404; `lang`, hreflang alternates, the brand icon links (16/32/48, apple-touch 180) served at their declared sizes plus `/favicon.ico` (16-64), all sections and in-page link targets present, period 2026, language switch keeps the section. |
+| `e2e/responsive.test.mjs` | No horizontal overflow from 320×640 to 1920×1080, PT and EN. |
+| `e2e/multi-project.test.mjs` | Multi-project behaviour, with the fictional `sample-case` fixture: PT/EN routes for every case, unknown slugs 404 in both languages, the fixture's own metadata and canonical URLs on the Project Pages domain, only its sections in its own order, navigation built from them, the scripts of omitted sections neither rendered nor shipped, media kept per case, language switch keeping the project, no overflow. |
+| `e2e/desktop-layouts.test.mjs` | The shared screenshot desktop with 2, 3, 6 and 8 captures, plus `sample-gallery-mixed` (phone, square and ultrawide captures in PNG, JPEG and WebP: shown whole in the windows and the viewer, no upscaled sizes); the even two-window pair; one-view fit below the header where it was measured to fit; (fixtures `sample-gallery-2`, Dashboard Bling, `sample-gallery-6`, `sample-case`): localized folders, folder and Start submenu contents from the case data, one window per capture; layout at 375×812, 768×1024, 1024×768, 1366×768, 1440×900 and 1920×1080 (inside the desktop, cascade steps and stacking, every window's controls reachable, no overflow); opening files from folders and Start, focus and stacking, no duplicate windows, minimize/restore, close/reopen, folder windows; Start menu keyboard and hover paths, outside click; the first-arrival run with eight captures and Spider staying in front during it; no Dashboard file names in the shared code. |
+| `e2e/resources.test.mjs` | The Architecture link per resource type, PT and EN: GitHub (Dashboard Bling), Behance (`sample-case`), documentation (`sample-gallery-6`) with their labels, glyphs, URLs and `rel`; no link and no empty space without a resource (`sample-gallery-2`). |
+| `e2e/contact.test.mjs` | The final screen, PT and EN at 320×568 to 1920×1080: the Contact link (header, or the phone menu) landing with the window whole below the header and, where they fit, the whole footer in the same view at the page's end (else one scroll further), the footer black and right after the section, the skyline at the smallest whole multiple of its 480px grid covering the width, centred at a whole pixel, unstretched, its base on the footer's top edge, masked, decorative and click-through; the ending's background on rendered pixels (320×568 to 1920×1080): no step at the Results → Contact seam, no darker band below it, the skyline settling into the black footer; with motion (Lenis) the landing plus Back and Forward; Tab from the last choice through the three footer links with visible focus. The Contact RPG scene, PT and EN: the question as the section heading, the line, the decorative window title, the accent run as the highlighted reply (never clipped), the question drawn word by word in the pixel font, every drawing (question, labels, title) hidden from assistive technology with its real text beside it, no box inside a choice and its glyph inline, the described room; the two choices' labels and destinations, primary selected at first, no focus taken on arrival; keyboard (Tab in, arrows between the two with wrap, Tab out, arrows elsewhere untouched, Enter follows), focus outline, hover selection, click; room and portrait sheets stepping exactly one frame per step on the 1.25 s loop, pixelated; reduced motion (stills, no animation, no opening); the first-arrival opening; Dashboard Bling's hero image on the monitor's screen (smooth, filling it, the same file the hero loads) at 1440×900, 1366×768, 375×812 and 320×568; a blank screen (`sample-case`, `monitor: false`) and a case-picked phone capture shown whole in the screen (`sample-gallery-mixed`); the room's whole-pixel scale from 320×568 to 1920×1080, portrait size, the portrait card (2× in the widest window) rising into the room below the monitor, pixel type at whole units, the question wrapping inside the box, touch-sized and (on phones) stacked choices, footer links with one pixel mark each and the Cat 05 brand mark before the signature (loaded, 1:1, pixelated), no `</>` wallpaper behind the ending, no overflow; the window fitting below the header at 1024×768, 1280×720, 1366×768, 1440×900 and 1920×1080. |
+| `e2e/build-output.test.mjs` | The production `dist/` (no browser): the published cases are built, every declared icon file is in it, and no fixture page, fixture image or test code is in it. |
+
+Every page also fails its test on a console error or an uncaught page error.
+
+## Requirements
+
+- Node ≥ 22.12 (the project's engine) and pnpm (the version in `package.json`, via Corepack or a
+  matching install).
+- `playwright-core`, a pinned dev dependency: `pnpm install --frozen-lockfile` installs it with the
+  rest of the project. It is the library only; nothing else is resolved from outside the project.
+- Its Chromium, once per machine and again after `playwright-core` is upgraded:
+
+  ```sh
+  pnpm test:e2e:install             # = playwright-core install chromium
+  ```
+
+  The browser goes to Playwright's per-user cache (Windows `%LOCALAPPDATA%\ms-playwright`,
+  macOS `~/Library/Caches/ms-playwright`, Linux `~/.cache/ms-playwright`), not into the project.
+  On a fresh Linux machine or CI image, `pnpm exec playwright-core install --with-deps chromium`
+  also installs the system libraries it needs. If the browser is missing, the run stops and says
+  to run this command.
+- `PW_CHROMIUM_PATH` (optional): another Chromium or Chrome executable to use instead. Not needed
+  normally; a browser that does not match `playwright-core`'s version may not work.
+
+## Run
+
+The tests need the site served **with the fixture case**, and a production build on disk:
+
+```sh
+pnpm build                        # production dist/ (checked by build-output.test.mjs)
+pnpm build:fixtures               # dist-fixtures/: the same site plus the fixture cases
+pnpm preview:fixtures             # serves dist-fixtures/ on :4323
+pnpm test:e2e                     # in a second terminal
+```
+
+The dev server also has the fixture: `pnpm dev`, then `pnpm test:e2e` (slower). Against plain
+`pnpm preview` everything passes except `multi-project.test.mjs`, which stops and says why. Another address:
+`BASE_URL=http://localhost:4324 pnpm test:e2e` (PowerShell: `$env:BASE_URL = '…'; pnpm test:e2e`).
+
+One file, or matching tests only:
+
+```sh
+node --test tests/e2e/spider.test.mjs
+node --test --test-name-pattern="victory" tests/e2e/spider.test.mjs
+```
+
+Files run one at a time (`--test-concurrency=1`): several browsers at once would make the timing
+tests unreliable. A full run takes about 4–6 minutes against `pnpm preview:fixtures` (Spider is about half); the dev server is slower.
+
+## Notes
+
+- **Determinism.** Spider deals come from fixtures, not chance; a fixture check also fails if the
+  game's shuffle changes. Most tests run with `prefers-reduced-motion: reduce`, where each update
+  lands within a frame; tests that need animations wait on state, and fixed waits are kept to the
+  few timing regressions.
+- **Test-only code.** Replacing Math.random (Spider) and observing window states (desktop) happens
+  in the test browser only, through Playwright. Do not add hooks to `src/` for tests. The fixture
+  cases (`sample-case`, `sample-gallery-2`, `sample-gallery-6`, `sample-gallery-mixed`) live in
+  `src/content/fixtures/` and
+  are only built by `astro dev` and `pnpm build:fixtures`.
+- **Cleanup.** Each page gets its own browser context, closed after its test; browsers close in
+  `after` hooks. The run writes no files.
+- **Not covered here**: Safari, Firefox and real devices; real touch scrolling and trackpads;
+  visual appearance (no screenshot comparison); font-loading failure; browser zoom. See
+  "Verified behaviour and limits" in the project README.

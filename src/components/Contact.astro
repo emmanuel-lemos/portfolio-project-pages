@@ -1,0 +1,846 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import { pixelText } from '../art/pixels';
+import type { ContactContent, ContactScene } from '../content/cases';
+import { portfolio, ui, type Locale } from '../i18n';
+import PixelIcon from './art/PixelIcon.astro';
+import Section from './Section.astro';
+import Window from './Window.astro';
+
+interface Props {
+  content: ContactContent;
+  locale: Locale;
+  scene: ContactScene;
+  /** The project's hero image: what the monitor shows unless the content picks another or none. */
+  heroImage?: ImageMetadata;
+}
+
+const { content, locale, scene, heroImage } = Astro.props;
+const { room, portrait, screen } = scene;
+const roomFrame = { width: room.still.width, height: room.still.height };
+const portraitFrame = { width: portrait.still.width, height: portrait.still.height };
+
+/*
+ * The monitor: the project's own image, as it is (not redrawn in pixels), set into the screen's
+ * rectangle and scaled with the room. An image close to the screen's shape fills it, cropped from
+ * the top like a page on a monitor; one far from it (a phone capture, an ultrawide) is shown whole
+ * on the screen's own dark. The widths are the hero's, so the browser reuses what it already has.
+ */
+const media = content.monitor === false ? undefined : (content.monitor ?? heroImage);
+const fill = media ? Math.max(media.width / media.height / (screen.width / screen.height), screen.width / screen.height / (media.width / media.height)) <= 1.25 : false;
+
+/** A box in room pixels, as percentages of the room frame (so it scales with the room). */
+const place = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) =>
+  `left: ${(x / roomFrame.width) * 100}%; top: ${(y / roomFrame.height) * 100}%; width: ${(width / roomFrame.width) * 100}%; height: ${(height / roomFrame.height) * 100}%`;
+
+/*
+ * The backdrop (decorative): its art pixel is `scale` file pixels, so it is shown at a whole
+ * multiple of its art width (`--city-unit`), never past the file's own size (`--city-max`).
+ */
+const { backdrop } = scene;
+const cityVars = backdrop && `--city-unit: ${backdrop.image.width / backdrop.scale}px; --city-max: ${backdrop.image.width}px`;
+
+const vars = [
+  `--room-w: ${roomFrame.width}px`,
+  `--room-ratio: ${roomFrame.width / roomFrame.height}`,
+  `--room-frames: ${room.frames}`,
+  `--portrait-w: ${portraitFrame.width}px`,
+  `--portrait-frames: ${portrait.frames}`,
+  `--loop: ${scene.loop}ms`,
+].join('; ');
+
+/*
+ * The dialogue's own type: the project's 5×7 pixel font (the Screenshots title's), with rows above
+ * the cap for accents and below it for the cedilla, so PT and EN set the same height. The real text
+ * sits beside each drawing, visually hidden; the drawings are `aria-hidden`.
+ */
+const draw = (text: string) => pixelText(text, { ascent: 3, descent: 3 });
+
+/** The question as words (each one drawing, so the line wraps between words), marking the ends of each accent run. */
+const questionText = content.headline.map((line) => line.map((run) => run.text).join('')).join(' ');
+const questionLines = content.headline.map((line) => {
+  const words = line.flatMap((run) => run.text.split(/\s+/).filter(Boolean).map((word) => ({ word, hl: Boolean(run.accent) })));
+  return words.map(({ word, hl }, i) => ({ ...draw(word), word, hl, first: hl && !words[i - 1]?.hl, last: hl && !words[i + 1]?.hl }));
+});
+const title = ui[locale].contactApp;
+const titleArt = pixelText(title);
+
+const choices = [
+  { href: portfolio.contact, label: content.primaryLabel, primary: true },
+  { href: portfolio.home, label: content.secondaryLabel, primary: false },
+];
+---
+
+<Section id="contato" labelledby="contato-title" class="contact">
+  <div class="atmos" slot="art" aria-hidden="true" style={cityVars}>
+    {backdrop && <img class="city" src={backdrop.image.src} width={backdrop.image.width} height={backdrop.image.height} alt="" loading="lazy" decoding="async" />}
+  </div>
+
+  <div class="stage" style={vars}>
+    <Window class="app" title={title} decorativeTitle>
+      <Fragment slot="title">
+        <span class="visually-hidden">{title}</span>
+        <svg class="px title-art" viewBox={`0 0 ${titleArt.width} ${titleArt.height}`} style={`--w: ${titleArt.width}; --h: ${titleArt.height}`} aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+          <path fill="currentColor" d={titleArt.d} />
+        </svg>
+      </Fragment>
+      <div class="scene" role="img" aria-label={scene.alt[locale]}>
+        <picture class="sprite room">
+          <source media="(prefers-reduced-motion: reduce)" srcset={room.still.src} width={roomFrame.width} height={roomFrame.height} />
+          <img src={room.sheet.src} width={room.sheet.width} height={room.sheet.height} alt="" loading="lazy" decoding="async" />
+        </picture>
+        {
+          media && (
+            <span class="screen" style={place(screen)} data-monitor>
+              <Image src={media} alt="" widths={[480, 768]} sizes="(min-width: 900px) 321px, 214px" loading="lazy" class:list={[fill ? 'fill' : 'whole']} />
+            </span>
+          )
+        }
+      </div>
+
+      <div class="dialogue" data-dialogue>
+        <div class="box message">
+          <span class="portrait" aria-hidden="true">
+            <picture class="sprite">
+              <source media="(prefers-reduced-motion: reduce)" srcset={portrait.still.src} width={portraitFrame.width} height={portraitFrame.height} />
+              <img src={portrait.sheet.src} width={portrait.sheet.width} height={portrait.sheet.height} alt="" loading="lazy" decoding="async" />
+            </picture>
+          </span>
+
+          <div class="speech">
+            <h2 id="contato-title" class="question">
+              <span class="visually-hidden">{questionText}</span>
+              <span class="art" aria-hidden="true">
+                {
+                  questionLines.map((words) => (
+                    <span class="line">
+                      {words.map(({ d, width, height, word, hl, first, last }, i) => [
+                        i > 0 && ' ',
+                        <span class:list={['word', { hl, first, last }]} data-word={word}>
+                          <svg class="px" viewBox={`0 0 ${width} ${height}`} style={`--w: ${width}; --h: ${height}`} focusable="false" shape-rendering="crispEdges">
+                            <path fill="currentColor" d={d} />
+                          </svg>
+                        </span>,
+                      ])}
+                    </span>
+                  ))
+                }
+              </span>
+            </h2>
+            <p class="lead">{content.lead}</p>
+          </div>
+
+          <ul class="choices" data-choices>
+            {
+              choices.map(({ href, label, primary }) => {
+                const art = draw(label);
+                return (
+                  <li>
+                    <a class:list={['choice', { 'choice--primary': primary }]} href={href}>
+                      <PixelIcon name="choice" class="cursor" />
+                      <span class="visually-hidden">{label}</span>
+                      <svg class="px label" viewBox={`0 0 ${art.width} ${art.height}`} style={`--w: ${art.width}; --h: ${art.height}`} aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+                        <path fill="currentColor" d={art.d} />
+                      </svg>
+                      <PixelIcon name={primary ? 'arrow-right' : 'home'} class="glyph" />
+                    </a>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      </div>
+    </Window>
+  </div>
+</Section>
+
+<script>
+  /*
+   * Two small behaviours, both optional (without JS the dialogue is complete and the links work):
+   *
+   * - Arrow keys move between the two choices while one of them has focus, like an RPG menu. Only
+   *   there: anywhere else the arrows scroll the page as usual, and Tab and Enter stay native.
+   * - The first time the dialogue scrolls into view, its box opens, then the line, then the choices
+   *   (about half a second, never blocking a click). Only when the page starts above it, and never
+   *   with reduced motion.
+   */
+  const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const list of document.querySelectorAll<HTMLElement>('[data-choices]')) {
+    list.addEventListener('keydown', (event) => {
+      if (!KEYS.includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      const links = [...list.querySelectorAll<HTMLAnchorElement>('a')];
+      const at = links.indexOf(document.activeElement as HTMLAnchorElement);
+      if (at < 0) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
+      links[(at + step + links.length) % links.length].focus();
+    });
+  }
+
+  for (const dialogue of document.querySelectorAll<HTMLElement>('[data-dialogue]')) {
+    const box = dialogue.getBoundingClientRect();
+    if (reduce.matches || !('IntersectionObserver' in window) || box.top < window.innerHeight) continue;
+    dialogue.dataset.state = 'idle';
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        io.disconnect();
+        dialogue.dataset.state = 'open';
+      },
+      { rootMargin: '0px 0px -15% 0px' },
+    );
+    io.observe(dialogue);
+  }
+</script>
+
+<style>
+  /*
+   * The closing scene, as the last screen of a retro RPG: an application window (`contato.exe`)
+   * holding the pixel-art room, where the black cat works at the computer with the project on its
+   * monitor, and over the room's lower edge the dialogue box: the cat's portrait, its question (the
+   * section heading), one supporting line, and the visitor's two choices. The art sets the scene; the
+   * dialogue carries the section.
+   *
+   * The room is shown at a whole multiple of its 320 × 180 frame (1×, 2× or 3×), so every art pixel
+   * is the same size: the largest multiple that fits the width, and on short screens the height
+   * below the header (never under 2× where the width allows it). Narrower than one frame (a 320px
+   * phone) it follows the width.
+   */
+  /*
+   * The final screen: Contact and the footer framed together. Landing on #contato puts the section's
+   * top under the header (`scroll-margin-top`), and the section is at least the screen below the
+   * header minus the footer, so the footer ends exactly at the screen's bottom: one view, the
+   * page's end. Where the window and the footer cannot share the screen (1280 × 720, short phones)
+   * the section grows instead, the window stays whole below the header and the footer is one short
+   * scroll further: no clipping, no scroll lock, no snapping (Lenis and the native jump both honour
+   * the margin). The spare height goes 2 : 3 above and below the window, so the city shows under
+   * it. Paddings keep the window's 4px ring and 10px print clear of the header's 2px rule and the
+   * footer.
+   */
+  :global(#contato) {
+    display: grid;
+    grid-template-rows: minmax(0, 2fr) auto minmax(0, 3fr);
+    min-height: calc(100svh - var(--header-height) - var(--footer-height));
+    padding-block: 8px 14px;
+  }
+
+  :global(#contato > .container) {
+    grid-row: 2;
+  }
+
+  /*
+   * The backdrop, one field from Results to the footer: the haze Results ends on (`--ending-haze`),
+   * held, never dipping back to black (that dip was the dark band under the seam), then the city
+   * (`contact-01-skyline`): its sky deepens from black at the top to violet down to the low
+   * skyline, which stands on the section's bottom edge, right above the footer, and fades to pure
+   * black over its last 16 art pixels, so the black footer continues it with no seam (the layer
+   * reaches 1px past the edge for fractional heights).
+   *
+   * The file is opaque and its upper sky (the top ~120 of 270 rows) is darker than the haze, so the
+   * city is laid on with `lighten`: where its sky is darker the haze shows, where it is brighter
+   * the art shows exactly as drawn (below that row no art pixel is darker than the haze). The haze
+   * goes to black 140-64px above the bottom, always behind sky brighter than it (the city is at
+   * least 270px tall, its art pixel at most 4px), so the last rows still fade into true black.
+   *
+   * The art is a 480 × 270 grid (4 file pixels per art pixel). It is drawn at the smallest whole
+   * multiple of 480px that covers the width (480 on phones, 960 on tablets, 1440 on laptops, 1920
+   * on wide screens) and centred at a whole pixel offset, so every art pixel is 1-4 whole pixels and
+   * the city is never stretched or tiled; narrower screens see its centre. Past 1920px it fades out
+   * at its sides. Behind everything, without pointer events or announcements.
+   */
+  .atmos {
+    position: absolute;
+    inset: 0 0 -1px;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(var(--ending-haze) calc(100% - 140px), #0000 calc(100% - 64px)), #000;
+    pointer-events: none;
+  }
+
+  .city {
+    --w: min(round(up, 100%, var(--city-unit)), var(--city-max));
+    position: absolute;
+    bottom: 0;
+    left: round(down, (100% - var(--w)) / 2, 1px);
+    width: var(--w);
+    max-width: none;
+    height: auto;
+    image-rendering: pixelated;
+    mix-blend-mode: lighten;
+    /* Faded over its last 16 of 270 art rows onto the layer's black, so the city settles into the footer. */
+    --fade: linear-gradient(#000 calc(100% * 254 / 270), #0000);
+    mask-image: var(--fade);
+  }
+
+  @supports not (width: round(up, 1px, 1px)) {
+    .city {
+      --w: 1440px;
+      left: calc((100% - var(--w)) / 2);
+    }
+  }
+
+  @media (min-width: 1921px) {
+    .city {
+      mask-image: var(--fade), linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000);
+      mask-composite: intersect;
+    }
+  }
+
+  /* ---------- The window ---------- */
+  .stage {
+    container-type: inline-size;
+    /*
+     * What the final screen adds to the room's height, for the height rule: the window's title bar,
+     * frame and dialogue (226px in the 3× window), its ring and print (14px), the section's
+     * paddings beyond them (8px), and the footer. So the 3× window is used only where it and the
+     * footer share the screen (1920 × 1080: yes; 1440 × 900: 2×).
+     */
+    --chrome-h: calc(248px + var(--footer-height));
+  }
+
+  .app {
+    --room: max(
+      min(100cqi - 4px, var(--room-w)),
+      min(round(down, 100cqi - 4px, var(--room-w)), max(2 * var(--room-w), round(down, (100svh - var(--header-height) - var(--chrome-h)) * var(--room-ratio), var(--room-w))), 3 * var(--room-w))
+    );
+    /* The pixel type's second print (the Screenshots title's) and the secondary choice's light violet. */
+    --print-deep: #3c015b;
+    --violet-hi: color-mix(in srgb, var(--violet) 65%, #fff);
+    container: app / inline-size;
+    width: calc(var(--room) + 4px);
+    margin-inline: auto;
+    border-color: var(--violet);
+    outline: 4px solid #000;
+    box-shadow: 10px 10px 0 var(--violet);
+  }
+
+  @supports not (width: round(down, 1px, 1px)) {
+    .app {
+      --room: min(100cqi - 4px, 3 * var(--room-w));
+    }
+  }
+
+  .app :global(> .titlebar) {
+    border-bottom-color: #000;
+    background: var(--violet);
+    color: #fff;
+  }
+
+  /* ---------- The room ---------- */
+  .scene {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--room-ratio);
+    background: #000;
+  }
+
+  /*
+   * A sprite sheet in a frame-sized window: the sheet is `frames` frames wide, and the loop slides it
+   * left by its own width in `frames` hard steps, so each step is exactly one frame (no tween, no
+   * bleed, no drift). With reduced motion the <picture> loads the still instead, shown whole.
+   */
+  .sprite {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .sprite img {
+    display: block;
+    max-width: none;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  .room img {
+    width: calc(var(--room-frames) * 100%);
+    animation: sprite var(--loop) steps(var(--room-frames)) infinite;
+  }
+
+  .portrait img {
+    width: calc(var(--portrait-frames) * 100%);
+    animation: sprite var(--loop) steps(var(--portrait-frames)) infinite;
+  }
+
+  @keyframes sprite {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .room img,
+    .portrait img {
+      width: 100%;
+      animation: none;
+    }
+  }
+
+  /*
+   * The project on the monitor: the image itself, smooth, inside the screen's rectangle (its bezel
+   * untouched). A soft dark rim inside the glass and a faint sheen at the top seat it in the room
+   * without dimming what it shows.
+   */
+  .screen {
+    position: absolute;
+    overflow: hidden;
+    background: #181824;
+  }
+
+  .screen :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
+  .screen :global(img.fill) {
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .screen :global(img.whole) {
+    object-fit: contain;
+  }
+
+  .screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(170deg, rgb(255 255 255 / 0.07), #0000 38%);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.55), inset 0 0 12px rgb(0 0 0 / 0.35);
+    pointer-events: none;
+  }
+
+  /* ---------- The dialogue ---------- */
+
+  /*
+   * The dialogue box: one pixel panel laid over the room's lower edge (`--overlap`: the floor and
+   * the chair's base, never the cat, the monitor or the desk) like a game's message window, with a
+   * 2px violet frame and stepped corners on `--surface-raised`, drawn as layers so nothing inside is
+   * clipped. In it: the portrait card rising out of its top edge, the question and the line taking
+   * the width, and the two choices under them.
+   */
+  .dialogue {
+    --u: 2px;
+    --overlap: 12px;
+    position: relative;
+    z-index: 1;
+    margin-top: calc(-1 * var(--overlap));
+    padding: 0 10px 10px;
+  }
+
+  .box {
+    --step: 3px;
+    --corners: polygon(
+      0 calc(2 * var(--step)), var(--step) calc(2 * var(--step)), var(--step) var(--step), calc(2 * var(--step)) var(--step), calc(2 * var(--step)) 0,
+      calc(100% - 2 * var(--step)) 0, calc(100% - 2 * var(--step)) var(--step), calc(100% - var(--step)) var(--step), calc(100% - var(--step)) calc(2 * var(--step)), 100% calc(2 * var(--step)),
+      100% calc(100% - 2 * var(--step)), calc(100% - var(--step)) calc(100% - 2 * var(--step)), calc(100% - var(--step)) calc(100% - var(--step)), calc(100% - 2 * var(--step)) calc(100% - var(--step)), calc(100% - 2 * var(--step)) 100%,
+      calc(2 * var(--step)) 100%, calc(2 * var(--step)) calc(100% - var(--step)), var(--step) calc(100% - var(--step)), var(--step) calc(100% - 2 * var(--step)), 0 calc(100% - 2 * var(--step))
+    );
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+  }
+
+  .box::before,
+  .box::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    clip-path: var(--corners);
+  }
+
+  .box::before {
+    inset: 0;
+    background: var(--violet);
+  }
+
+  .box::after {
+    inset: 2px;
+    background: var(--surface-raised);
+  }
+
+  .message {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'portrait speech'
+      'lead lead'
+      'choices choices';
+    gap: 10px 16px;
+    padding: 0 16px 16px;
+  }
+
+  /*
+   * The portrait card: the cat at its own pixel size (1×, 2× in the widest window) in a violet frame
+   * with a black ring and a hard black print, lifted `--lift` out of the box into the room (the desk
+   * front and the floor; never the cat, the monitor or the mug).
+   */
+  .portrait {
+    --scale: 1;
+    --lift: 20px;
+    grid-area: portrait;
+    position: relative;
+    z-index: 1;
+    align-self: start;
+    width: calc(var(--portrait-w) * var(--scale));
+    aspect-ratio: 1;
+    margin-top: calc(-1 * var(--lift));
+    border: 2px solid var(--violet);
+    outline: 2px solid #000;
+    background: var(--surface-raised);
+    box-sizing: content-box;
+    box-shadow: 6px 6px 0 #000;
+  }
+
+  /* The question and the line are the box's own grid items (the wrapper only groups them in the markup). */
+  .speech {
+    display: contents;
+  }
+
+  /*
+   * Pixel type: each drawing is its grid times the dialogue's pixel unit `--u` (2px, 3px from the
+   * 2× window), so its pixels are whole and match each other. Labels keep 2px.
+   */
+  .px {
+    display: block;
+    flex: none;
+    width: calc(var(--w) * var(--u));
+    height: calc(var(--h) * var(--u));
+    overflow: visible;
+  }
+
+  /* The window's title in the same font, at the labels' unit. */
+  .title-art {
+    --u: 2px;
+  }
+
+  /*
+   * The question: the main line of dialogue, in the pixel font. White, with a one-pixel second print
+   * in deep violet (the Screenshots title's); the accent run is the reply highlighted on a violet
+   * slab with stepped ends. Each word is one drawing, so the line wraps between words: the spaces
+   * between them are wrap points with no width (the font size is 0), and the word gap is a margin
+   * of one glyph (6 units). The cap sits between 3 rows of accent room and 3 of cedilla room, so
+   * consecutive lines overlap by one empty row.
+   */
+  .question {
+    grid-area: speech;
+    align-self: center;
+    min-width: 0;
+    padding-top: 4px;
+    color: #fff;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .question .line {
+    display: block;
+  }
+
+  .question .word {
+    display: inline-block;
+    vertical-align: top;
+    margin: 0 calc(6 * var(--u)) calc(-1 * var(--u)) 0;
+    filter: drop-shadow(var(--u) var(--u) 0 var(--print-deep));
+  }
+
+  /*
+   * The slab: each word of the run carries a piece, three units wider on each side, so the pieces
+   * meet across the word gap; only the run's ends step in (two layers, no clip).
+   */
+  .question .hl {
+    --s: var(--u);
+    --slab: linear-gradient(var(--violet) 0 0);
+    margin-right: 0;
+    padding-inline: calc(3 * var(--u));
+    background: var(--violet);
+    filter: none;
+  }
+
+  .question .hl .px {
+    filter: drop-shadow(var(--u) var(--u) 0 #000);
+  }
+
+  .question .hl.last {
+    margin-right: calc(6 * var(--u));
+  }
+
+  .question .hl.first {
+    background:
+      var(--slab) right / calc(100% - var(--s)) 100% no-repeat,
+      var(--slab) center / 100% calc(100% - 2 * var(--s)) no-repeat;
+  }
+
+  .question .hl.last {
+    background:
+      var(--slab) left / calc(100% - var(--s)) 100% no-repeat,
+      var(--slab) center / 100% calc(100% - 2 * var(--s)) no-repeat;
+  }
+
+  .question .hl.first.last {
+    background:
+      var(--slab) center / calc(100% - 2 * var(--s)) 100% no-repeat,
+      var(--slab) center / 100% calc(100% - 2 * var(--s)) no-repeat;
+  }
+
+  /* The line under it: set apart by a short violet pixel rule, like a system message. */
+  .lead {
+    grid-area: lead;
+    max-width: 68ch;
+    color: var(--text-body);
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .lead::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 4px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--violet) 0 4px, #0000 0) 0 0 / 8px 4px repeat-x;
+  }
+
+  /*
+   * The choices: the page's call-to-action language (the hero's), as the visitor's two moves, each
+   * one piece: the label in the pixel font and its glyph inline after it, no box inside the button.
+   * The primary is the hero CTA, a violet face with pixel corners on a white print. The secondary is
+   * its quieter sibling: the box's dark face in a light violet frame, on a deep violet print (the
+   * pixel type's), its glyph light violet. Hover and focus select either one the same way, a white
+   * face on a violet print, and pressing sinks it onto its print. The RPG cursor stands beside the
+   * selected one: the primary until the visitor points at or tabs to a choice, then the pointer's,
+   * then the focused.
+   */
+  .choices {
+    grid-area: choices;
+    display: grid;
+    gap: 14px;
+    margin-top: 2px;
+    padding: 0 0 6px 18px;
+    list-style: none;
+  }
+
+  .choice {
+    --face: var(--surface-raised);
+    --edge: var(--violet-hi);
+    --print-color: var(--print-deep);
+    --glyph: var(--violet-hi);
+    --press: 0px;
+    --pixel-step: 3px;
+    --cut: polygon(
+      0 calc(2 * var(--pixel-step)), var(--pixel-step) calc(2 * var(--pixel-step)), var(--pixel-step) var(--pixel-step), calc(2 * var(--pixel-step)) var(--pixel-step), calc(2 * var(--pixel-step)) 0,
+      calc(100% - 2 * var(--pixel-step)) 0, calc(100% - 2 * var(--pixel-step)) var(--pixel-step), calc(100% - var(--pixel-step)) var(--pixel-step), calc(100% - var(--pixel-step)) calc(2 * var(--pixel-step)), 100% calc(2 * var(--pixel-step)),
+      100% calc(100% - 2 * var(--pixel-step)), calc(100% - var(--pixel-step)) calc(100% - 2 * var(--pixel-step)), calc(100% - var(--pixel-step)) calc(100% - var(--pixel-step)), calc(100% - 2 * var(--pixel-step)) calc(100% - var(--pixel-step)), calc(100% - 2 * var(--pixel-step)) 100%,
+      calc(2 * var(--pixel-step)) 100%, calc(2 * var(--pixel-step)) calc(100% - var(--pixel-step)), var(--pixel-step) calc(100% - var(--pixel-step)), var(--pixel-step) calc(100% - 2 * var(--pixel-step)), 0 calc(100% - 2 * var(--pixel-step))
+    );
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 20px 0 22px;
+    color: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+    transform: translate(var(--press), var(--press));
+    transition:
+      transform 120ms steps(2),
+      color 120ms steps(2);
+  }
+
+  /* Face (with its edge) and print are layers under the label, both cut with the pixel corners. */
+  .choice::before,
+  .choice::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: var(--cut);
+    transition: translate 120ms steps(2);
+  }
+
+  .choice::before {
+    z-index: -1;
+    background: linear-gradient(var(--face) 0 0) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat, var(--edge);
+  }
+
+  .choice::after {
+    z-index: -2;
+    translate: calc(var(--offset-sm) - var(--press)) calc(var(--offset-sm) - var(--press));
+    background: var(--print-color);
+  }
+
+  .choice--primary {
+    --face: var(--violet);
+    --edge: var(--violet);
+    --print-color: var(--paper);
+    --glyph: #fff;
+  }
+
+  .choice .label {
+    --u: 2px;
+  }
+
+  .choice :global(.glyph) {
+    color: var(--glyph);
+  }
+
+  .choice:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 6px;
+  }
+
+  .choice:focus-visible,
+  .choice:active {
+    --face: var(--paper);
+    --edge: var(--paper);
+    --print-color: var(--violet);
+    --glyph: var(--violet);
+    color: #000;
+  }
+
+  .choice:active {
+    --press: var(--offset-sm);
+  }
+
+  @media (hover: hover) {
+    .choice:hover {
+      --face: var(--paper);
+      --edge: var(--paper);
+      --print-color: var(--violet);
+      --glyph: var(--violet);
+      color: #000;
+    }
+  }
+
+  /* The RPG cursor, outside the button's left edge. */
+  .choice :global(.cursor) {
+    position: absolute;
+    top: 50%;
+    left: -18px;
+    color: #fff;
+    translate: 0 -50%;
+    visibility: hidden;
+  }
+
+  .choice--primary :global(.cursor),
+  .choices:has(.choice:focus-visible) .choice:focus-visible :global(.cursor),
+  .choices:has(.choice:hover) .choice:hover :global(.cursor) {
+    visibility: visible;
+  }
+
+  .choices:has(.choice:focus-visible) .choice--primary:not(:focus-visible) :global(.cursor),
+  .choices:has(.choice:hover) .choice--primary:not(:hover) :global(.cursor) {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .choice :global(.cursor) {
+      animation: nudge 800ms steps(1) infinite;
+    }
+  }
+
+  @keyframes nudge {
+    50% {
+      transform: translateX(2px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .choice,
+    .choice::before,
+    .choice::after {
+      transition: none;
+    }
+  }
+
+  /* 2× window: a larger question; the two choices side by side. */
+  @container app (min-width: 560px) {
+    .dialogue {
+      --overlap: 32px;
+      padding: 0 12px 8px;
+    }
+
+    .message {
+      gap: 10px 20px;
+      padding: 0 20px 12px;
+    }
+
+    .portrait {
+      --lift: 16px;
+    }
+
+    .dialogue {
+      --u: 3px;
+    }
+
+    .choices {
+      grid-auto-flow: column;
+      justify-content: start;
+      gap: 34px;
+    }
+  }
+
+  /* 3× window: the portrait at 2× beside the question, the line and the choices; the question at full size. */
+  @container app (min-width: 900px) {
+    .dialogue {
+      --overlap: 48px;
+    }
+
+    .message {
+      grid-template-areas:
+        'portrait speech'
+        'portrait lead'
+        'portrait choices';
+      grid-template-rows: auto auto 1fr;
+      gap: 8px 28px;
+      padding: 0 24px 14px;
+    }
+
+    .portrait {
+      --scale: 2;
+      --lift: 40px;
+    }
+
+    .question {
+      align-self: end;
+    }
+
+    .lead {
+      font-size: 0.9375rem;
+    }
+
+    .choices {
+      align-self: end;
+      margin-top: 8px;
+    }
+  }
+
+  /* ---------- Opening (first arrival only; see the script) ---------- */
+  .dialogue :is(.portrait, .question, .lead, .choices) {
+    transition:
+      opacity 200ms steps(3),
+      translate 200ms steps(3);
+  }
+
+  .dialogue[data-state='idle'] :is(.portrait, .question, .lead, .choices) {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  .dialogue[data-state='open'] :is(.question, .lead) {
+    transition-delay: 120ms;
+  }
+
+  .dialogue[data-state='open'] .choices {
+    transition-delay: 260ms;
+  }
+</style>

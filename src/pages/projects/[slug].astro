@@ -1,0 +1,12 @@
+---
+import CaseStudy from '../../components/CaseStudy.astro';
+import { cases } from '../../content/cases';
+
+export function getStaticPaths() {
+  return cases.map((study) => ({ params: { slug: study.slug }, props: { study } }));
+}
+
+const { study } = Astro.props;
+---
+
+<CaseStudy study={study} locale="pt" />

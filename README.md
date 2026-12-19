@@ -1,203 +1,271 @@
-# Project Portfolio Template
+# Project Pages
 
-Um template para apresentação de estudos de caso técnicos, desenvolvido em React + TypeScript.
+Project Pages renders the portfolio's case studies at `https://projects.emmanuellemos.dev`
+(`/projects/{slug}` in Portuguese, `/en/projects/{slug}` in English). It is its own application
+and deployment: the main portfolio (`https://emmanuellemos.dev`) is a separate app that only links
+here. Dashboard Bling is the first case; others are added as content (see "Adding a case study").
 
-O objetivo deste projeto é apresentar projetos reais utilizando uma estrutura padronizada, focada em arquitetura, decisões técnicas e impacto de negócio.
+Stack: Astro 7 (static output), TypeScript, plain CSS, Lenis (smooth anchor scrolling), sharp
+(images); tests with Node's test runner and `playwright-core`. The identity is hacker-zine /
+retro-OS (black, one violet `#9203DD`, pixel art); the brand icon is the approved Cat 05 set
+(favicons in `public/`, the footer mark in `src/assets/brand/`; see DESIGN-SYSTEM.md, "Brand icon").
 
----
+**Deployment status.** This repository's earlier React/Vite single-page app is what Vercel serves
+today. The Astro application replaces it on the `migration/astro-rebuild` branch, which is not yet
+merged, pushed or deployed. See "Deployment" below.
 
-# Preview
+## Run
 
-Cada projeto possui uma página própria contendo:
+```sh
+pnpm install          # first time only (own lockfile, own node_modules)
+pnpm dev              # http://localhost:4323/projects/dashboard-bling
+```
 
-- Hero
-- Resumo executivo
-- Problema
-- Solução
-- Arquitetura
-- Implementação
-- Resultados
-- Aprendizados
-- Contato
+| URL | Page |
+| --- | --- |
+| http://localhost:4323/projects/dashboard-bling | Portuguese (default) |
+| http://localhost:4323/en/projects/dashboard-bling | English |
+| http://localhost:4323/ | redirects to the PT case study (temporary: there is no project index yet) |
 
-Todo o conteúdo é alimentado apenas por arquivos de configuração.
+Other scripts:
 
----
+```sh
+pnpm check            # astro check (types + templates)
+pnpm build            # static build into dist/
+pnpm preview          # serve dist/ on :4323
+pnpm art              # re-export the generated artwork into src/assets/art/
+pnpm build:fixtures   # dev/test build with the fictional fixture case, into dist-fixtures/ (never deploy)
+pnpm preview:fixtures # serve dist-fixtures/ on :4323
+pnpm test:e2e:install # once per machine: the Chromium for the pinned playwright-core
+pnpm test:e2e         # browser tests against a running site (see tests/README.md)
+```
 
-# Tecnologias
+Port 4323 is fixed (`astro.config.mjs`); the tests expect it unless `BASE_URL` says otherwise.
 
-- React
-- TypeScript
-- Vite
-- CSS
-- Component Architecture
-
----
-
-# Estrutura
+## Layout
 
 ```
 src/
-
-components/
-pages/
-hooks/
-types/
-
-data/
-projects/
-
-project.template.ts
-lattice.ts
-ecommerce.ts
+  art/            Pure TS generators: pixel font, pixel icon system, torn paper, dither, PRNG
+  assets/art/     Exported artwork (SVG) — output of `pnpm art`; bit field, screen tile, icons, marks
+  assets/fonts/   Big Shoulders Display (opsz 72), self-hosted, OFL
+  assets/<slug>/  One folder of images per case (dashboard-bling/); fixtures/<slug>/ for test fixtures
+  assets/contact/ The shared Contact art (Contact Art v2 runtime PNGs: room and portrait, sheets + stills)
+  components/     One component per section + Window chrome, Headline, Section, header/footer
+  components/art/ Inline artwork components (PixelText, PixelIcon, PixelLogo, TornEdge, TornStrip, RipBand)
+  content/
+    types.ts      The case-study content model (every section optional)
+    cases.ts      The registry: published cases (+ fixtures in dev/fixture builds) and build-time validation
+    projects/     One module per published case (dashboard-bling.ts)
+    fixtures/     Fictional cases for development and tests only (sample-case.ts)
+    chrome.ts     Interface labels shared by every case (desktop, Spider, terminal)
+    contact-scene.ts  The default Contact scene (the cat's room): sprites, loop, monitor rectangle
+  i18n.ts         Locales, routes (casePath), section ids and labels, UI strings, portfolio links
+  pages/          projects/[slug].astro (PT) and en/projects/[slug].astro (EN): one page per case
+  scripts/        Client scripts: smooth-scroll.ts (Lenis + in-page links), spider.ts (Spider Solitaire)
+tests/e2e/      Browser tests (node:test + Playwright), see tests/README.md
+astro.fixtures.config.mjs  The fixtures build (dist-fixtures/), for development and tests
+scripts/export-art.ts   Writes src/assets/art/ from src/art/ generators (Node ≥22.6 strips types)
+DESIGN-SYSTEM.md        Tokens, type, textures, motifs, components, motion, responsive rules
+docs/ADDING_PROJECT.md  How to add a case study: assets, content, registry, validation
 ```
 
----
+## How case studies are built
 
-# Como criar um novo case
+- **Routes.** `src/pages/projects/[slug].astro` and `src/pages/en/projects/[slug].astro` call
+  `getStaticPaths()` over the registry (`src/content/cases.ts`): one static page per case and
+  language. A slug that is not registered has no page, so the host answers 404 (there is no
+  custom 404 page yet). `/` redirects to the Dashboard Bling page (`redirects` in
+  `astro.config.mjs`; there is no project index yet). Revisit it before a second case is published.
+- **One template.** `CaseStudy.astro` renders the sections a case lists in `sections`, in that
+  order, inside `CaseLayout.astro` (metadata, header, footer, smooth scroll). The header's
+  navigation, the language switch and the canonical/alternate URLs all come from the slug and the
+  section list.
+- **Sections.** Shared, content-driven: Hero (`visao-geral`; its log window is optional), Summary
+  (`resumo`), Screenshots (`capturas`, the mini desktop, any number of captures), Architecture
+  (`arquitetura`, the pipeline selector, with an optional external link), Implementation
+  (`implementacao`), Contact (`contato`). Content-driven but designed around Dashboard Bling:
+  Problem (`problema`, the torn poster; its crop is tuned for the cat artwork), Solution
+  (`solucao`, the four-stage animated pipe), Results (`resultados`, the animated terminal). A case
+  without a section never renders or loads that section's script.
+- **The mini desktop** (`Gallery.astro`) is built from the case's `screenshots`: two folders on
+  the desktop, Screenshots (the case's files) and Games (`spider.exe`); the same two as Start
+  submenus; one window, taskbar entry and viewer slide per capture. Three captures sit in a row
+  (Dashboard Bling's composition), two as an even centred pair; four or more cascade, one title
+  bar apart and stepped right
+  (pure CSS: all windows in one grid cell, offsets from their index), so every window's name and
+  controls stay reachable. On first view the captures open one by one out of the Screenshots
+  folder (about 1.4s whatever their number); a window the visitor opens or picks meanwhile stays
+  in front. Spider Solitaire loads only when first opened; closing its window keeps the game.
+- **Contact** (`Contact.astro`) is the closing RPG scene: a `contato.exe` window holding the cat's
+  room (Contact Art v2) and a dialogue box with the cat's portrait, the case's `contact.headline`
+  as the question, `contact.lead` as its line, and the two choices (links to the portfolio). The
+  room and portrait are four-frame sprite sheets animated in CSS (stills with reduced motion).
+  The monitor shows the case's hero image as it is, set into the screen's rectangle (the same
+  file the hero loads); `contact.monitor` picks another image or `false` for a blank screen. The scene itself is
+  shared (`content/contact-scene.ts`); `CaseStudy.contactScene` can replace it for one case.
+- **External link.** The Architecture section's call to action is the case's `resource`
+  (`{ type, url, label?, icon? }`): `github`, `behance`, `documentation`, `live` or `external`.
+  The type picks the default label (`resourceLabels` in `i18n.ts`, PT and EN) and glyph (code,
+  picture, page, screen, arrow); `label`/`icon` override them. No `resource`, no link.
+- **Validation.** `validateCase` stops the build when a listed section has no content in a
+  language, a slug is malformed or registered twice, a section has no component (`aprendizados`
+  is reserved), a screenshot id is malformed, repeated or reserved (`spider`, `folder-shots`,
+  `folder-games`), or the resource URL is not an absolute http(s) URL.
 
-Duplique
+## Adding a case study
+
+The full guide, matching the code, is [docs/ADDING_PROJECT.md](docs/ADDING_PROJECT.md). In short:
+
+1. Images in `src/assets/<slug>/` (the hero image, the screenshots).
+2. Content in `src/content/projects/<slug>.ts`: one `CaseStudy` (`slug`, `sections` in page order,
+   `content.pt` and `content.en` for every listed section; optional `screenshots`, `resource`,
+   `contact.monitor`).
+3. Register it in `published` in `src/content/cases.ts` (the only shared file a case touches).
+4. `pnpm check && pnpm build`: the pages appear at `/projects/<slug>` and `/en/projects/<slug>`;
+   then the E2E suite against `pnpm preview:fixtures`.
+5. In the main portfolio (a separate app and deployment), link its gallery card to
+   `https://projects.emmanuellemos.dev/projects/<slug>` (or `/en/...`).
+
+## Verified behaviour and limits
+
+State as of 2026-12-17: provisionally approved after the engineering-hardening pass. Everything
+under "Verified" was checked in headless Chromium only (automated by `tests/e2e/` where noted,
+otherwise measured by hand-run scripts). The site is **not** cross-browser validated.
+
+### Verified
+
+- **Scrolling.** Lenis eases wheel and trackpad scrolling (lerp 0.08, ×0.9); it does not snap
+  section by section, and there is no CSS scroll-snap: scrolling stops wherever the input ends.
+  Touch and keyboard scroll natively; with reduced motion Lenis is off. In-page links land each
+  section below the sticky header and go into history, and back/forward return to the previous
+  positions (tests: navigation).
+- **One view per screen.** The Hero and the Summary each fit below the header at 1280×800,
+  1366×768, 1440×900 and 1920×1080, PT and EN (smallest headroom: PT Hero +8px at 1280×800,
+  +13px at 1366×768). Shorter viewports need normal scrolling: at 1280×720 the PT Hero is 44px
+  over, the EN Hero 12px, the Summary 43px; 110% browser zoom on a 1366×768 viewport (a 1241×698
+  view) also scrolls.
+  Measured, not part of the automated tests.
+- **No horizontal overflow** from 320 to 1920px wide, PT and EN (tests: responsive).
+- **Screenshots desktop, one view.** After an anchor landing (header 96px plus its 2px rule:
+  802px left at 1440×900, 670px at 1366×768, 622px at 1280×720), the section from its title to
+  the frame's edge fits with 2 or 3 captures at 1280×720 and up (2 also at 1024×768); with 6 at
+  1440×900 and 1920×1080; with 8 only at 1920×1080 (at 1440×900 the frame ends 7px below the
+  screen in PT, inside it in EN). Taller stacks on shorter screens, and every tablet and phone
+  layout of 3 or more, scroll normally; nothing is cropped (tests: desktop-layouts).
+- **Contact scene** (Contact V3, 2026-12-18). The room renders at a whole multiple of 320 × 180
+  (960 at 1920×1080, 640 at 768–1440, 320 at 375); every 3×3 block of the 3× room is
+  one colour (checked on a screenshot: crisp, no smoothing). At 320px wide it follows the width
+  (284px, an uneven scale). Each sprite steps exactly one frame per step on a 1.25 s loop; reduced
+  motion loads the still frames and runs no animation. The monitor shows the hero image itself
+  (smooth, the same file the hero loads), set into the art pack's screen rectangle at 1×, 2× and 3×
+  (46, 65, 107 × 52 room pixels). The dialogue box overlaps the room's lower edge (12 / 32 / 48px).
+  The Contact link lands on the final screen: the window and the whole footer in one view at
+  375×812, 768×1024, 1024×768, 1366×768, 1440×900 and 1920×1080, PT and EN (the page ends
+  there); at 1280×720 the window is whole and the footer 48px below; at 320×568 it scrolls. The
+  approved skyline (`contact-01-skyline`) stands right above the black footer at whole art pixels
+  (1–4px by width), fading into it with no seam. Results ends on the violet haze and Contact holds
+  it with no darker band under the seam (checked on rendered pixels from 320×568 to 1920×1080). The portrait card is 2× in the 3× window, 1× elsewhere, and rises
+  into the room's lower edge only (below the monitor). The question, the choice labels and
+  the window title are drawn in the project's pixel font (real text visually hidden beside each;
+  `validateCase` rejects characters the font does not draw). Choices: real links in the hero CTA's
+  style, the glyph inline (no inner box), the secondary framed in light violet, keyboard (Tab, arrows within the pair, Enter), focus outline, the RPG cursor following
+  hover and focus, 52px tall. No `</>` wallpaper behind Contact, Results or the footer; one pixel
+  mark per footer link and the Cat 05 brand mark (28 × 30, 1:1) before the signature (tests:
+  contact). The favicon links (16, 32, 48, apple-touch 180) and `/favicon.ico` are served at the
+  sizes they declare on both routes and are in the production build (tests: routes, build-output).
+- **Spider Solitaire** plays in 1-, 2- and 4-suit modes; rules, undo, victory and restart are
+  covered per mode (tests: spider). Closing and reopening its window resumes the game in progress
+  (cards, moves, score, mode and undo history); only "New game" starts over. Deals count as moves
+  and cost no score.
+- **Content.** The project period is 2026 in both languages, from one constant in `cases.ts`. The
+  Google Sheets sync (every 5 minutes, per the source repository) and the Looker Studio dashboard
+  that reads the sheet are described as separate steps; the page claims no real-time behaviour and
+  no automatic Looker refresh. PT and EN carry the same facts (tests: routes, for the period).
+
+### Assumptions (cannot be checked from the source repository)
+
+- Looker Studio's own data-freshness settings and the sheet's formulas are not in the repository.
+- The "manual reports" before-state rests on the source README only.
+- A physical 1366×768 laptop leaves a browser viewport shorter than 768px (browser bars); the fit
+  above is for viewport sizes.
+- If the self-hosted fonts fail to load entirely, the fallback fonts make the PT Hero taller (it
+  then overflows by 19px at 1366×768 and 69px at 1440×900). A normal load only flashes them.
+
+### Not validated
+
+- Safari, Firefox, and real phones and tablets (iOS Safari, Android Chrome).
+- Real trackpad and touch scrolling (touch was emulated), screen readers, and high-contrast modes.
+- Animations were judged from state and timing in headless Chromium, not watched on a display.
+
+## Git workflow
+
+Lightweight GitFlow on `github.com/emmanuel-lemos/portfolio-project-pages` (whose `main` keeps the
+earlier React/Vite history). The Astro rebuild lives on `migration/astro-rebuild`, branched from
+that `main`; once it is reviewed and merged, `develop` is created from `main` and the table below
+applies. Migration branches (`migration/<topic>`) are for one-off foundation changes like this one.
+
+| Branch | From | Purpose |
+| --- | --- | --- |
+| `main` | — | The stable, reviewed baseline. No unfinished or experimental work. |
+| `develop` | `main` | Integration of approved work; the starting point for new case studies and template improvements. |
+| `feature/<topic>` | `develop` | One coherent unit of work (`feature/project-<slug>`, `feature/gallery-enhancement`). Merged back into `develop`. |
+| `fix/<topic>` | the branch carrying the bug (usually `develop`) | A non-urgent correction (`fix/contact-background`). |
+| `release/vX.Y.Z` | `develop` | Only when preparing an actual release: final checks, then merged into `main` (tagged there) and back into `develop`. |
+| `hotfix/<topic>` | `main` | An urgent fix to a released version; merged into `main` and then into `develop`. |
+
+Branches are created when there is work for them (no empty feature/release/hotfix branches) and
+named after the work, never after a tool. A new case study:
 
 ```
-project.template.ts
+develop
+  └─ feature/project-<slug>
+       ├─ add assets and content, register the case (docs/ADDING_PROJECT.md)
+       ├─ validate PT/EN; pnpm check, pnpm build, pnpm build:fixtures, pnpm test:e2e
+       ├─ review the diff (git diff develop...)
+       └─ merge into develop
 ```
 
-Renomeie
-
-```
-crm.ts
-```
-
-Preencha todas as informações.
-
-Registre em
-
-```
-projects/index.ts
+```sh
+git switch develop && git switch -c feature/project-<slug>
+# … work, commit (conventional messages: feat(content): …, fix(contact): …, docs: …)
+git switch develop && git merge --no-ff feature/project-<slug>
 ```
 
-Pronto.
+Read-only checks: `git status`, `git branch -vv`, `git log --oneline --graph --all`,
+`git log -1 --format=fuller`, `git remote -v`, `git tag`, `git status --ignored`.
 
-Nenhum componente precisa ser alterado.
+Protect `main` (and `develop`) with reviews and integrate work through pull requests opened from
+the owner's account.
 
----
+Line endings: `.gitattributes` stores text as LF on every platform and marks images and fonts as
+binary (Windows' `core.autocrlf` would otherwise convert). No file uses Git LFS. If a working copy
+lives in OneDrive, pause sync or keep the clone outside it if OneDrive ever reports conflicts in
+`.git`.
 
-# Assets
+## Deployment
 
-Todas as imagens ficam em
+Vercel builds this repository (`vercel.json`): framework Astro, `pnpm install --frozen-lockfile`,
+`pnpm build`, output `dist/` (static files, no server adapter). Unknown paths get the host's 404
+(no SPA fallback). Node ≥ 22.12 and pnpm 11 (`packageManager` in `package.json`) are required; the
+project's Node version and pnpm/Corepack support must match in the Vercel project settings. Never
+deploy `dist-fixtures/`.
 
-```
-public/projects/
-```
+## Git and authorship
 
-Exemplo
+Rules for every repository operation here, permanent:
 
-```
-public/projects/crm/
-
-hero.png
-
-architecture.png
-
-dashboard.webp
-```
-
----
-
-# Scripts
-
-Instalar dependências
-
-```bash
-npm install
-```
-
-Executar
-
-```bash
-npm run dev
-```
-
-Build
-
-```bash
-npm run build
-```
-
-Preview
-
-```bash
-npm run preview
-```
-
----
-
-# Objetivo
-
-Este projeto foi desenvolvido para servir como um template reutilizável para apresentação de cases técnicos.
-
-A ideia é separar completamente conteúdo e interface.
-
-Cada novo projeto consiste apenas em um novo arquivo de configuração.
-
----
-
-# Destaques
-
-- Arquitetura baseada em dados
-
-- Componentes reutilizáveis
-
-- Navegação automática
-
-- Estrutura escalável
-
-- Fácil manutenção
-
-- Responsivo
-
-- Tipagem completa
-
-- Documentação integrada
-
----
-
-# Roadmap
-
-- [x] Sistema baseado em configuração
-
-- [x] Template reutilizável
-
-- [x] Navegação dinâmica
-
-- [x] Hero configurável
-
-- [x] SEO por projeto
-
-- [ ] Dark / Light Theme
-
-- [ ] Internacionalização
-
-- [ ] Busca por projetos
-
-- [ ] Categorias
-
-- [ ] Filtros
-
-- [ ] CMS opcional
-
----
-
-# Contribuição
-
-Consulte
-
-```
-CONTRIBUTING.md
-```
-
----
-
-# Licença
-
-MIT
+- The owner is the only author and committer of every commit, branch, tag, release and pull
+  request. Commits use the owner's own Git identity, set in this repository's local config; nothing
+  overrides it (no `--author`, no `GIT_AUTHOR_*` / `GIT_COMMITTER_*` variables, no changes to the
+  global config).
+- No assistant or tool attribution anywhere: no `Co-authored-by` or `Signed-off-by` trailers
+  naming a tool, no "generated by" lines in commit messages, PR titles or descriptions, release
+  notes, branch names, documentation or source comments.
+- Before committing: check `git config user.name`, `git config user.email`, the
+  `GIT_AUTHOR_*` / `GIT_COMMITTER_*` variables, `commit.template` and the hooks
+  (`.git/hooks`, `core.hooksPath`) for anything that adds attribution; if the identity is not
+  confirmed as the owner's, stop. After each commit: `git log -1 --format=fuller` to check the
+  author, the committer and the message.
+- Signing and other security controls stay on. If a platform records an action under a bot or
+  tool account, say so instead of claiming owner-only attribution.

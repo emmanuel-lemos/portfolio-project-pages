@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The application is rebuilt in Astro (static output): one shared, content-driven template for
+  every case study, PT routes at `/projects/<slug>` and EN at `/en/projects/<slug>`, build-time
+  validation of each case, an interactive screenshot desktop, the closing Contact scene and the
+  Cat 05 brand icon. Dashboard Bling is the first case in the new model.
+- Browser tests (node:test + Playwright) and a fixtures build replace manual checks.
+
+### Removed
+
+- The React/Vite single-page implementation (components, sections, styles, `src/data/` cases,
+  `public/projects/` images, CSS analysis scripts and reports, Prettier/Stylelint configs).
+- The SPA rewrite in `vercel.json` (every path to `/index.html`); unknown routes are real 404s now.
+- Git LFS rules in `.gitattributes` (no file used LFS any more).
+
 ## 1.0.0
 
 Initial release

@@ -1,0 +1,290 @@
+/*
+ * DEDSEC EDITION — design tokens.
+ *
+ * Palette: ink black, paper white, one violet (#9203DD), and a neutral grey ramp. No other hues in
+ * the branding (product screenshots keep their own colours). Violet is never a gradient or a wash.
+ *   white on violet 6.4:1 · violet on black 3.3:1 (display sizes and non-text only)
+ *   violet on paper (#e6e6e6) 5.3:1 · black on paper 17:1
+ */
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --violet: #9203dd;
+  --charcoal: #1c1c1c;
+  --char-2: #2a2a2a;
+  --gray-700: #4d4d4d;
+  --gray-500: #8c8c8c; /* 6.6:1 on black */
+  --gray-300: #c2c2c2;
+  --sheet: #e6e6e6; /* the "paper" of inverted sections */
+
+  --text: #fff;
+  --text-body: #d9d9d9; /* 14.4:1 */
+  --text-dim: #a6a6a6; /* 8.4:1 */
+  --text-mute: #8c8c8c;
+  --line: #ffffff26;
+  --line-soft: #ffffff14;
+  --line-strong: #ffffff59;
+  --surface-raised: #0b0610; /* black lifted a few points towards violet: the stack band */
+  /* The ending's haze (the approved exception to "no wash"): Results drifts into it, Contact holds it. */
+  --ending-haze: rgb(146 3 221 / 0.05);
+
+  /* Retro OS chrome */
+  --chrome: #d4d4d4;
+  --chrome-hi: #fff;
+  --chrome-lo: #7a7a7a;
+
+  /* Type */
+  --font-display-stack: var(--font-display), Impact, 'Arial Narrow', sans-serif;
+  --text-h1: clamp(3rem, 1.6rem + 6vw, 7.5rem);
+  --text-h2: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);
+  --text-h3: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --text-body-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  --text-mono: 0.8125rem;
+
+  /* Layout */
+  --container: 1360px;
+  --gutter: clamp(16px, 5vw, 64px);
+  --header-pad-top: 10px;
+  --header-pad-bottom: 10px;
+  --nav-height: 56px;
+  --header-height: calc(var(--header-pad-top) + var(--nav-height) + var(--header-pad-bottom));
+  /*
+   * The footer's height, which Contact also counts to frame the window and the footer in one view:
+   * two rows on phones (signature, links), one from 640px, and on desktops a bar that grows with
+   * the screen's height (44px, the links' touch height, up to 768px tall; 72px at most).
+   */
+  --footer-height: 100px;
+  /* Hearts and diamonds on the Spider Solitaire cards: the traditional card red. */
+  --suit-red: #d4002a;
+  --section-pad: clamp(64px, 7.5vw, 112px);
+  /* The same rhythm, also capped by the screen's height: for sections that must fit one view. */
+  --section-pad-fit: clamp(44px, min(7.5vw, 9svh - 16px), 112px);
+  --stack-gap: clamp(36px, 4vw, 64px);
+  --grid-gap: clamp(16px, 1.6vw, 24px);
+  /* The stack band closing the hero: its height, and the equal gap above it and below it. */
+  --stack-band: 76px;
+  --seam-gap: clamp(40px, min(4vw, 6svh), 56px);
+
+  /*
+   * Halftone: ONE screen for the whole site, measured from the references: a flat 45° dot screen,
+   * uniform dots, never a size ramp and never a scattered field. Apply it with
+   * `background: var(--screen-ink)` (or -violet / -white); it always fills a bounded shape.
+   */
+  --screen-pitch: 6px;
+  --screen-dot: 1.5px;
+  --screen-ink: radial-gradient(circle, #000 var(--screen-dot), #0000 calc(var(--screen-dot) + 0.45px)) 0 0 / var(--screen-pitch) var(--screen-pitch),
+    radial-gradient(circle, #000 var(--screen-dot), #0000 calc(var(--screen-dot) + 0.45px)) calc(var(--screen-pitch) / 2) calc(var(--screen-pitch) / 2) / var(--screen-pitch) var(--screen-pitch);
+  --screen-violet: radial-gradient(circle, var(--violet) var(--screen-dot), #0000 calc(var(--screen-dot) + 0.45px)) 0 0 / var(--screen-pitch) var(--screen-pitch),
+    radial-gradient(circle, var(--violet) var(--screen-dot), #0000 calc(var(--screen-dot) + 0.45px)) calc(var(--screen-pitch) / 2) calc(var(--screen-pitch) / 2) / var(--screen-pitch) var(--screen-pitch);
+
+  /* Print offsets: the hard, un-blurred shadow every raised object casts. */
+  --offset: 6px;
+  --offset-sm: 4px;
+
+  color-scheme: dark;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --footer-height: 68px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --footer-height: clamp(44px, round(down, 8svh - 18px, 1px), 72px);
+    --header-pad-top: 20px;
+    --header-pad-bottom: 12px;
+    --nav-height: 64px;
+    --stack-band: 84px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  background: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+html.lenis {
+  scroll-behavior: auto;
+}
+
+[data-section]:focus {
+  outline: none;
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--ink);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--violet);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
+}
+
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Monospace metadata: the voice of the machine. Sentence case, never tracked-out caps. */
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  letter-spacing: 0;
+}
+
+/*
+ * Buttons: flat slabs with a hard print offset. Pressing pushes the slab onto its shadow.
+ * Primary is violet with white type; on hover/focus it inverts to white with black type.
+ */
+.btn {
+  --btn-shadow: var(--paper);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--paper);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--offset-sm) var(--offset-sm) 0 var(--btn-shadow);
+  transition:
+    transform 120ms steps(2),
+    box-shadow 120ms steps(2),
+    background-color 120ms steps(2),
+    color 120ms steps(2);
+}
+
+.btn:active {
+  transform: translate(var(--offset-sm), var(--offset-sm));
+  box-shadow: 0 0 0 var(--btn-shadow);
+}
+
+.btn--primary {
+  border-color: var(--violet);
+  background: var(--violet);
+  color: #fff;
+}
+
+.btn--primary:focus-visible {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+  --btn-shadow: var(--violet);
+}
+
+.btn--ghost {
+  border-color: var(--line-strong);
+  box-shadow: none;
+}
+
+.btn--ghost:focus-visible {
+  border-color: #fff;
+}
+
+@media (hover: hover) {
+  .btn--primary:hover {
+    border-color: #fff;
+    background: #fff;
+    color: #000;
+    --btn-shadow: var(--violet);
+  }
+
+  .btn--ghost:hover {
+    border-color: #fff;
+    background: #fff;
+    color: #000;
+  }
+}
+
+/*
+ * Headline accent runs: a violet slab printed behind white type, not merely violet text. On the
+ * violet sheet the slab prints black (`--accent-bg`).
+ * `box-decoration-break: clone` keeps the slab on every line if a run wraps.
+ */
+.accent {
+  padding: 0 0.12em;
+  background: var(--accent-bg, var(--violet));
+  color: #fff;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Inside running text (not headlines) the accent stays plain, so paragraphs never get slabs. */
+:where(p, li) > strong.accent {
+  padding: 0;
+  background: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

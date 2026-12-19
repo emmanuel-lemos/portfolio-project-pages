@@ -1,0 +1,680 @@
+---
+import { chrome } from '../content/chrome';
+import type { ResultsContent } from '../content/cases';
+import type { Locale } from '../i18n';
+import PixelIcon from './art/PixelIcon.astro';
+import Headline from './Headline.astro';
+import Section from './Section.astro';
+import Window from './Window.astro';
+
+interface Props {
+  content: ResultsContent;
+  locale: Locale;
+}
+
+const { content, locale } = Astro.props;
+const term = chrome[locale].resultsTerminal;
+const total = content.checks.length;
+---
+
+<Section id="resultados" labelledby="resultados-title" class="results">
+  <div class="drift" slot="art" aria-hidden="true"></div>
+
+  <div class="layout">
+    <div class="intro">
+      <Headline as="h2" id="resultados-title" lines={content.headline} class="title" tape />
+      <p class="lead">{content.lead}</p>
+    </div>
+
+    <div class="board">
+      <Window class="monitor" title={term.title} decorativeTitle>
+        {
+          /*
+           * Rendered finished (every light lit, every box checked, the counter at "n/n ok"), so the
+           * panel is complete without JS. The script below runs the check sequence over it.
+           */
+        }
+        <div class="panel" data-term data-total={total} data-busy-label={term.refreshing} data-done-message={term.done.replaceAll('{n}', String(total))}>
+          <p class="command" aria-hidden="true"><span class="prompt">$</span>{content.terminal.command}<span class="caret"></span></p>
+
+          <ul class="status" aria-hidden="true">
+            {
+              content.terminal.status.map((line) => (
+                <li>
+                  <span class="led" data-step data-state="done" />
+                  {line}
+                </li>
+              ))
+            }
+          </ul>
+
+          <div class="readout">
+            <div class="checks-pane">
+              <p class="pane-label" aria-hidden="true">{term.checks}</p>
+              <ul class="checks">
+                {
+                  content.checks.map(({ title, detail }) => (
+                    <li class="check" data-step data-result data-state="done">
+                      <span class="box" aria-hidden="true">
+                        <PixelIcon name="check" class="tick" />
+                      </span>
+                      <p class="check-title">{title}</p>
+                      <p class="detail">{detail}</p>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+
+            <div class="figures-pane">
+              <p class="pane-label" aria-hidden="true">{term.figures}</p>
+              <ul class="figures">
+                {
+                  content.figures.map(({ value, label }) => (
+                    <li class="figure">
+                      <span class="value">
+                        <span class="print" aria-hidden="true">{value}</span>
+                        <span class="ink">{value}</span>
+                      </span>
+                      <span class="figure-label">{label}</span>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+          </div>
+
+          <div class="statusbar">
+            <span class="progress" aria-hidden="true">
+              <span class="cells">
+                {content.checks.map(() => <span class="cell" data-cell />)}
+              </span>
+              <span class="count" data-count>{total}/{total} ok</span>
+            </span>
+            <button type="button" class="refresh" data-refresh hidden>
+              <span data-refresh-label>{term.refresh}</span><span class="visually-hidden">{term.refreshNote}</span>
+            </button>
+          </div>
+          <p class="visually-hidden" role="status" data-announce></p>
+        </div>
+      </Window>
+    </div>
+  </div>
+</Section>
+
+<script>
+  /*
+   * The terminal's check sequence, a small state machine per panel:
+   *
+   *   idle (finished markup) → run: every step pending, counter 0/n, refresh disabled
+   *   → each status light, then each result, goes pending → loading → done in turn
+   *   → finished: counter "n/n ok", refresh enabled.
+   *
+   * A run starts once when the panel scrolls into view (unless it is already on screen at load),
+   * and again on every refresh click. Starting a run clears any timers left from the last one, and
+   * the button is disabled while it plays, so runs never overlap. Reduced motion skips straight to
+   * the finished state. The replay is purely visual: it fetches nothing.
+   */
+  const LIGHT = { start: 150, every: 240, load: 150 };
+  const RESULT = { gap: 140, every: 300, load: 200 };
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-term]')) {
+    const lights = [...panel.querySelectorAll<HTMLElement>('.led[data-step]')];
+    const results = [...panel.querySelectorAll<HTMLElement>('[data-result]')];
+    const count = panel.querySelector<HTMLElement>('[data-count]')!;
+    const cells = [...panel.querySelectorAll<HTMLElement>('[data-cell]')];
+    const button = panel.querySelector<HTMLButtonElement>('[data-refresh]')!;
+    const label = panel.querySelector<HTMLElement>('[data-refresh-label]')!;
+    const announce = panel.querySelector<HTMLElement>('[data-announce]')!;
+    const idleLabel = label.textContent ?? '';
+    const total = results.length;
+    let timers: number[] = [];
+
+    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    const set = (el: HTMLElement, state: 'pending' | 'loading' | 'done') => (el.dataset.state = state);
+    const counter = (done: number) => {
+      count.textContent = done === total ? `${total}/${total} ok` : `${done}/${total}`;
+      cells.forEach((cell, i) => cell.toggleAttribute('data-off', i >= done));
+    };
+
+    const finish = (spoken: boolean) => {
+      [...lights, ...results].forEach((el) => set(el, 'done'));
+      counter(total);
+      panel.classList.remove('is-running');
+      button.disabled = false;
+      label.textContent = idleLabel;
+      if (spoken) announce.textContent = panel.dataset.doneMessage ?? '';
+    };
+
+    const run = (spoken: boolean) => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      announce.textContent = '';
+      if (reduce.matches) return finish(spoken);
+
+      [...lights, ...results].forEach((el) => set(el, 'pending'));
+      counter(0);
+      panel.classList.add('is-running');
+      button.disabled = true;
+      // The busy label is shorter: the button keeps its idle width, so the status bar never reflows.
+      button.style.minWidth = `${button.offsetWidth}px`;
+      label.textContent = panel.dataset.busyLabel ?? idleLabel;
+
+      let t = LIGHT.start;
+      lights.forEach((el, i) => {
+        t = LIGHT.start + i * LIGHT.every;
+        at(t, () => set(el, 'loading'));
+        at(t + LIGHT.load, () => set(el, 'done'));
+      });
+      const resultsStart = t + LIGHT.load + RESULT.gap;
+      results.forEach((el, i) => {
+        t = resultsStart + i * RESULT.every;
+        at(t, () => set(el, 'loading'));
+        at(t + RESULT.load, () => {
+          set(el, 'done');
+          counter(i + 1);
+        });
+      });
+      // After the last box's one-frame activation (140ms) has played.
+      at(t + RESULT.load + 160, () => finish(spoken));
+    };
+
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      if (!button.disabled) run(true);
+    });
+    window.addEventListener('pagehide', () => timers.forEach(clearTimeout));
+
+    // First run: when the panel scrolls into view, unless it is already on screen at load.
+    const box = panel.getBoundingClientRect();
+    if (reduce.matches || !('IntersectionObserver' in window) || (box.top < window.innerHeight && box.bottom > 0)) continue;
+    [...lights, ...results].forEach((el) => set(el, 'pending'));
+    counter(0);
+    button.disabled = true;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        io.disconnect();
+        run(false);
+      },
+      { rootMargin: '0px 0px -25% 0px' },
+    );
+    io.observe(panel);
+  }
+</script>
+
+<style>
+  /*
+   * The results as one compact monitoring panel beside the headline, read in a single view.
+   *
+   * - Left: the headline and lead, left-aligned like an editorial standfirst.
+   * - Right: a `terminal` window on a violet print (like the hero's screenshot). Inside, a command
+   *   line, four status lights, then two panes: the results (a pixel checkbox, a status line and
+   *   the one detail behind it) and the readout (the three figures, set large in the display face
+   *   over the halftone print). A grey status bar closes it: the counter and the refresh action.
+   *
+   * Lights and checkboxes have three states, set by the script: pending (an empty grey square),
+   * loading (a grey square blinking, pixel-style) and done (violet; the box shows its check). A
+   * step turns white for one frame as it completes.
+   *
+   * Desktop (≥1200): headline | panel. Below: stacked, the panel at a reading width. Phones: the
+   * readout becomes a strip of three figures above the checks.
+   */
+  .layout {
+    display: grid;
+    gap: clamp(36px, 4vw, 56px);
+  }
+
+  .intro {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: clamp(18px, 1.8vw, 26px);
+  }
+
+  /* The same cap as the other one-column titles, so the tape never outsizes theirs on tablets. */
+  .intro :global(.title) {
+    --headline-max: 4.5rem;
+  }
+
+  .lead {
+    max-width: 30em;
+    padding-left: clamp(14px, 1.4vw, 20px);
+    border-left: 3px solid var(--violet);
+    color: var(--text-body);
+    font-size: var(--text-lead);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .board {
+    --print: clamp(8px, 0.9vw, 14px);
+    width: 100%;
+    max-width: 760px;
+    padding: 0 var(--print) var(--print) 0;
+  }
+
+  .board :global(.monitor) {
+    box-shadow: var(--print) var(--print) 0 var(--violet);
+  }
+
+  /*
+   * The start of the closing atmosphere (Contact's): over the lower half of this section, behind
+   * its content, black turns towards a very dark violet (`--ending-haze`), reaching it at the bottom
+   * edge, where Contact's own layer holds it. No pattern (the `</>` wallpaper was removed with the
+   * Contact refinement: the ending is one clean field).
+   */
+  .drift {
+    position: absolute;
+    inset: 45% 0 0;
+    background: linear-gradient(#0000, var(--ending-haze));
+    pointer-events: none;
+  }
+
+  /* ---------- Panel ---------- */
+  .panel {
+    color: var(--text-body);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  /* The command line sits on the raised surface: the input region, apart from the output below. */
+  .command {
+    display: flex;
+    gap: 1ch;
+    padding: 12px clamp(16px, 2vw, 22px);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-raised);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .prompt {
+    color: var(--violet);
+  }
+
+  /* The prompt's block cursor: a violet cell after the command, blinking only while a run plays. */
+  .caret {
+    align-self: center;
+    width: 0.6em;
+    height: 1.1em;
+    margin-left: -0.4ch;
+    background: var(--violet);
+  }
+
+  /* Four status lights. */
+  .status {
+    display: grid;
+    gap: 2px 24px;
+    margin: 0;
+    padding: 12px clamp(16px, 2vw, 22px);
+    border-bottom: 1px solid var(--line);
+    color: var(--text-dim);
+    list-style: none;
+  }
+
+  .status li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .led {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--violet);
+    background: var(--violet);
+  }
+
+  .readout {
+    display: grid;
+  }
+
+  .checks-pane,
+  .figures-pane {
+    min-width: 0;
+    padding: 14px clamp(16px, 2vw, 22px) 16px;
+  }
+
+  .pane-label {
+    margin-bottom: 8px;
+    color: var(--text-mute);
+    text-transform: lowercase;
+  }
+
+  .pane-label::before {
+    content: '# ' / '';
+  }
+
+  .checks,
+  .figures {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .check {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    column-gap: 12px;
+    padding-block: 7px;
+  }
+
+  .check + .check {
+    border-top: 1px dashed #ffffff26;
+  }
+
+  /* The pixel checkbox: a 14px square, its 5×5 check drawn in 2px pixels. */
+  .box {
+    --px: 2px;
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    margin-top: 3px;
+    border: 1px solid var(--violet);
+    background: var(--violet);
+    color: #fff;
+  }
+
+  .check-title {
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .detail {
+    color: var(--text-dim);
+  }
+
+  .check-title,
+  .detail {
+    transition: opacity 120ms steps(2);
+  }
+
+  /* ---------- Readout ---------- */
+  /* Phones: the figures lead, as a strip of three, above the checks. The readout is the raised region. */
+  .figures-pane {
+    order: -1;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-raised);
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .figure {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+  }
+
+  .value {
+    display: grid;
+    justify-self: start;
+    font-family: var(--font-display-stack);
+    font-size: clamp(2.75rem, 2.2rem + 1.8vw, 3.75rem);
+    font-weight: 900;
+    line-height: 0.85;
+  }
+
+  .value > span {
+    grid-area: 1 / 1;
+  }
+
+  .ink {
+    position: relative;
+    color: #fff;
+  }
+
+  .print {
+    color: transparent;
+    background: var(--screen-violet);
+    -webkit-background-clip: text;
+    background-clip: text;
+    transform: translate(0.07em, 0.07em);
+    transition: opacity 120ms steps(2);
+  }
+
+  .ink {
+    transition: color 120ms steps(2);
+  }
+
+  .figure-label {
+    color: var(--text-body);
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 10px;
+    padding: 3px 8px;
+    border-top: 2px solid var(--chrome-lo);
+    background: var(--chrome);
+    color: #000;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  /* Counter: four pixel cells (one per result) and the count, filling with the run. */
+  .progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cells {
+    display: flex;
+    gap: 2px;
+  }
+
+  /* Always as wide as its longest text ("n/n ok"), so the bar keeps one layout through a run. */
+  .count {
+    display: inline-block;
+    min-width: 6ch;
+  }
+
+  .cell {
+    width: 10px;
+    height: 8px;
+    border: 1px solid #000;
+    background: var(--violet);
+  }
+
+  .cell[data-off] {
+    border-color: var(--chrome-lo);
+    background: transparent;
+  }
+
+  /* The refresh action: a plain system link in the status bar, unavailable while a run plays. */
+  .refresh {
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: #000;
+    font: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .refresh:hover:not(:disabled) {
+    background: var(--violet);
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .refresh:focus-visible {
+    outline: 2px solid var(--violet);
+    outline-offset: 1px;
+  }
+
+  .refresh:disabled {
+    color: #4d4d4d;
+    text-decoration: none;
+    cursor: default;
+  }
+
+  /* ---------- States: pending → loading → done ---------- */
+  .led[data-state='pending'],
+  .check[data-state='pending'] .box {
+    border-color: var(--text-mute);
+    background: transparent;
+  }
+
+  .led[data-state='loading'],
+  .check[data-state='loading'] .box {
+    border-color: var(--text-dim);
+    background: #ffffff33;
+  }
+
+  .check:not([data-state='done']) :global(.tick) {
+    visibility: hidden;
+  }
+
+  /* Output not yet verified stays dim: a result reads as a result only once its box is checked. */
+  .check[data-state='pending'] :is(.check-title, .detail) {
+    opacity: 0.35;
+  }
+
+  .check[data-state='loading'] .detail {
+    opacity: 0.35;
+  }
+
+  /* The readout waits for the run: figures print in white on violet dots only when every check is done. */
+  .panel.is-running .ink {
+    color: var(--text-mute);
+  }
+
+  .panel.is-running .print {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .panel.is-running .caret {
+      animation: blink 320ms steps(1) infinite;
+    }
+
+    .led[data-state='loading'],
+    .check[data-state='loading'] .box {
+      animation: blink 160ms steps(1) infinite;
+    }
+
+    .panel.is-running .led[data-state='done'],
+    .panel.is-running .check[data-state='done'] .box {
+      animation: activate 140ms steps(1);
+    }
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  /* One white frame, then the violet: a pixel lighting up. */
+  @keyframes activate {
+    from {
+      border-color: #fff;
+      background: #fff;
+    }
+  }
+
+  /* ---------- Layout ---------- */
+  @media (min-width: 560px) {
+    .status {
+      grid-template-columns: repeat(2, minmax(0, max-content));
+    }
+  }
+
+  /* Tablet up: checks | readout side by side; the figures stack into a column. */
+  @media (min-width: 640px) {
+    .readout {
+      grid-template-columns: minmax(0, 1fr) minmax(132px, auto);
+    }
+
+    .figures-pane {
+      order: 0;
+      border-bottom: 0;
+      border-left: 1px solid var(--line);
+    }
+
+    .figures {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    /* The figure column is one digit wide in the display face, so every label starts on one line. */
+    .figure {
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: center;
+      gap: 14px;
+      padding-block: 10px;
+    }
+
+    .value {
+      min-width: 0.62em;
+    }
+
+    .figure + .figure {
+      border-top: 1px dashed #ffffff26;
+    }
+
+    .figure-label {
+      max-width: 12ch;
+    }
+  }
+
+  /* Small desktop: the headline across the top, then lead | panel. */
+  @media (min-width: 900px) and (max-width: 1199px) {
+    .layout {
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+      column-gap: clamp(32px, 4vw, 48px);
+    }
+
+    .intro {
+      display: contents;
+    }
+
+    /* Headline's own wrapper (its fitting container) spans both columns. */
+    .intro > :global(.fit) {
+      grid-column: 1 / -1;
+    }
+
+    .lead {
+      align-self: start;
+    }
+
+    .board {
+      max-width: none;
+    }
+  }
+
+  /* Desktop: headline and panel side by side, in one view (padding capped by the screen's height). */
+  @media (min-width: 1200px) {
+    :global(section.section.results) {
+      padding-block: var(--section-pad-fit);
+    }
+
+    .layout {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      align-items: center;
+      gap: clamp(48px, 5vw, 88px);
+    }
+
+    .board {
+      max-width: none;
+    }
+  }
+</style>

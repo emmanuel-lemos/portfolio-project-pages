@@ -1,0 +1,36 @@
+---
+import { pixelGrid, type PixelName } from '../../art/icons';
+
+/**
+ * Any glyph of the project's pixel icon system (12×12 concept icons or small UI glyphs).
+ * Size is never set per use: it is the grid times the pixel unit `--px` (2px by default), so every
+ * pixel on the page has the same size. A context that wants bigger icons sets `--px: 3px` on an
+ * ancestor. Decorative; colour follows `currentColor`.
+ */
+interface Props {
+  name: PixelName;
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+const { d, cols, rows } = pixelGrid(name);
+---
+
+<svg
+  class:list={['pixel-icon', className]}
+  viewBox={`0 0 ${cols} ${rows}`}
+  style={`--cols: ${cols}; --rows: ${rows}`}
+  aria-hidden="true"
+  focusable="false"
+  shape-rendering="crispEdges"
+>
+  <path fill="currentColor" d={d}></path>
+</svg>
+
+<style>
+  .pixel-icon {
+    flex: none;
+    width: calc(var(--cols) * var(--px, 2px));
+    height: calc(var(--rows) * var(--px, 2px));
+  }
+</style>

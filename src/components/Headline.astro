@@ -1,0 +1,142 @@
+---
+import breakLeft from '../assets/art/tape-break-left.svg?url';
+import breakRight from '../assets/art/tape-break.svg?url';
+import type { Headline } from '../content/cases';
+import RichText from './RichText.astro';
+
+/**
+ * Display headline: condensed poster capitals, one block per content line.
+ *
+ * Fitting: the headline sizes itself to its column. `--fit` is the longest line's estimated width
+ * in em (measured max ≈0.46em per capital in Big Shoulders Display 900, rounded up, plus the accent slab's padding), so
+ * `100cqi / --fit` is the largest size at which every line still fits. Callers cap it with
+ * `--headline-max`; below `--headline-min` lines may wrap instead of shrinking further.
+ *
+ * `tape`: the section-title treatment. The accent run becomes a violet tape whose two ends break
+ * into square pixel blocks, with a violet halftone print under it. Its pixel ends are wider than a
+ * plain slab, so the fit estimate counts them. The tape never wraps: on phones the headline may
+ * shrink a little further instead (to 1.375rem), so the band always keeps its two pixel ends and its
+ * capitals whole.
+ *
+ * `tapedLines`: for a caller that dresses every line as a tape itself (Problem's black tapes):
+ * the fit then counts the tape's ends on every line, not only on the accent's.
+ */
+interface Props {
+  lines: Headline;
+  as: 'h1' | 'h2';
+  id?: string;
+  class?: string;
+  tape?: boolean;
+  tapedLines?: boolean;
+}
+
+const { lines, as: Tag, id, class: className, tape = false, tapedLines = false } = Astro.props;
+const EM_PER_CHAR = 0.47;
+const ACCENT_PAD = tape || tapedLines ? 1.3 : 0.3;
+const fit = Math.max(
+  ...lines.map(
+    (runs) => runs.reduce((sum, run) => sum + run.text.length, 0) * EM_PER_CHAR + (tapedLines || runs.some((run) => run.accent) ? ACCENT_PAD : 0),
+  ),
+);
+const style = [`--fit: ${fit.toFixed(2)}`, tape && `--break-left: url("${breakLeft}"); --break-right: url("${breakRight}")`].filter(Boolean).join('; ');
+---
+
+<div class:list={['fit', { 'fit--tape': tape }]} style={style}>
+  <Tag id={id} class:list={['headline', { 'headline--tape': tape }, className]}>
+    {
+      // The space between lines is invisible (lines are blocks) but keeps words apart when read aloud.
+      lines.map((runs) => (
+        <Fragment>
+          <span class="line">
+            <RichText runs={runs} />
+          </span>{' '}
+        </Fragment>
+      ))
+    }
+  </Tag>
+</div>
+
+<style>
+  .fit {
+    width: 100%;
+    container-type: inline-size;
+  }
+
+  .headline {
+    color: var(--text);
+    font-family: var(--font-display-stack);
+    font-size: clamp(var(--headline-min, 2rem), 100cqi / var(--fit), var(--headline-max, 5rem));
+    font-weight: 900;
+    letter-spacing: -0.005em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  /* Plain lines print above slab lines, so a cedilla or comma is never cut by the tape below. */
+  .line {
+    position: relative;
+    z-index: 1;
+    display: block;
+  }
+
+  .line:has(:global(.accent)) {
+    z-index: 0;
+  }
+
+  /*
+   * The slab stays inline: if a line has to wrap on a narrow screen, each piece gets its own strip
+   * (box-decoration-break: clone, set globally) instead of the slab turning into a solid block.
+   */
+  .headline :global(.accent) {
+    padding-inline: 0.1em;
+  }
+
+  /* ---------- The tape ---------- */
+  /* Plain line and tape: a small step apart, so the tape never touches the capitals above. */
+  .headline--tape :global(.line:not(:first-child):has(.accent)) {
+    margin-top: 0.12em;
+  }
+
+  /*
+   * One inline-block run, painted in three background layers: the left break, the right break
+   * (each 5×10 square blocks at the tape's height, so about 0.56em wide) and the solid violet
+   * between them, which starts and ends inside the breaks' solid inner column. The halftone print
+   * sits under the solid part only, shifted down so it shows as a band below the tape.
+   */
+  .headline--tape :global(.accent) {
+    position: relative;
+    display: inline-block;
+    padding: 0.08em 0.58em 0.04em;
+    white-space: nowrap;
+    background:
+      var(--break-left) left / auto 100% no-repeat,
+      var(--break-right) right / auto 100% no-repeat,
+      linear-gradient(var(--violet), var(--violet)) center / calc(100% - 1em) 100% no-repeat;
+  }
+
+  /* A run that starts its line pulls its left break into the margin, so the capitals keep the line's edge. */
+  .headline--tape :global(.line > .accent:first-child) {
+    margin-left: var(--tape-pull, 0);
+  }
+
+  .headline--tape :global(.accent::before) {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0.16em 0.5em -0.16em 0.66em;
+    background: var(--screen-violet);
+    pointer-events: none;
+  }
+
+  /*
+   * Phones: the tape stays one unbroken band, like on every other screen (a wrapped tape loses an
+   * end on each piece and reads as broken). The headline may go a little smaller to keep it whole:
+   * its floor drops to 1.375rem, and the fit (which counts the tape's line) then always finds a size
+   * at which that line fits the column.
+   */
+  @media (max-width: 639px) {
+    .headline--tape {
+      --headline-min: 1.375rem;
+    }
+  }
+</style>

@@ -1,0 +1,355 @@
+---
+import { Picture } from 'astro:assets';
+import tearBottomFibre from '../assets/art/sheet-tear-bottom-fibre.svg?url';
+import tearBottom from '../assets/art/sheet-tear-bottom.svg?url';
+import tearTopFibre from '../assets/art/sheet-tear-top-fibre.svg?url';
+import tearTop from '../assets/art/sheet-tear-top.svg?url';
+import breakInkLeft from '../assets/art/tape-break-left-ink.svg?url';
+import breakInk from '../assets/art/tape-break-ink.svg?url';
+import type { ProblemContent } from '../content/cases';
+import PixelIcon from './art/PixelIcon.astro';
+import Headline from './Headline.astro';
+import Section from './Section.astro';
+
+interface Props {
+  content: ProblemContent;
+}
+
+const { content } = Astro.props;
+const masks = [
+  `--tear-top: url("${tearTop}")`,
+  `--tear-top-fibre: url("${tearTopFibre}")`,
+  `--tear-bottom: url("${tearBottom}")`,
+  `--tear-bottom-fibre: url("${tearBottomFibre}")`,
+].join('; ');
+const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${breakInk}")`;
+---
+
+<Section id="problema" labelledby="problema-title" tone="violet" class="problem">
+  <div class="sheet" slot="art" aria-hidden="true" style={masks}>
+    <span class="fibre"></span>
+    <div class="paper">
+      {
+        /*
+         * The 3840×2160 master, never enlarged. It renders 1920–2300 CSS px wide (native 1080px tall
+         * below 1024, cover above), so 1× screens get 1920/2880 and dense screens the full 3840.
+         * AVIF keeps full-resolution colour (4:4:4) on the thin violet lines; WebP is the fallback.
+         */
+      }
+      <Picture
+        class="cat"
+        src={content.poster}
+        alt=""
+        formats={['avif']}
+        fallbackFormat="webp"
+        quality={70}
+        widths={[1920, 2880, 3840]}
+        sizes="(min-width: 1024px) 2400px, 1920px"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+  </div>
+
+  <div class="intro" style={slabs}>
+    <Headline as="h2" id="problema-title" lines={content.headline} class="title" tapedLines />
+    <p class="lead">{content.intro}</p>
+  </div>
+
+  <ul class="points">
+    {
+      content.points.map(({ icon, title, text }) => (
+        <li class="point">
+          <PixelIcon name={icon} class="icon" />
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Section>
+
+<style>
+  /*
+   * The problem, printed as a poster: the black-cat artwork is the sheet, torn out of the black page
+   * above and below (one hand-torn edge each, white fibre showing). The cat's yellow eyes are the
+   * focal point and are placed, never left to a centred crop:
+   *
+   * - Desktop (≥1024): the artwork covers the sheet; the intro sits on the left and the eyes look out
+   *   from the right, level with the headline. The image is sized so it always covers the sheet
+   *   with the eyes at that spot.
+   * - Below: a deliberate crop of the head at the image's native size heads the sheet, fading into
+   *   the artwork's own flat violet (the brand violet) behind the text and cards.
+   *
+   * Type sits on black: a slab behind each headline line and strips behind the lead, so the artwork
+   * needs no dimming. The three white panels keep their ink and halftone shadows.
+   */
+  :global(#problema) {
+    /* Depth of each torn edge: the 2400×48 tear tiles, a little flatter on phones. */
+    --tear: 36px;
+    /* Where the eyes land, from the section's top-left corner. */
+    --eye-x: 55%;
+    --eye-y: 260px;
+    isolation: isolate;
+    padding-top: calc(var(--eye-y) + 150px);
+    background: none;
+  }
+
+  /* ---------- The sheet: paper face, white fibre, both torn top and bottom ---------- */
+  .sheet {
+    position: absolute;
+    inset: calc(-1 * var(--tear)) 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .fibre,
+  .paper {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-position: 50% 0, 0 calc(var(--tear) - 1px), 50% 100%;
+    mask-position: 50% 0, 0 calc(var(--tear) - 1px), 50% 100%;
+    -webkit-mask-size: 2400px var(--tear), 100% calc(100% - 2 * var(--tear) + 2px), 2400px var(--tear);
+    mask-size: 2400px var(--tear), 100% calc(100% - 2 * var(--tear) + 2px), 2400px var(--tear);
+    -webkit-mask-repeat: repeat-x, no-repeat, repeat-x;
+    mask-repeat: repeat-x, no-repeat, repeat-x;
+  }
+
+  .fibre {
+    background: #fff;
+    -webkit-mask-image: var(--tear-top-fibre), linear-gradient(#000 0 0), var(--tear-bottom-fibre);
+    mask-image: var(--tear-top-fibre), linear-gradient(#000 0 0), var(--tear-bottom-fibre);
+  }
+
+  .paper {
+    overflow: hidden;
+    container-type: size;
+    background: var(--violet);
+    -webkit-mask-image: var(--tear-top), linear-gradient(#000 0 0), var(--tear-bottom);
+    mask-image: var(--tear-top), linear-gradient(#000 0 0), var(--tear-bottom);
+  }
+
+  /*
+   * The eyes' centre is at 76.02% × 48.56% of the artwork; translating by those fractions puts it
+   * exactly on (--eye-x, --eye-y). Narrow: 1080px tall (half the 4K master, crisp on dense
+   * screens), fading out below the cat.
+   */
+  .paper :global(.cat) {
+    position: absolute;
+    top: calc(var(--tear) + var(--eye-y));
+    left: var(--eye-x);
+    width: auto;
+    max-width: none;
+    height: 1080px;
+    transform: translate(-76.02%, -48.56%);
+    -webkit-mask-image: linear-gradient(#000 70%, #0000 86%);
+    mask-image: linear-gradient(#000 70%, #0000 86%);
+  }
+
+  /* ---------- Intro: left-aligned, every line on black ---------- */
+  .intro {
+    display: grid;
+    justify-items: start;
+    gap: clamp(20px, 2vw, 28px);
+  }
+
+  .intro :global(.title) {
+    --headline-max: 5rem;
+  }
+
+  /*
+   * The section-title tape, in this section's black: every headline line is one black tape built
+   * exactly like the violet ones (Headline's `tape`): the same padding, both ends breaking into the
+   * same square pixel blocks (the break art printed in ink), the solid black between them, the same
+   * 0.12em step between lines. The last line carries the same violet halftone print as the violet
+   * tapes (ink would vanish into the cat's fur behind it). Lines never wrap, so every tape keeps
+   * both of its ends.
+   */
+  .intro :global(.title .line) {
+    position: relative;
+    width: fit-content;
+    padding: 0.08em 0.58em 0.04em;
+    background:
+      var(--break-ink-left) left / auto 100% no-repeat,
+      var(--break-ink) right / auto 100% no-repeat,
+      linear-gradient(#000, #000) center / calc(100% - 1em) 100% no-repeat;
+    white-space: nowrap;
+  }
+
+  .intro :global(.title .accent) {
+    padding: 0;
+    background: none;
+  }
+
+  .intro :global(.title .line + .line) {
+    margin-top: 0.12em;
+  }
+
+  /*
+   * The last line stays out of any stacking context of its own, so its print (z-index -1) goes
+   * under its black, not over it; the first stays above it, so its comma is never cut.
+   */
+  .intro :global(.title .line:last-child) {
+    z-index: auto;
+  }
+
+  .intro :global(.title .line:first-child) {
+    z-index: 1;
+  }
+
+  .intro :global(.title .line:last-child::before) {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0.16em 0.5em -0.16em 0.66em;
+    background: var(--screen-violet);
+    pointer-events: none;
+  }
+
+  /* The lead: one black panel on the slabs' left edge, with the violet rule every lead carries. */
+  .lead {
+    max-width: 34em;
+    padding: 0.7em 1.05em 0.75em 0.95em;
+    border-left: 3px solid var(--violet);
+    background: #000;
+    color: #fff;
+    font-size: var(--text-lead);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  /* Phones: like the violet tapes, the headline may go a little smaller so no tape ever wraps. */
+  @media (max-width: 639px) {
+    .intro :global(.title) {
+      --headline-min: 1.5rem;
+    }
+  }
+
+  /* ---------- The three panels (unchanged) ---------- */
+  .points {
+    display: grid;
+    gap: clamp(28px, 2.6vw, 40px);
+    margin-top: var(--stack-gap);
+    padding: 0 12px 12px 0;
+    list-style: none;
+  }
+
+  .point {
+    --px: 3px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(22px, 2.2vw, 32px);
+    border: 2px solid #000;
+    background: #fff;
+    color: #000;
+  }
+
+  /* Halftone shadow: the flat ink screen, offset like a misregistered second print. */
+  .point::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    background: var(--screen-ink);
+    transform: translate(12px, 12px);
+  }
+
+  .point :global(.icon) {
+    margin-bottom: 24px;
+  }
+
+  h3 {
+    color: #000;
+    font-family: var(--font-display-stack);
+    font-size: clamp(1.625rem, 1.4rem + 0.7vw, 2.125rem);
+    font-weight: 800;
+    line-height: 1;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  .point p {
+    margin-top: 12px;
+    color: #1a1a1a;
+    font-size: var(--text-body-size);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  /* ---------- Breakpoints ---------- */
+  @media (min-width: 640px) {
+    :global(#problema) {
+      --tear: 48px;
+      --eye-x: 64%;
+      --eye-y: 280px;
+    }
+  }
+
+  /*
+   * Desktop: the artwork covers the sheet. Its height is the smallest that still covers the sheet
+   * on every side with the eyes pinned at (--eye-x, --eye-y): below them (51.44% of the image),
+   * above them (48.56%) and across (60cqw keeps both sides covered at --eye-x 78%).
+   */
+  @media (min-width: 1024px) {
+    :global(#problema) {
+      /* The section's vertical padding; from 1200px it follows the screen's height (below). */
+      --pad: var(--section-pad);
+      --eye-x: 78%;
+      --eye-y: calc(var(--pad) + clamp(140px, 12vw, 210px));
+      padding-block: var(--pad);
+    }
+
+    .paper :global(.cat) {
+      /* +2px absorbs rounding, so no sliver of the flat violet ever shows at an edge. */
+      height: calc(max((100cqh - var(--tear) - var(--eye-y)) / 0.5144, (var(--tear) + var(--eye-y)) / 0.4856, 60cqw) + 2px);
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    .intro {
+      max-width: 56%;
+    }
+
+    .points {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /*
+   * Desktop: like the other one-view sections, the padding also follows the screen's height, so
+   * the headline, lead and panels land in one view (it still clears the 48px tears and the panels'
+   * 12px prints); the eyes move up with it and stay level with the headline.
+   */
+  @media (min-width: 1200px) {
+    :global(#problema) {
+      --pad: var(--section-pad-fit);
+    }
+  }
+
+  /*
+   * Short desktop screens (1366×768 and the like): the same composition, packed a little closer:
+   * tighter gaps, lead panel and panel padding. Type sizes stay as they are.
+   */
+  @media (min-width: 1200px) and (max-height: 820px) {
+    .intro {
+      gap: 16px;
+    }
+
+    .lead {
+      padding-block: 0.5em 0.55em;
+    }
+
+    .points {
+      margin-top: 24px;
+    }
+
+    .point {
+      padding: 22px 24px;
+    }
+
+    .point :global(.icon) {
+      margin-bottom: 14px;
+    }
+  }
+</style>

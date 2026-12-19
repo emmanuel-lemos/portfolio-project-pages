@@ -1,0 +1,57 @@
+---
+import CaseLayout from '../layouts/CaseLayout.astro';
+import type { CaseStudy } from '../content/cases';
+import { catRoom } from '../content/contact-scene';
+import type { Locale } from '../i18n';
+import Architecture from './Architecture.astro';
+import Contact from './Contact.astro';
+import Gallery from './Gallery.astro';
+import Hero from './Hero.astro';
+import Implementation from './Implementation.astro';
+import Problem from './Problem.astro';
+import Results from './Results.astro';
+import Solution from './Solution.astro';
+import Summary from './Summary.astro';
+
+interface Props {
+  study: CaseStudy;
+  locale: Locale;
+}
+
+const { study, locale } = Astro.props;
+const content = study.content[locale];
+---
+
+<CaseLayout locale={locale} slug={study.slug} title={content.title} description={content.description} sections={study.sections}>
+  {
+    /* Each listed section has its content (checked by `validateCase` in content/cases.ts). */
+    study.sections.map((id) => {
+      switch (id) {
+        case 'visao-geral':
+          return content.hero && <Hero content={content.hero} slug={study.slug} />;
+        case 'resumo':
+          return content.summary && <Summary content={content.summary} />;
+        case 'problema':
+          return content.problem && <Problem content={content.problem} />;
+        case 'solucao':
+          return content.solution && <Solution content={content.solution} />;
+        case 'capturas':
+          return study.screenshots && <Gallery locale={locale} slug={study.slug} screenshots={study.screenshots} />;
+        case 'arquitetura':
+          return content.architecture && <Architecture content={content.architecture} locale={locale} resource={study.resource} />;
+        case 'implementacao':
+          return content.implementation && <Implementation content={content.implementation} />;
+        case 'resultados':
+          return content.results && <Results content={content.results} locale={locale} />;
+        case 'contato':
+          return (
+            content.contact && (
+              <Contact content={content.contact} locale={locale} scene={study.contactScene ?? catRoom} heroImage={content.hero?.image.src} />
+            )
+          );
+        default:
+          return null;
+      }
+    })
+  }
+</CaseLayout>

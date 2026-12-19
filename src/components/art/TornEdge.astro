@@ -1,0 +1,44 @@
+---
+import { tornEdge } from '../../art/textures';
+
+/**
+ * A torn-paper transition. It sits on the edge of the section it belongs to and draws that
+ * section's sheet tearing into the neighbour: the white fibre core, then the paper face.
+ * `edge="bottom"` flips it to tear downward.
+ */
+interface Props {
+  seed: number;
+  edge?: 'top' | 'bottom';
+  /** Fill of the paper face; the fibre is always white. */
+  fill?: string;
+}
+
+const { seed, edge = 'top', fill = 'var(--sheet)' } = Astro.props;
+const { face, fibre } = tornEdge(1600, 40, 22, seed);
+---
+
+<svg class:list={['torn', `torn--${edge}`]} viewBox="0 0 1600 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path d={fibre} fill="#fff"></path>
+  <path d={face} fill={fill}></path>
+</svg>
+
+<style>
+  .torn {
+    position: absolute;
+    left: 0;
+    z-index: 1;
+    width: 100%;
+    height: clamp(18px, 2.4vw, 36px);
+    pointer-events: none;
+  }
+
+  /* Overlap the section by a pixel so no hairline shows between the sheet and its tear. */
+  .torn--top {
+    bottom: calc(100% - 1px);
+  }
+
+  .torn--bottom {
+    top: calc(100% - 1px);
+    transform: scaleY(-1);
+  }
+</style>

@@ -1,0 +1,2336 @@
+---
+import { getImage, Image } from 'astro:assets';
+import type { PixelName } from '../art/icons';
+import { chrome } from '../content/chrome';
+import type { Screenshot } from '../content/cases';
+import { ui, type Locale } from '../i18n';
+import PixelIcon from './art/PixelIcon.astro';
+import PixelText from './art/PixelText.astro';
+import Section from './Section.astro';
+import Window from './Window.astro';
+
+interface Props {
+  locale: Locale;
+  /** The case's slug, shown on the start menu's side. */
+  slug: string;
+  /** The case's captures, any number: each one is a window, a file in the Screenshots folder and a viewer slide. */
+  screenshots: Screenshot[];
+}
+
+const { locale, slug, screenshots } = Astro.props;
+const t = ui[locale];
+const os = chrome[locale].gallery;
+
+/*
+ * Up to three captures sit in a row: three (or one) with the first as the lead, two as an even pair.
+ * Four or more open as a cascade: every window one title bar below the last and stepped right, so
+ * each name and its controls stay in view.
+ */
+const cascade = screenshots.length > 3;
+const pair = screenshots.length === 2;
+const shots = await Promise.all(
+  screenshots.map(async (shot, i) => {
+    const full = await getImage({ src: shot.image, widths: [960, shot.image.width], format: 'webp', quality: 90 });
+    return {
+      ...shot,
+      file: `${shot.id}.${shot.image.format}`,
+      lead: !cascade && !pair && i === 0,
+      // The one in front on arrival: the lead in a row, the last opened in a cascade.
+      active: cascade ? i === screenshots.length - 1 : i === 0,
+      full: { src: full.src, srcset: full.srcSet.attribute },
+    };
+  }),
+);
+
+// From 1200px the lead takes about half the desktop's width, the others about a quarter each; a pair or a
+// cascade window up to half.
+const sizesFor = (lead: boolean) =>
+  cascade || pair
+    ? '(min-width: 1200px) 45vw, (min-width: 640px) 72vw, 92vw'
+    : lead
+      ? '(min-width: 1200px) 50vw, (min-width: 640px) 86vw, 92vw'
+      : '(min-width: 1200px) 25vw, (min-width: 640px) 43vw, 92vw';
+
+/*
+ * The desktop's two folders: the case's captures, and the games (Spider Solitaire). Their files are
+ * everything the desktop can launch; folder windows and the start menu's submenus list the same files.
+ */
+interface Launchable {
+  id: string;
+  /** File name, shown on icons, menu entries and taskbar buttons. */
+  label: string;
+  /** Spoken name. */
+  name: string;
+  icon: PixelName;
+}
+const shotFiles: Launchable[] = shots.map(({ id, file, title }) => ({ id, label: file, name: title[locale], icon: 'picture' }));
+const spider: Launchable = { id: 'spider', label: os.spider.file, name: os.spider.title, icon: 'spider' };
+const folders = [
+  { id: 'folder-shots', name: os.folders.shots, files: shotFiles },
+  { id: 'folder-games', name: os.folders.games, files: [spider] },
+];
+// One taskbar entry per window, in this order.
+const tasks: (Launchable & { open: boolean; active: boolean })[] = [
+  ...shots.map(({ active }, i) => ({ ...shotFiles[i], open: true, active })),
+  ...folders.map(({ id, name }) => ({ id, label: name, name, icon: 'folder' as const, open: false, active: false })),
+  { ...spider, open: false, active: false },
+];
+// File names may break after a hyphen or before the extension (only where they must), never inside a word.
+const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
+---
+
+<Section id="capturas" labelledby="capturas-title" class="gallery">
+  <h2 id="capturas-title" class="term-title">
+    <span class="visually-hidden">{os.title}</span>
+    <span class="term" aria-hidden="true">
+      <PixelText text={`> ${os.title}`} class="term-text" />
+      <span class="term-cursor"></span>
+    </span>
+  </h2>
+
+  <div class="rig">
+  <div class="pc" data-gallery data-position-template={t.screenshotPosition}>
+    <div class="screen" data-screen>
+      <div class="desk" role="region" aria-label={os.desktop} data-desk>
+        <ul class="icons">
+          {
+            folders.map(({ id, name }) => (
+              <li>
+                <button class="icon" type="button" data-launch={id} aria-label={`${os.open}: ${name}`}>
+                  <span class="tile">
+                    <PixelIcon name="folder" />
+                  </span>
+                  <span class="icon-label">{name}</span>
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+
+        <ul class:list={['windows', { 'windows--cascade': cascade }]} data-count={shots.length} style={cascade ? `--n: ${shots.length}` : undefined}>
+          {
+            shots.map(({ id, file, image, title, context, description, alt, lead, active, full }, i) => (
+              <li class:list={['slot', { 'slot--lead': lead }]} style={cascade ? `--i: ${i}` : undefined}>
+                <Window
+                  class="win shot"
+                  title={file}
+                  tone="bare"
+                  decorativeTitle
+                  role="group"
+                  aria-labelledby={`shot-${id}-title`}
+                  data-window={id}
+                  data-folder="folder-shots"
+                  data-state="open"
+                  data-active={active ? '' : undefined}
+                >
+                  <span slot="controls" class="controls">
+                    <button class="ctl" type="button" data-act="min" aria-label={`${os.minimize}: ${title[locale]}`}>
+                      <PixelIcon name="minimize" />
+                    </button>
+                    <button
+                      class="ctl"
+                      type="button"
+                      data-act="max"
+                      aria-label={`${os.maximize}: ${title[locale]}`}
+                      data-label-max={`${os.maximize}: ${title[locale]}`}
+                      data-label-restore={`${os.restore}: ${title[locale]}`}
+                    >
+                      <PixelIcon name="maximize" class="when-normal" />
+                      <PixelIcon name="restore" class="when-max" />
+                    </button>
+                    <button class="ctl" type="button" data-act="close" aria-label={`${os.closeWindow}: ${title[locale]}`}>
+                      <PixelIcon name="close-sm" />
+                    </button>
+                  </span>
+                  <div class="pane">
+                    <button
+                      class="open"
+                      type="button"
+                      data-shot={id}
+                      data-file={file}
+                      data-src={full.src}
+                      data-srcset={full.srcset}
+                      data-width={image.width}
+                      data-height={image.height}
+                      data-title={title[locale]}
+                      data-description={description[locale]}
+                      data-alt={alt[locale]}
+                      aria-label={`${t.expandScreenshot}: ${title[locale]}`}
+                      aria-haspopup="dialog"
+                    >
+                      <span class="media">
+                        <Image
+                          src={image}
+                          alt={alt[locale]}
+                          widths={[480, 800, 1200, image.width]}
+                          sizes={sizesFor(lead)}
+                          quality={88}
+                          loading="lazy"
+                        />
+                      </span>
+                    </button>
+                    <div class="caption">
+                      <p class="context">{context[locale]}</p>
+                      <h3 id={`shot-${id}-title`}>{title[locale]}</h3>
+                      <p class="description">{description[locale]}</p>
+                    </div>
+                  </div>
+                </Window>
+              </li>
+            ))
+          }
+        </ul>
+
+        {
+          folders.map(({ id, name, files }) => (
+            <Window class="win folder" title={name} decorativeTitle role="group" aria-label={name} data-window={id} data-state="closed">
+              <span slot="controls" class="controls">
+                <button class="ctl" type="button" data-act="min" aria-label={`${os.minimize}: ${name}`}>
+                  <PixelIcon name="minimize" />
+                </button>
+                <button
+                  class="ctl"
+                  type="button"
+                  data-act="max"
+                  aria-label={`${os.maximize}: ${name}`}
+                  data-label-max={`${os.maximize}: ${name}`}
+                  data-label-restore={`${os.restore}: ${name}`}
+                >
+                  <PixelIcon name="maximize" class="when-normal" />
+                  <PixelIcon name="restore" class="when-max" />
+                </button>
+                <button class="ctl" type="button" data-act="close" aria-label={`${os.closeWindow}: ${name}`}>
+                  <PixelIcon name="close-sm" />
+                </button>
+              </span>
+              <ul class="files" aria-label={name} data-lenis-prevent>
+                {files.map(({ id: file, label, name: fileName, icon }) => (
+                  <li>
+                    <button class="icon" type="button" data-launch={file} aria-label={`${os.open}: ${fileName}`}>
+                      <span class="tile">
+                        <PixelIcon name={icon} />
+                      </span>
+                      <span class="icon-label" translate="no">
+                        {breakable(label).map((part, i) => (i ? [<wbr />, part] : part))}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Window>
+          ))
+        }
+
+        <Window class="win app" title={os.spider.file} decorativeTitle role="group" aria-label={os.spider.title} data-window="spider" data-folder="folder-games" data-state="closed">
+          <span slot="controls" class="controls">
+            <button class="ctl" type="button" data-act="min" aria-label={`${os.minimize}: ${os.spider.title}`}>
+              <PixelIcon name="minimize" />
+            </button>
+            <button
+              class="ctl"
+              type="button"
+              data-act="max"
+              aria-label={`${os.maximize}: ${os.spider.title}`}
+              data-label-max={`${os.maximize}: ${os.spider.title}`}
+              data-label-restore={`${os.restore}: ${os.spider.title}`}
+            >
+              <PixelIcon name="maximize" class="when-normal" />
+              <PixelIcon name="restore" class="when-max" />
+            </button>
+            <button class="ctl" type="button" data-act="close" aria-label={`${os.closeWindow}: ${os.spider.title}`}>
+              <PixelIcon name="close-sm" />
+            </button>
+          </span>
+          <div class="game" data-spider data-text={JSON.stringify(os.spider)}>
+            <div class="game-bar">
+              <button class="game-btn" type="button" data-new>{os.spider.newGame}</button>
+              <button class="game-btn" type="button" data-undo disabled>{os.spider.undo}</button>
+              <button class="game-btn" type="button" data-suits aria-label={`${os.spider.suits}: 1`}>
+                {os.spider.suits} <b data-suits-count>1</b>
+              </button>
+              <p class="game-stats">
+                <span>{os.spider.moves} <b data-moves>0</b></span>
+                <span>{os.spider.score} <b data-score>500</b></span>
+              </p>
+              <ol class="runs" aria-label={os.spider.runs} data-runs>
+                {Array.from({ length: 8 }, () => <li />)}
+              </ol>
+              <button class="stock" type="button" data-stock>
+                <span class="stock-backs" aria-hidden="true" data-stock-backs></span>
+                <span class="stock-count" aria-hidden="true" data-stock-count>5</span>
+              </button>
+            </div>
+            <div class="board" data-board></div>
+            <p class="game-status" aria-live="polite" data-status></p>
+          </div>
+        </Window>
+      </div>
+
+      <div class="taskbar" role="group" aria-label={os.taskbar}>
+        <div class="start-wrap" data-start-wrap>
+          <button class="start" type="button" aria-expanded="false" aria-controls="capturas-start" data-start>
+            <PixelIcon name="code" />
+            <span>{os.start}</span>
+          </button>
+          <div class="start-menu" id="capturas-start" hidden data-start-menu>
+            <p class="start-side" aria-hidden="true" translate="no">{slug}</p>
+            <ul aria-label={os.startMenu}>
+              {
+                folders.map(({ id, name, files }) => (
+                  <li class="has-sub">
+                    <button class="start-item start-parent" type="button" aria-expanded="false" aria-controls={`capturas-start-${id}`} data-sub-toggle>
+                      <span class="mini-tile" aria-hidden="true">
+                        <PixelIcon name="folder" />
+                      </span>
+                      <span>{name}</span>
+                      <PixelIcon name="chevron-right" class="sub-arrow" />
+                    </button>
+                    <ul class="submenu" id={`capturas-start-${id}`} aria-label={name} hidden data-submenu>
+                      {files.map(({ id: file, label, icon }) => (
+                        <li>
+                          <button class="start-item" type="button" data-launch={file}>
+                            <span class="mini-tile" aria-hidden="true">
+                              <PixelIcon name={icon} />
+                            </span>
+                            <span translate="no">{label}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </div>
+
+        <ul class="tasks" aria-label={os.openWindows}>
+          {
+            tasks.map(({ id, label, icon, name, open, active }) => (
+              <li data-task-row={id} data-state={open ? 'open' : 'closed'} data-active={active ? '' : undefined} hidden={!open}>
+                <button class="task" type="button" data-task={id} aria-label={name} aria-pressed={open ? 'true' : 'false'} title={label}>
+                  <PixelIcon name={icon} />
+                  <span class="task-label" translate="no">
+                    {label}
+                  </span>
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="tray">
+          <PixelIcon name="clock" class="tray-clock" />
+          <time aria-label={os.clock} data-clock></time>
+        </p>
+      </div>
+
+      <span class="zoom" aria-hidden="true" hidden data-zoom></span>
+    </div>
+
+    <dialog class="viewer" aria-labelledby="viewer-title" aria-describedby="viewer-description">
+      <div class="viewer-window">
+        <div class="viewer-bar">
+          <p class="viewer-file" translate="no" aria-hidden="true" data-file></p>
+          <p class="viewer-count" aria-live="polite" data-count></p>
+          <button class="key" type="button" data-close aria-label={t.closeViewer} autofocus>
+            <PixelIcon name="close" />
+          </button>
+        </div>
+        <div class="viewer-body">
+          <figure class="viewer-figure">
+            <img class="viewer-image" data-image alt="" decoding="async" sizes="(min-width: 1024px) calc(100vw - 260px), calc(100vw - 48px)" />
+            <figcaption class="viewer-caption">
+              <p id="viewer-title" class="viewer-title" data-title></p>
+              <p id="viewer-description" class="viewer-description" data-description></p>
+            </figcaption>
+          </figure>
+          <button class="key key--lg viewer-nav viewer-nav--prev" type="button" data-prev aria-label={t.previousScreenshot}>
+            <PixelIcon name="chevron-left" />
+          </button>
+          <button class="key key--lg viewer-nav viewer-nav--next" type="button" data-next aria-label={t.nextScreenshot}>
+            <PixelIcon name="chevron-right" />
+          </button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+  </div>
+</Section>
+
+<script>
+  import type { SpiderText } from '../scripts/spider';
+
+  type State = 'open' | 'min' | 'closed';
+  const EASE_OUT = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+  const EASE_IN = 'cubic-bezier(0.5, 0, 0.75, 0)';
+
+  for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    // ---------- Viewer: a capture at full screen ----------
+    const dialog = gallery.querySelector('dialog')!;
+    const image = dialog.querySelector<HTMLImageElement>('[data-image]')!;
+    const file = dialog.querySelector<HTMLElement>('[data-file]')!;
+    const title = dialog.querySelector<HTMLElement>('[data-title]')!;
+    const description = dialog.querySelector<HTMLElement>('[data-description]')!;
+    const count = dialog.querySelector<HTMLElement>('[data-count]')!;
+    const prev = dialog.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next = dialog.querySelector<HTMLButtonElement>('[data-next]')!;
+    const close = dialog.querySelector<HTMLButtonElement>('[data-close]')!;
+    // The windows are the single source of truth: every entry in the data becomes a trigger here.
+    const triggers = [...gallery.querySelectorAll<HTMLButtonElement>('[data-shot]')];
+    const template = gallery.dataset.positionTemplate ?? '{current} / {total}';
+    let index = 0;
+    let opener: HTMLElement | null = null;
+
+    prev.hidden = next.hidden = triggers.length < 2;
+
+    const show = (i: number) => {
+      index = i;
+      const data = triggers[i].dataset;
+      image.srcset = data.srcset ?? '';
+      image.src = data.src ?? '';
+      image.width = Number(data.width);
+      image.height = Number(data.height);
+      image.alt = data.alt ?? '';
+      file.textContent = data.file ?? '';
+      title.textContent = data.title ?? '';
+      description.textContent = data.description ?? '';
+      count.textContent = template.replace('{current}', String(i + 1)).replace('{total}', String(triggers.length));
+      prev.disabled = i === 0;
+      next.disabled = i === triggers.length - 1;
+      // A nav button that just became disabled would drop focus; hand it to the other control.
+      if (document.activeElement instanceof HTMLButtonElement && document.activeElement.disabled) (i === 0 ? next : prev).focus();
+    };
+
+    const openViewer = (i: number, from: HTMLElement = triggers[i]) => {
+      opener = from;
+      show(i);
+      dialog.showModal();
+    };
+
+    triggers.forEach((trigger, i) => trigger.addEventListener('click', () => openViewer(i)));
+    prev.addEventListener('click', () => index > 0 && show(index - 1));
+    next.addEventListener('click', () => index < triggers.length - 1 && show(index + 1));
+    close.addEventListener('click', () => dialog.close());
+    // Clicking the dimmed area around the window closes the viewer.
+    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' && index > 0) show(index - 1);
+      if (event.key === 'ArrowRight' && index < triggers.length - 1) show(index + 1);
+    });
+    dialog.addEventListener('close', () => opener?.focus());
+
+    // ---------- The desktop ----------
+    // Windows: one per capture (`.shot`), the two folders (`.folder`) and Spider (`.app`), keyed by id.
+    const screen = gallery.querySelector<HTMLElement>('[data-screen]')!;
+    const desk = gallery.querySelector<HTMLElement>('[data-desk]')!;
+    const zoom = gallery.querySelector<HTMLElement>('[data-zoom]')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const narrow = matchMedia('(max-width: 767px)');
+    const wins = new Map([...gallery.querySelectorAll<HTMLElement>('[data-window]')].map((win) => [win.dataset.window!, win]));
+    const rows = new Map([...gallery.querySelectorAll<HTMLElement>('[data-task-row]')].map((row) => [row.dataset.taskRow!, row]));
+    const shotIds = [...wins].filter(([, win]) => win.classList.contains('shot')).map(([id]) => id);
+    const cascade = gallery.querySelector('.windows--cascade') !== null;
+    const busy = new Set<string>();
+    let z = 10;
+    // The window the visitor last brought forward: the desktop's own first-arrival run never covers it.
+    let chosen: string | null = null;
+
+    // The stack starts in page order (later windows over earlier ones, as drawn), the active one on top.
+    for (const win of wins.values()) win.style.zIndex = String(++z);
+    const state = (id: string) => wins.get(id)!.dataset.state as State;
+    const setState = (id: string, next: State) => {
+      wins.get(id)!.dataset.state = next;
+      const row = rows.get(id);
+      if (!row) return;
+      row.dataset.state = next;
+      row.hidden = next === 'closed';
+      row.querySelector('[data-task]')?.setAttribute('aria-pressed', String(next === 'open'));
+    };
+
+    // The icon a window opens from and closes into: its file in the open folder, else the folder on the desktop.
+    const tile = (id: string) => {
+      const folder = wins.get(id)?.dataset.folder;
+      const inFolder = folder && state(folder) === 'open' ? gallery.querySelector<HTMLElement>(`.files [data-launch="${id}"] .tile`) : null;
+      return inFolder ?? gallery.querySelector<HTMLElement>(`.icons [data-launch="${folder ?? id}"] .tile`);
+    };
+
+    // One window is active: violet frame and title bar, on top; its taskbar button lights up.
+    const activate = (id: string | null) => {
+      for (const [key, win] of wins) win.toggleAttribute('data-active', key === id);
+      for (const [key, row] of rows) row.toggleAttribute('data-active', key === id);
+      if (id) wins.get(id)!.style.zIndex = String(++z);
+    };
+    // Brings a window up; `quiet` (the first-arrival run) slips it in just under the visitor's choice.
+    const bring = (id: string, quiet = false) => {
+      if (quiet && chosen && chosen !== id && state(chosen) === 'open') {
+        wins.get(id)!.style.zIndex = String(++z);
+        activate(chosen);
+      } else activate(id);
+    };
+    activate([...wins].find(([, win]) => win.hasAttribute('data-active'))?.[0] ?? null);
+    // When the active window leaves, the next one down the stack takes over.
+    const activateTop = () => {
+      const open = [...wins].filter(([id]) => state(id) === 'open');
+      open.sort(([, a], [, b]) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0));
+      activate(open[0]?.[0] ?? null);
+    };
+
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const s = screen.getBoundingClientRect();
+      return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+    };
+    type Box = ReturnType<typeof box>;
+    const frame = ({ x, y, w, h }: Box) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+
+    // The old-OS zoom: an outline rectangle travels between an icon (or a taskbar button) and a window.
+    const outline = async (from: Box, to: Box, duration: number, easing: string) => {
+      if (reduce.matches) return;
+      zoom.hidden = false;
+      const run = zoom.animate([frame(from), frame(to)], { duration, easing, fill: 'forwards' });
+      await run.finished.catch(() => {});
+      run.cancel();
+      zoom.hidden = true;
+    };
+
+    // ---------- Spider Solitaire, loaded the first time its window opens ----------
+    let game: Promise<{ start: () => void }> | null = null;
+    let started = false;
+    const loadGame = () =>
+      (game ??= import('../scripts/spider').then(({ mountSpider }) => {
+        const root = gallery.querySelector<HTMLElement>('[data-spider]')!;
+        return mountSpider(root, JSON.parse(root.dataset.text ?? '{}') as SpiderText);
+      }));
+
+    // A window the visitor opens is brought into view (on tall desktops it may sit far from the taskbar).
+    const reveal = (win: HTMLElement) => {
+      const r = win.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(win).scrollMarginTop) || 0;
+      if (r.top < top || r.bottom > innerHeight) win.scrollIntoView({ block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
+    };
+
+    // Open from closed (out of `from`, by default its icon) or restore from the taskbar; an open window comes forward.
+    const open = async (id: string, from?: Element | null, show = true, quiet = false) => {
+      const win = wins.get(id);
+      if (!win || busy.has(id)) return;
+      if (show) reveal(win);
+      if (state(id) === 'open') return bring(id, quiet);
+      busy.add(id);
+      const restoring = state(id) === 'min';
+      const pending = id === 'spider' ? loadGame() : null;
+      const source = from ?? (restoring ? rows.get(id)?.querySelector('[data-task]') : tile(id));
+      const target = box(win);
+      if (restoring && source && !reduce.matches) {
+        // Restore: the window grows back out of its taskbar button.
+        const s = box(source);
+        setState(id, 'open');
+        bring(id, quiet);
+        await win
+          .animate(
+            [
+              { transform: `translate(${s.x - target.x}px, ${s.y - target.y}px) scale(${s.w / target.w}, ${s.h / target.h})`, opacity: 0.3 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: 260, easing: EASE_OUT },
+          )
+          .finished.catch(() => {});
+      } else {
+        if (source) await outline(box(source), target, 260, EASE_OUT);
+        if (pending) await pending;
+        setState(id, 'open');
+        bring(id, quiet);
+        // It draws in from its title bar down, as the outline lands.
+        if (!reduce.matches)
+          win.animate([{ clipPath: 'inset(0 -16px 100% 0)' }, { clipPath: 'inset(0 -16px -16px 0)' }], { duration: 220, easing: EASE_OUT });
+      }
+      if (pending && !started) {
+        started = true;
+        (await pending).start();
+      }
+      busy.delete(id);
+    };
+
+    // Minimize: the window shrinks into its taskbar button.
+    const minimize = async (id: string) => {
+      const win = wins.get(id)!;
+      if (busy.has(id) || state(id) !== 'open') return;
+      busy.add(id);
+      const task = rows.get(id)?.querySelector('[data-task]');
+      let run: Animation | null = null;
+      if (task && !reduce.matches) {
+        const a = box(win);
+        const b = box(task);
+        run = win.animate(
+          [
+            { transform: 'none', opacity: 1 },
+            { transform: `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${b.w / a.w}, ${b.h / a.h})`, opacity: 0.3 },
+          ],
+          { duration: 240, easing: EASE_IN, fill: 'forwards' },
+        );
+        await run.finished.catch(() => {});
+      }
+      setState(id, 'min');
+      run?.cancel();
+      if (win.hasAttribute('data-active')) activateTop();
+      busy.delete(id);
+    };
+
+    // Close: the window fades out and its outline folds back into its icon.
+    const shut = async (id: string) => {
+      const win = wins.get(id)!;
+      if (busy.has(id) || state(id) === 'closed') return;
+      busy.add(id);
+      const from = box(win);
+      let run: Animation | null = null;
+      if (!reduce.matches) {
+        run = win.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.98)' }], { duration: 140, easing: EASE_IN, fill: 'forwards' });
+        await run.finished.catch(() => {});
+      }
+      setState(id, 'closed');
+      run?.cancel();
+      if (win.hasAttribute('data-max')) setMax(win, false);
+      if (win.hasAttribute('data-active')) activateTop();
+      const icon = tile(id);
+      if (icon) await outline(from, box(icon), 200, EASE_IN);
+      busy.delete(id);
+    };
+
+    // Maximize fills the desktop; the slot a capture leaves keeps its height, so nothing behind moves.
+    const setMax = (win: HTMLElement, on: boolean) => {
+      const slot = win.closest<HTMLElement>('.slot');
+      if (on && slot) slot.style.minHeight = `${slot.offsetHeight}px`;
+      win.toggleAttribute('data-max', on);
+      if (!on && slot) slot.style.minHeight = '';
+      const button = win.querySelector<HTMLElement>('[data-act="max"]');
+      button?.setAttribute('aria-label', (on ? button.dataset.labelRestore : button.dataset.labelMax) ?? '');
+    };
+    const toggleMax = async (id: string) => {
+      const win = wins.get(id)!;
+      // On narrow screens a capture's maximized view is the full-screen viewer.
+      if (narrow.matches && shotIds.includes(id)) {
+        const i = triggers.findIndex((trigger) => trigger.dataset.shot === id);
+        return openViewer(i, win.querySelector<HTMLElement>('[data-act="max"]')!);
+      }
+      if (busy.has(id)) return;
+      busy.add(id);
+      const before = box(win);
+      setMax(win, !win.hasAttribute('data-max'));
+      activate(id);
+      if (!reduce.matches) {
+        win.style.visibility = 'hidden';
+        await outline(before, box(win), 200, EASE_OUT);
+        win.style.visibility = '';
+      }
+      busy.delete(id);
+    };
+
+    // ---------- Start menu: two folders, each a submenu of its files ----------
+    const startWrap = gallery.querySelector<HTMLElement>('[data-start-wrap]')!;
+    const start = gallery.querySelector<HTMLButtonElement>('[data-start]')!;
+    const menu = gallery.querySelector<HTMLElement>('[data-start-menu]')!;
+    const parents = [...menu.querySelectorAll<HTMLButtonElement>('[data-sub-toggle]')];
+    const subOf = (parent: HTMLButtonElement) => document.getElementById(parent.getAttribute('aria-controls')!)!;
+    const items = (list: Element) => [...list.querySelectorAll<HTMLButtonElement>(':scope > li > .start-item')];
+    let hoverTimer = 0;
+    let hoverOpened = false;
+
+    // One submenu open at a time (or none).
+    const setSub = (parent: HTMLButtonElement | null) => {
+      window.clearTimeout(hoverTimer);
+      if (!parent) hoverOpened = false;
+      for (const p of parents) {
+        p.setAttribute('aria-expanded', String(p === parent));
+        subOf(p).hidden = p !== parent;
+      }
+    };
+    const setMenu = (on: boolean) => {
+      menu.hidden = !on;
+      start.setAttribute('aria-expanded', String(on));
+      if (!on) setSub(null);
+    };
+    start.addEventListener('click', () => {
+      setMenu(menu.hasAttribute('hidden'));
+      if (!menu.hasAttribute('hidden')) parents[0]?.focus();
+    });
+
+    for (const parent of parents) {
+      // Click or tap toggles; a submenu the pointer just opened stays open. Keys (Enter, Space) also step into it.
+      parent.addEventListener('click', (event) => {
+        const expanded = parent.getAttribute('aria-expanded') === 'true';
+        if (expanded && !hoverOpened) return setSub(null);
+        setSub(parent);
+        hoverOpened = false;
+        if (event.detail === 0) items(subOf(parent))[0]?.focus();
+      });
+      // With a mouse, hovering opens a folder. Leaving closes it after a pause, and moving onto the other
+      // folder switches only after a pause too, so a diagonal path into the open submenu never loses it.
+      const row = parent.parentElement!;
+      row.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        window.clearTimeout(hoverTimer);
+        const current = parents.find((p) => p.getAttribute('aria-expanded') === 'true');
+        if (current === parent) return;
+        const go = () => {
+          setSub(parent);
+          hoverOpened = true;
+        };
+        if (current) hoverTimer = window.setTimeout(go, 250);
+        else go();
+      });
+      row.addEventListener('pointerleave', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        window.clearTimeout(hoverTimer);
+        hoverTimer = window.setTimeout(() => !row.contains(document.activeElement) && setSub(null), 400);
+      });
+    }
+
+    // Arrow keys move within a list; Right/Left step in and out of a submenu; Escape closes the innermost level.
+    menu.addEventListener('keydown', (event) => {
+      const item = (event.target as Element).closest<HTMLButtonElement>('.start-item');
+      if (!item) return;
+      const list = item.closest('ul')!;
+      const siblings = items(list);
+      const i = siblings.indexOf(item);
+      const owner = list.matches('[data-submenu]') ? list.parentElement!.querySelector<HTMLButtonElement>('[data-sub-toggle]') : null;
+      const openSub = parents.find((p) => p.getAttribute('aria-expanded') === 'true');
+      switch (event.key) {
+        case 'ArrowDown':
+          siblings[(i + 1) % siblings.length].focus();
+          break;
+        case 'ArrowUp':
+          siblings[(i - 1 + siblings.length) % siblings.length].focus();
+          break;
+        case 'Home':
+          siblings[0].focus();
+          break;
+        case 'End':
+          siblings[siblings.length - 1].focus();
+          break;
+        case 'ArrowRight':
+          if (!item.hasAttribute('data-sub-toggle')) return;
+          setSub(item);
+          items(subOf(item))[0]?.focus();
+          break;
+        case 'ArrowLeft':
+          if (!owner) return;
+          setSub(null);
+          owner.focus();
+          break;
+        case 'Escape':
+          if (owner) owner.focus();
+          else if (!openSub) return; // nothing open below: the whole menu closes (handler below)
+          setSub(null);
+          event.stopPropagation();
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    });
+    document.addEventListener('pointerdown', (event) => !menu.hasAttribute('hidden') && !startWrap.contains(event.target as Node) && setMenu(false));
+    gallery.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || menu.hasAttribute('hidden')) return;
+      setMenu(false);
+      start.focus();
+    });
+    startWrap.addEventListener('focusout', (event) => !startWrap.contains(event.relatedTarget as Node) && setMenu(false));
+
+    // ---------- Wiring ----------
+    // Desktop folders, the files inside folder windows, and start menu entries: all launch by id.
+    for (const button of gallery.querySelectorAll<HTMLButtonElement>('[data-launch]')) {
+      button.addEventListener('click', () => {
+        const id = button.dataset.launch!;
+        const fromMenu = menu.contains(button);
+        setMenu(false);
+        chosen = id;
+        open(id, fromMenu ? start : (button.querySelector('.tile') ?? button)).then(() => {
+          const win = wins.get(id)!;
+          (win.querySelector<HTMLElement>('[data-shot], [data-new], .files [data-launch]') ?? win.querySelector<HTMLElement>('[data-act]'))?.focus({ preventScroll: true });
+        });
+      });
+    }
+
+    // A taskbar button restores its minimized window, minimizes the active one, or brings another forward.
+    for (const button of gallery.querySelectorAll<HTMLButtonElement>('[data-task]')) {
+      button.addEventListener('click', () => {
+        const id = button.dataset.task!;
+        if (state(id) === 'min') open((chosen = id));
+        else if (wins.get(id)!.hasAttribute('data-active')) minimize(id);
+        else activate((chosen = id));
+      });
+    }
+
+    for (const [id, win] of wins) {
+      const pick = () => {
+        if (state(id) !== 'open') return;
+        chosen = id;
+        if (!win.hasAttribute('data-active')) activate(id);
+      };
+      win.addEventListener('pointerdown', pick);
+      win.addEventListener('focusin', pick);
+      win.querySelector('[data-act="min"]')?.addEventListener('click', () => minimize(id));
+      win.querySelector('[data-act="max"]')?.addEventListener('click', () => toggleMax(id));
+      win.querySelector('[data-act="close"]')?.addEventListener('click', () => shut(id));
+      // A double click on the title bar maximizes or restores, as on any desktop.
+      win.querySelector('.titlebar')?.addEventListener('dblclick', (event) => {
+        if (!(event.target as Element).closest('button')) toggleMax(id);
+      });
+    }
+
+    // On phones the icons sit in a row above the windows; folder windows open just below it (CSS reads its height).
+    const icons = gallery.querySelector<HTMLElement>('.icons')!;
+    new ResizeObserver(() => desk.style.setProperty('--icons-h', `${icons.offsetHeight}px`)).observe(icons);
+
+    // The tray clock: the visitor's local time.
+    const clock = gallery.querySelector<HTMLTimeElement>('[data-clock]')!;
+    const format = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+    const tick = () => {
+      const now = new Date();
+      clock.textContent = format.format(now);
+      clock.dateTime = now.toISOString();
+    };
+    tick();
+    window.setInterval(tick, 15000);
+
+    /*
+     * First arrival: the captures open one after another out of the Screenshots folder, ~1.4s in
+     * all whatever their number (280ms apart for three, closer for more). The markup ships with
+     * them open (no JS = the finished desktop); the run only plays if the desktop starts off screen,
+     * and never with reduced motion. A window the visitor opens or picks meanwhile stays in front,
+     * and a capture the visitor already opened is left as it is.
+     */
+    const at = desk.getBoundingClientRect();
+    if (!reduce.matches && 'IntersectionObserver' in window && !(at.top < innerHeight && at.bottom > 0)) {
+      shotIds.forEach((id) => setState(id, 'closed'));
+      activate(null);
+      const step = Math.min(280, 1400 / Math.max(1, shotIds.length - 1));
+      const timers: number[] = [];
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          io.disconnect();
+          shotIds.forEach((id, i) =>
+            timers.push(
+              window.setTimeout(async () => {
+                if (state(id) !== 'closed') return;
+                await open(id, null, false, true);
+                // A row ends with its lead in front; a cascade with the newest window.
+                const last = i === shotIds.length - 1;
+                if (last && !cascade && !chosen && state(shotIds[0]) === 'open') activate(shotIds[0]);
+              }, 200 + i * step),
+            ),
+          );
+        },
+        { rootMargin: '0px 0px -30% 0px' },
+      );
+      io.observe(desk);
+      window.addEventListener('pagehide', () => timers.forEach(clearTimeout));
+    }
+  }
+</script>
+
+<style>
+  /*
+   * A small desktop of our own, inside the case study: the section's title typed in the pixel
+   * face like a prompt (violet only, centred), then a violet-framed screen. On it, two folders
+   * (the case's screenshots, and the games: Spider Solitaire), one window per capture, and a
+   * taskbar with a start menu (the same two folders as submenus), one button per open window, and
+   * the tray clock. Everything comes from the case's screenshot list, whatever its length.
+   *
+   * Every capture window is complete in itself: file name in the title bar, the image (never
+   * filtered or covered; a click opens it full screen), then its context, title and description.
+   * Windows minimize into the taskbar, maximize over the desktop (double-click the title bar too),
+   * and close back into their icon; icons and start-menu entries reopen them. The active window is
+   * the site's active window: violet frame and title bar, white print. Inactive ones are dark.
+   *
+   * Up to three captures: from 1200px they sit in one row (the lead about half the width, the
+   * other two stepped down beside it) and the whole section fits the screen below the header. Four
+   * or more: a cascade (see Layouts).
+   */
+  :global(section.section.gallery) {
+    --pad-y: clamp(16px, 4svh - 16px, 48px);
+    --u: 3px;
+    --title-gap: clamp(14px, 2.4svh, 28px);
+    --rim: 6px;
+    --pad: clamp(10px, min(1.4vw, 2.2svh), 20px);
+    --gap: clamp(12px, min(1.4vw, 2.2svh), 22px);
+    --icons-w: 110px;
+    --task-h: 46px;
+    padding-block: var(--pad-y);
+  }
+
+  :global(section.section.gallery > .container) {
+    max-width: none;
+    padding-inline: clamp(8px, 1.6vw, 28px);
+  }
+
+  /* ---------- Title: a prompt in the pixel face ---------- */
+  .term-title {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--title-gap);
+    color: var(--violet);
+    line-height: 0;
+  }
+
+  .term {
+    display: flex;
+    align-items: flex-end;
+  }
+
+  /* A second, darker violet print one pixel down and right: the phosphor depth of an old screen. */
+  .term :global(.term-text) {
+    width: auto;
+    height: calc(7 * var(--u));
+    filter: drop-shadow(var(--u) var(--u) 0 #3c015b);
+  }
+
+  .term-cursor {
+    flex: none;
+    width: calc(5 * var(--u));
+    height: calc(7 * var(--u));
+    margin-left: calc(-2 * var(--u));
+    background: var(--violet);
+    box-shadow: var(--u) var(--u) 0 #3c015b;
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 480px) {
+    :global(section.section.gallery) {
+      --u: 4px;
+    }
+  }
+
+  @media (min-width: 900px) {
+    :global(section.section.gallery) {
+      --u: 5px;
+    }
+  }
+
+  @media (min-width: 1200px) and (min-height: 821px) {
+    :global(section.section.gallery) {
+      --u: 6px;
+    }
+  }
+
+  /*
+   * ---------- The machine: a violet frame, a black screen ----------
+   * The frame stands on the same violet halftone print as the page's other raised windows (the
+   * pipeline console, the terminal), offset down and right and stepped at the corners like the
+   * frame, so the desktop reads as one more object of the system rather than a box drawn around it.
+   */
+  .rig {
+    --print: clamp(6px, 0.8vw, 12px);
+    position: relative;
+    isolation: isolate;
+    padding: 0 var(--print) var(--print) 0;
+  }
+
+  .rig::before {
+    content: '';
+    position: absolute;
+    inset: var(--print) 0 0 var(--print);
+    z-index: -1;
+    background: var(--screen-violet);
+    pointer-events: none;
+  }
+
+  .pc {
+    --step: 6px;
+    padding: var(--rim);
+    background: var(--violet);
+  }
+
+  .screen {
+    --step: 4px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+  }
+
+  .rig::before,
+  .pc,
+  .screen {
+    clip-path: polygon(
+      0 calc(2 * var(--step)),
+      var(--step) calc(2 * var(--step)),
+      var(--step) var(--step),
+      calc(2 * var(--step)) var(--step),
+      calc(2 * var(--step)) 0,
+      calc(100% - 2 * var(--step)) 0,
+      calc(100% - 2 * var(--step)) var(--step),
+      calc(100% - var(--step)) var(--step),
+      calc(100% - var(--step)) calc(2 * var(--step)),
+      100% calc(2 * var(--step)),
+      100% calc(100% - 2 * var(--step)),
+      calc(100% - var(--step)) calc(100% - 2 * var(--step)),
+      calc(100% - var(--step)) calc(100% - var(--step)),
+      calc(100% - 2 * var(--step)) calc(100% - var(--step)),
+      calc(100% - 2 * var(--step)) 100%,
+      calc(2 * var(--step)) 100%,
+      calc(2 * var(--step)) calc(100% - var(--step)),
+      var(--step) calc(100% - var(--step)),
+      var(--step) calc(100% - 2 * var(--step)),
+      0 calc(100% - 2 * var(--step))
+    );
+  }
+
+  /* ---------- The desktop: icons on the left, the windows beside them ---------- */
+  .desk {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    flex: 1;
+    grid-template-columns: var(--icons-w) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--gap);
+    padding: var(--pad) calc(var(--pad) + var(--offset)) calc(var(--pad) + var(--offset)) var(--pad);
+  }
+
+  .icons {
+    display: grid;
+    gap: clamp(6px, 1.4svh, 16px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .icon {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .tile {
+    --px: 3px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--violet);
+    background: var(--violet);
+    color: #fff;
+    box-shadow: var(--offset-sm) var(--offset-sm) 0 #fff;
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      color 140ms ease-out,
+      box-shadow 140ms ease-out,
+      transform 140ms ease-out;
+  }
+
+  .icon-label {
+    max-width: 100%;
+    padding: 1px 4px;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    text-align: center;
+    transition:
+      background-color 140ms ease-out,
+      color 140ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .icon:hover .tile {
+      border-color: #fff;
+      background: #fff;
+      color: #000;
+      box-shadow: var(--offset-sm) var(--offset-sm) 0 var(--violet);
+    }
+
+    .icon:hover .icon-label {
+      background: var(--violet);
+    }
+  }
+
+  .icon:active .tile {
+    transform: translate(var(--offset-sm), var(--offset-sm));
+    box-shadow: 0 0 0 #fff;
+  }
+
+  .icon:focus-visible {
+    outline: none;
+  }
+
+  .icon:focus-visible .icon-label {
+    background: var(--violet);
+    outline: 2px dotted #fff;
+    outline-offset: 2px;
+  }
+
+  /* ---------- Windows ---------- */
+  .windows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .slot {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .desk :global(.win) {
+    position: relative;
+    scroll-margin-block: calc(var(--header-height) + 12px) 12px;
+    transform-origin: 0 0;
+    border-color: var(--gray-700);
+    background: #000;
+    transition:
+      border-color 160ms ease-out,
+      box-shadow 160ms ease-out;
+  }
+
+  .slot :global(.win) {
+    flex: 1 1 auto;
+  }
+
+  .desk :global(.win > .titlebar) {
+    gap: 8px;
+    min-height: 32px;
+    padding: 3px 3px 3px 10px;
+    border-bottom: 2px solid #000;
+    background: var(--charcoal);
+    color: var(--text-dim);
+    transition:
+      background-color 160ms ease-out,
+      color 160ms ease-out;
+    user-select: none;
+  }
+
+  .desk :global(.win[data-active]) {
+    border-color: var(--violet);
+    box-shadow: var(--offset) var(--offset) 0 #fff;
+  }
+
+  .desk :global(.win[data-active] > .titlebar) {
+    background: var(--violet);
+    color: #fff;
+  }
+
+  /* Minimized and closed windows keep their place, so nothing on the desktop moves. */
+  .desk :global(.win[data-state='min']),
+  .desk :global(.win[data-state='closed']) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .controls {
+    display: flex;
+    flex: none;
+    gap: 3px;
+  }
+
+  .ctl {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 2px solid var(--gray-700);
+    background: #000;
+    color: #fff;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+
+  .desk :global(.win[data-active]) .ctl {
+    border-color: #000;
+  }
+
+  @media (hover: hover) {
+    .ctl:hover {
+      border-color: #000;
+      background: #fff;
+      color: #000;
+    }
+  }
+
+  .ctl:active {
+    transform: translate(1px, 1px);
+  }
+
+  .ctl:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
+
+  .ctl :global(.when-max),
+  .desk :global(.win[data-max]) .ctl :global(.when-normal) {
+    display: none;
+  }
+
+  .desk :global(.win[data-max]) .ctl :global(.when-max) {
+    display: block;
+  }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* The image is the window's own control: it opens the capture full screen. */
+  .open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: #000;
+    cursor: zoom-in;
+  }
+
+  .open:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+  }
+
+  .media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+  }
+
+  .media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .caption {
+    flex: 1 0 auto;
+    padding: 12px 16px 16px;
+    border-top: 2px solid var(--charcoal);
+    line-height: 1.5;
+  }
+
+  .context {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-mute);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .context::before {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: var(--violet);
+  }
+
+  .caption h3 {
+    margin-top: 8px;
+    color: var(--text);
+    font-family: var(--font-display-stack);
+    font-size: clamp(1.25rem, 1.15rem + 0.35vw, 1.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+
+  .description {
+    margin-top: 6px;
+    color: var(--text-dim);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* Maximized: over the whole desktop, the image as large as the height allows, the caption beside it. */
+  .desk :global(.win[data-max]) {
+    position: absolute;
+    inset: var(--pad) calc(var(--pad) + var(--offset)) calc(var(--pad) + var(--offset)) var(--pad);
+  }
+
+  /* The body may not grow past the window: the image shrinks to the height left. */
+  .desk :global(.win[data-max] > .body) {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .desk :global(.win[data-max]) .open {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .desk :global(.win[data-max]) .media {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  @media (min-width: 768px) {
+    .desk :global(.win[data-max]) .pane {
+      flex-direction: row;
+    }
+
+    .desk :global(.win[data-max]) .open {
+      min-width: 0;
+    }
+
+    .desk :global(.win[data-max]) .caption {
+      flex: 0 0 clamp(240px, 26%, 360px);
+      border-top: 0;
+      border-left: 2px solid var(--charcoal);
+    }
+  }
+
+  /* ---------- The bonus app: Spider Solitaire ---------- */
+  .desk :global(.win.app) {
+    position: absolute;
+    top: var(--pad);
+    right: calc(var(--pad) + var(--offset));
+    bottom: calc(var(--pad) + var(--offset));
+    width: min(960px, 100% - var(--icons-w) - var(--gap) - 2 * var(--pad) - var(--offset));
+    max-height: min(760px, 100svh - var(--header-height) - 24px);
+  }
+
+  .desk :global(.win.app[data-max]) {
+    left: var(--pad);
+    width: auto;
+    max-height: none;
+  }
+
+  /* ---------- Folders: a window of file icons, over the desktop beside its icons ---------- */
+  .desk :global(.win.folder) {
+    position: absolute;
+    top: var(--pad);
+    left: calc(var(--pad) + var(--icons-w) + var(--gap));
+    width: min(460px, 100% - var(--icons-w) - var(--gap) - 2 * var(--pad) - var(--offset));
+  }
+
+  /* The games folder opens a step down and right of the screenshots folder, like a second window. */
+  .desk :global(.win.folder[data-window='folder-games']) {
+    top: calc(var(--pad) + 40px);
+    left: calc(var(--pad) + var(--icons-w) + var(--gap) + 40px);
+    width: min(300px, 100% - var(--icons-w) - var(--gap) - 2 * var(--pad) - var(--offset) - 40px);
+  }
+
+  .desk :global(.win.folder[data-max]) {
+    inset: var(--pad) calc(var(--pad) + var(--offset)) calc(var(--pad) + var(--offset)) var(--pad);
+    width: auto;
+  }
+
+  .files {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    align-content: start;
+    gap: 6px;
+    max-height: min(380px, 60svh);
+    margin: 0;
+    padding: 12px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .desk :global(.win.folder[data-max]) .files {
+    max-height: none;
+    height: 100%;
+  }
+
+  .game {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    color: var(--text-body);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .game-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 7px 10px;
+    border-bottom: 2px solid var(--charcoal);
+    background: var(--surface-raised);
+  }
+
+  .game-btn,
+  :global(.game-btn) {
+    min-height: 30px;
+    padding: 0 12px;
+    border: 2px solid var(--gray-700);
+    background: #000;
+    color: #fff;
+    font: 700 0.75rem/1 var(--font-mono);
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+
+  :global(.game-btn--primary) {
+    border-color: var(--violet);
+    background: var(--violet);
+  }
+
+  @media (hover: hover) {
+    .game-btn:hover:not(:disabled),
+    :global(.game-btn:hover) {
+      border-color: #fff;
+      background: #fff;
+      color: #000;
+    }
+  }
+
+  .game-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .game-btn:focus-visible,
+  .stock:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .game-stats {
+    display: flex;
+    gap: 12px;
+    margin-left: auto;
+    color: var(--text-mute);
+  }
+
+  .game-stats b {
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The runs counter: eight slots that fill violet as runs leave the table. */
+  .runs {
+    display: flex;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .runs li {
+    width: 10px;
+    height: 14px;
+    border: 1px solid var(--gray-700);
+    transition:
+      background-color 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+
+  .runs li[data-on] {
+    border-color: var(--violet);
+    background: var(--violet);
+  }
+
+  /* The stock: one card back per deal left, fanned. */
+  .stock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px 0 6px;
+    border: 2px solid var(--violet);
+    background: #000;
+    color: #fff;
+    font: 700 0.75rem/1 var(--font-mono);
+    cursor: pointer;
+  }
+
+  .stock:disabled {
+    border-color: var(--gray-700);
+    color: var(--text-mute);
+    cursor: default;
+  }
+
+  .stock-backs {
+    width: calc(14px + (var(--n, 5) - 1) * 4px);
+    height: 20px;
+    background:
+      linear-gradient(90deg, #0000 calc(100% - 14px), var(--violet) 0),
+      repeating-linear-gradient(90deg, var(--violet) 0 3px, #000 3px 4px);
+  }
+
+  .stock:disabled .stock-backs {
+    display: none;
+  }
+
+  .board {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .game-status {
+    min-height: 26px;
+    padding: 5px 10px;
+    border-top: 2px solid var(--charcoal);
+    color: var(--text-dim);
+  }
+
+  .board :global(.slot-outline) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--cw);
+    height: var(--ch);
+    border: 1px dashed var(--gray-700);
+  }
+
+  /* Cards: one persistent element each, moved by transform, so every change glides. */
+  .board :global(.card) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--cw);
+    height: var(--ch);
+    padding: 0;
+    border: 0;
+    background: none;
+    transform-origin: 0 0;
+    transition:
+      transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 200ms ease-out;
+    touch-action: none;
+    cursor: default;
+    will-change: transform;
+  }
+
+  .board :global(.card[aria-disabled='false']) {
+    cursor: grab;
+  }
+
+  .board :global(.card[data-drag]) {
+    transition: none;
+    cursor: grabbing;
+  }
+
+  .board :global(.card:not([data-zone])),
+  .board :global(.card[data-zone='stock']),
+  .board :global(.card[data-zone='done']) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .board :global(.card[data-zone='done']) {
+    visibility: hidden;
+  }
+
+  .board :global(.card[data-zone='leaving']) {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 320ms cubic-bezier(0.5, 0, 0.75, 0),
+      opacity 200ms ease-in 120ms;
+  }
+
+  .board :global(.card:focus-visible) {
+    outline: 2px solid var(--violet);
+    outline-offset: 1px;
+  }
+
+  .board :global(.card-inner),
+  .board :global(.face),
+  .board :global(.back) {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .board :global(.card[data-drag] .card-inner) {
+    box-shadow: 6px 6px 0 rgb(146 3 221 / 0.55);
+  }
+
+  .board :global(.face) {
+    display: none;
+    border: 1px solid #000;
+    background: #fff;
+    color: #000;
+  }
+
+  /* Hearts and diamonds in the traditional red. */
+  .board :global(.card--red .face) {
+    color: var(--suit-red);
+  }
+
+  .board :global(.card[data-up='1'] .face) {
+    display: block;
+  }
+
+  .board :global(.card[data-up='1'] .back) {
+    display: none;
+  }
+
+  .board :global(.idx) {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font: 700 clamp(9px, calc(var(--cw) * 0.22), 17px) / 1 var(--font-mono);
+  }
+
+  .board :global(.suit) {
+    width: clamp(7px, calc(var(--cw) * 0.16), 14px);
+    height: auto;
+  }
+
+  .board :global(.pip) {
+    position: absolute;
+    top: 60%;
+    left: 50%;
+    width: 44%;
+    height: auto;
+    transform: translate(-50%, -50%);
+  }
+
+  /*
+   * The back: violet halftone on deep violet-black, a violet rim inside a black edge (so stacked backs
+   * read as separate slivers), and the little spider in a black window.
+   */
+  .board :global(.back) {
+    display: grid;
+    place-items: center;
+    border: 1px solid #000;
+    box-shadow: inset 0 0 0 2px var(--violet);
+    background: var(--screen-violet);
+    background-color: #1a0028;
+    color: var(--violet);
+  }
+
+  .board :global(.back-mark) {
+    width: 52%;
+    height: auto;
+    padding: 6%;
+    background: #000;
+    box-sizing: content-box;
+  }
+
+  .board :global(.won-mark) {
+    width: 51px;
+    height: auto;
+    color: var(--violet);
+  }
+
+  .board :global(.won) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 900;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 22px 28px;
+    border: 2px solid var(--violet);
+    background: #000;
+    box-shadow: var(--offset) var(--offset) 0 #fff;
+    text-align: center;
+    transform: translate(-50%, -50%);
+  }
+
+  .board :global(.won[hidden]) {
+    display: none;
+  }
+
+  .board :global(.won-title) {
+    color: #fff;
+    font-family: var(--font-display-stack);
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .board :global(.won-detail) {
+    color: var(--text-dim);
+  }
+
+  /* ---------- Taskbar ---------- */
+  .taskbar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--task-h);
+    padding: 6px 8px;
+    border-top: 2px solid var(--violet);
+    background: var(--surface-raised);
+  }
+
+  .start-wrap {
+    position: relative;
+    flex: none;
+  }
+
+  .start {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px 0 9px;
+    border: 2px solid var(--violet);
+    background: var(--violet);
+    color: #fff;
+    font: 700 0.8125rem/1 var(--font-mono);
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #fff;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out,
+      color 120ms ease-out,
+      box-shadow 120ms ease-out,
+      transform 120ms ease-out;
+  }
+
+  .start[aria-expanded='true'] {
+    transform: translate(3px, 3px);
+    border-color: #fff;
+    background: #fff;
+    color: #000;
+    box-shadow: 0 0 0 #fff;
+  }
+
+  @media (hover: hover) {
+    .start:hover {
+      border-color: #fff;
+      background: #fff;
+      color: #000;
+      box-shadow: 3px 3px 0 var(--violet);
+    }
+  }
+
+  .start:focus-visible,
+  .task:focus-visible,
+  .start-item:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  /* The start menu: a violet side strip with the project's name, then the launchers. */
+  .start-menu {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: -2px;
+    z-index: 5;
+    display: flex;
+    min-width: 268px;
+    border: 2px solid var(--violet);
+    background: var(--surface-raised);
+    box-shadow: var(--offset) var(--offset) 0 #fff;
+  }
+
+  .start-menu[hidden] {
+    display: none;
+  }
+
+  .start-side {
+    padding: 10px 6px;
+    background: var(--violet);
+    color: #fff;
+    font: 700 0.75rem/1 var(--font-mono);
+    transform: rotate(180deg);
+    writing-mode: vertical-rl;
+  }
+
+  .start-menu ul {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+  }
+
+  /* A folder opens its submenu beside the menu, level with the folder at the bottom, growing upward. */
+  .has-sub {
+    position: relative;
+  }
+
+  .start-parent[aria-expanded='true'] {
+    background: var(--violet);
+  }
+
+  .start-parent :global(.sub-arrow) {
+    margin-left: auto;
+  }
+
+  .submenu {
+    position: absolute;
+    bottom: -8px;
+    left: calc(100% + 8px);
+    z-index: 1;
+    min-width: 240px;
+    border: 2px solid var(--violet);
+    background: var(--surface-raised);
+    box-shadow: var(--offset) var(--offset) 0 #fff;
+  }
+
+  .start-menu .submenu[hidden] {
+    display: none;
+  }
+
+  .start-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 10px 7px 7px;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: 0.8125rem/1.2 var(--font-mono);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+  }
+
+  .start-item:hover,
+  .start-item:focus-visible {
+    background: var(--violet);
+  }
+
+  .mini-tile {
+    --px: 2px;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid #000;
+    background: var(--violet);
+    color: #fff;
+  }
+
+  /* One button per open window: dark, violet when its window is active, dashed while minimized. */
+  .tasks {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tasks li {
+    flex: 0 1 210px;
+    min-width: 0;
+  }
+
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 32px;
+    padding: 0 10px 0 8px;
+    border: 2px solid var(--gray-700);
+    background: #000;
+    color: var(--text-body);
+    font: 700 0.75rem/1 var(--font-mono);
+    cursor: pointer;
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      color 140ms ease-out;
+  }
+
+  .task :global(.pixel-icon) {
+    color: var(--violet);
+    transition: color 140ms ease-out;
+  }
+
+  .task-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tasks li[data-active] .task {
+    border-color: var(--violet);
+    background: var(--violet);
+    color: #fff;
+  }
+
+  .tasks li[data-active] .task :global(.pixel-icon) {
+    color: #fff;
+  }
+
+  .tasks li[data-state='min'] .task {
+    border-style: dashed;
+    color: var(--text-mute);
+  }
+
+  @media (hover: hover) {
+    .task:hover {
+      border-color: #fff;
+    }
+  }
+
+  .tray {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    margin-left: auto;
+    padding: 0 10px;
+    border: 1px solid var(--charcoal);
+    color: #fff;
+    font: 700 0.75rem/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tray :global(.tray-clock) {
+    --px: 2px;
+    color: var(--violet);
+  }
+
+  /* The zoom outline (see the script): a white line over a violet one, as an old OS draws it. */
+  .zoom {
+    position: absolute;
+    z-index: 20;
+    border: 2px solid #fff;
+    box-shadow: inset 0 0 0 2px var(--violet);
+    pointer-events: none;
+  }
+
+  .zoom[hidden] {
+    display: none;
+  }
+
+  /* ---------- Layouts ---------- */
+  /* Phones: icons in a row above the windows, which stack; the taskbar keeps only icons. */
+  @media (max-width: 639px) {
+    .desk {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .icons {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .tile {
+      --px: 2px;
+      width: 40px;
+      height: 40px;
+    }
+
+    .icon-label {
+      font-size: 0.625rem;
+    }
+
+    .desk :global(.win.app) {
+      left: var(--pad);
+      bottom: auto;
+      width: auto;
+      height: min(560px, 100svh - var(--header-height) - 96px);
+    }
+
+    .start span {
+      display: none;
+    }
+
+    .tasks li {
+      flex: none;
+    }
+
+    .task {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .task-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    .start-menu {
+      min-width: min(268px, 100vw - 48px);
+    }
+
+    /* Submenus open in place, indented under their folder. */
+    .submenu {
+      position: static;
+      min-width: 0;
+      margin: 2px 0 2px 14px;
+      padding: 2px 0 2px 6px;
+      border-width: 0 0 0 2px;
+      box-shadow: none;
+    }
+
+    /* Many windows: the taskbar's buttons scroll sideways rather than leave the screen. */
+    .tasks {
+      margin-block: -4px;
+      padding-block: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    /* Folders open below the row of icons (its height comes from the script), so both stay reachable. */
+    .desk :global(.win.folder),
+    .desk :global(.win.folder[data-window='folder-games']) {
+      top: calc(var(--pad) + var(--icons-h, 0px) + var(--gap));
+      left: var(--pad);
+      right: calc(var(--pad) + var(--offset));
+      width: auto;
+    }
+
+    .desk :global(.win.folder[data-window='folder-games']) {
+      top: calc(var(--pad) + var(--icons-h, 0px) + var(--gap) + 34px);
+      left: calc(var(--pad) + 24px);
+    }
+  }
+
+  /* Tablet: the lead across the desktop, the other two side by side below it. */
+  @media (min-width: 640px) {
+    .windows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .slot--lead {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /*
+   * Desktop: one row, and the section no taller than the screen below the header. Everything above
+   * and below the lead's image is fixed (padding, title, frame, desktop padding, taskbar, the lead
+   * window's title bar and caption); the image gets the rest, so the lead's width is that height at
+   * 16:9, between 38% and 52% of the row. The other two step down beside it like windows left open.
+   */
+  @media (min-width: 1200px) {
+    .windows {
+      --lead-chrome: 176px;
+      --lead-fit: calc(
+        (100svh - var(--header-height) - 2 * var(--pad-y) - 7 * var(--u) - var(--title-gap) - 2 * var(--rim) - 2 * var(--pad) - var(--offset) -
+            var(--task-h) - var(--lead-chrome)) * 16 / 9
+      );
+      --stagger: clamp(12px, 2.6svh, 28px);
+      grid-template-columns: minmax(0, clamp(38%, var(--lead-fit), 52%)) minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .slot--lead {
+      grid-column: auto;
+    }
+
+    .slot:nth-child(2) {
+      margin-top: var(--stagger);
+    }
+
+    .slot:nth-child(3) {
+      margin-top: calc(2 * var(--stagger));
+    }
+
+    .slot--lead .caption h3 {
+      font-size: clamp(1.5rem, 1.1rem + 0.6vw, 2rem);
+    }
+
+    .windows[data-count='1'] {
+      grid-template-columns: minmax(0, clamp(38%, var(--lead-fit), 52%));
+    }
+
+    /*
+     * Two captures: an even pair, each window as wide as half the row but never wider than the lead
+     * may be (so the section still fits the screen), centred together; the second still steps down.
+     */
+    .windows[data-count='2'] {
+      grid-template-columns: repeat(2, minmax(0, min(var(--lead-fit), (100% - var(--gap)) / 2)));
+      justify-content: center;
+    }
+  }
+
+  /*
+   * Four or more captures: a cascade. Every window shares one grid cell (so the desktop grows to the
+   * stack's height), one title bar lower than the last and stepped right: each window behind keeps
+   * its name and controls in view, and the newest is in front. The right steps spread the stack
+   * over the desktop's width, 112px at most. Window width: phones as wide as the steps allow,
+   * tablets about three quarters, desktops as large as still lets the section fit the screen (the
+   * lead's fit, less the stack's height), but never under 380px.
+   */
+  .windows.windows--cascade {
+    --dy: 34px;
+    --w: max(min(260px, 100%), 100% - (var(--n) - 1) * 10px);
+    --dx: min(112px, (100% - var(--w)) / (var(--n) - 1));
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .windows.windows--cascade .slot {
+    grid-area: 1 / 1;
+    width: var(--w);
+    margin: calc(var(--i) * var(--dy)) 0 0 calc(var(--i) * var(--dx));
+  }
+
+  @media (min-width: 640px) {
+    .windows.windows--cascade {
+      --w: clamp(300px, 72%, 680px);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .windows.windows--cascade {
+      --w: clamp(380px, var(--lead-fit) - (var(--n) - 1) * var(--dy) * 16 / 9, 52%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .term-cursor {
+      animation: none;
+    }
+
+    .tile,
+    .icon-label,
+    .ctl,
+    .task,
+    .start,
+    .desk :global(.win),
+    .desk :global(.win > .titlebar),
+    .board :global(.card) {
+      transition: none;
+    }
+  }
+
+  /* ---------- Viewer: the capture maximized, a window over the page ---------- */
+  .viewer {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: clamp(12px, 2.5vw, 40px);
+    border: 0;
+    background: none;
+  }
+
+  .viewer[open] {
+    display: grid;
+  }
+
+  .viewer::backdrop {
+    background: #000000eb;
+  }
+
+  :global(html:has(.viewer[open])) {
+    overflow: hidden;
+  }
+
+  .viewer-window {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: 2px solid var(--violet);
+    background: #000;
+    box-shadow: var(--offset) var(--offset) 0 #fff;
+    color: var(--text-body);
+  }
+
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 40px;
+    padding: 4px 4px 4px 12px;
+    border-bottom: 2px solid #000;
+    background: var(--violet);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+
+  .key {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid var(--violet);
+    background: var(--violet);
+    color: #fff;
+    cursor: pointer;
+    transition:
+      background-color 120ms steps(2),
+      border-color 120ms steps(2),
+      color 120ms steps(2),
+      transform 120ms steps(2),
+      box-shadow 120ms steps(2);
+  }
+
+  @media (hover: hover) {
+    .key:hover:not(:disabled) {
+      border-color: #000;
+      background: #fff;
+      color: #000;
+    }
+  }
+
+  .key:active:not(:disabled) {
+    transform: translate(1px, 1px);
+  }
+
+  .key:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
+
+  .viewer-bar .key {
+    width: 32px;
+    height: 32px;
+    border-color: #000;
+  }
+
+  .viewer-file {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .viewer-count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .key--lg {
+    box-shadow: var(--offset-sm) var(--offset-sm) 0 #fff;
+  }
+
+  @media (hover: hover) {
+    .key--lg:hover:not(:disabled) {
+      border-color: #fff;
+      box-shadow: var(--offset-sm) var(--offset-sm) 0 var(--violet);
+    }
+  }
+
+  .key--lg:active:not(:disabled) {
+    transform: translate(var(--offset-sm), var(--offset-sm));
+    box-shadow: 0 0 0 #fff;
+  }
+
+  .key:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .key[hidden] {
+    display: none;
+  }
+
+  .viewer-body {
+    display: grid;
+    flex: 1;
+    grid-template:
+      'figure figure' minmax(0, 1fr)
+      'prev next' auto / 1fr 1fr;
+    gap: 16px;
+    min-height: 0;
+    padding: clamp(12px, 2vw, 24px);
+  }
+
+  .viewer-figure {
+    grid-area: figure;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .viewer-image {
+    width: auto;
+    max-width: min(100%, 1600px);
+    height: auto;
+    max-height: calc(100dvh - 320px);
+  }
+
+  .viewer-caption {
+    max-width: 44em;
+    text-align: center;
+  }
+
+  .viewer-title {
+    color: #fff;
+    font-family: var(--font-display-stack);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .viewer-description {
+    margin-top: 4px;
+    color: var(--text-dim);
+    font-size: 0.9375rem;
+    text-wrap: pretty;
+  }
+
+  .viewer-nav--prev {
+    grid-area: prev;
+    justify-self: start;
+  }
+
+  .viewer-nav--next {
+    grid-area: next;
+    justify-self: end;
+  }
+
+  @media (min-width: 1024px) {
+    .viewer-body {
+      grid-template: 'prev figure next' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+      column-gap: 24px;
+    }
+
+    .viewer-image {
+      max-height: calc(100dvh - 280px);
+    }
+
+    .viewer-nav {
+      align-self: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .key {
+      transition: none;
+    }
+  }
+</style>

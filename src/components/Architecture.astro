@@ -1,0 +1,130 @@
+---
+import type { PixelName } from '../art/icons';
+import PixelIcon from './art/PixelIcon.astro';
+import type { ArchitectureContent, ProjectResource, ResourceType } from '../content/cases';
+import { resourceLabels, type Locale } from '../i18n';
+import Headline from './Headline.astro';
+import PipelineSelector from './PipelineSelector.astro';
+import Section from './Section.astro';
+
+interface Props {
+  content: ArchitectureContent;
+  locale: Locale;
+  /** The project's external link; without one the section simply has no call to action. */
+  resource?: ProjectResource;
+}
+
+const { content, locale, resource } = Astro.props;
+
+// Each kind of destination has its own glyph: code for a repository, a picture for a portfolio
+// piece, a page for documentation, a screen for a live project, an arrow for anything else.
+const icons: Record<ResourceType, PixelName> = { github: 'code', behance: 'picture', documentation: 'doc', live: 'display', external: 'arrow-right' };
+const cta = resource && { href: resource.url, label: resource.label?.[locale] ?? resourceLabels[locale][resource.type], icon: resource.icon ?? icons[resource.type] };
+---
+
+<Section id="arquitetura" labelledby="arquitetura-title" class="architecture">
+  <div class="top">
+    <div class="story">
+      <Headline as="h2" id="arquitetura-title" lines={content.headline} class="title" tape />
+      <p class="lead">{content.lead}</p>
+      {
+        cta && (
+          <a class="btn btn--ghost repo" href={cta.href} rel="noopener" target="_blank" data-resource={resource.type}>
+            <PixelIcon name={cta.icon} />
+            {cta.label}
+          </a>
+        )
+      }
+    </div>
+
+    <div class="console">
+      <span class="screen" aria-hidden="true"></span>
+      <PipelineSelector pipeline={content.pipeline} summary={content.summary} idPrefix="arquitetura" title={content.pipeline.file} />
+    </div>
+  </div>
+</Section>
+
+<style>
+  /*
+   * One focused statement: the story beside the interactive pipeline console, which carries all
+   * the technical detail (what each component does, plus the technologies behind it).
+   *
+   * The console is mounted like a print: its own violet offset, then a violet halftone plate (the
+   * site's one dot screen, a bounded rectangle) stepped further out to the lower right, with a
+   * notched pixel corner where it leaves the window. Nothing of it ever runs behind text.
+   */
+  .top {
+    display: grid;
+    gap: var(--stack-gap);
+  }
+
+  .story :global(.title) {
+    --headline-max: 4.5rem;
+  }
+
+  .lead {
+    max-width: 30em;
+    margin-top: clamp(24px, 2vw, 32px);
+    padding-left: clamp(14px, 1.4vw, 20px);
+    border-left: 3px solid var(--violet);
+    color: var(--text-body);
+    font-size: var(--text-lead);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .repo {
+    margin-top: clamp(28px, 2.4vw, 40px);
+  }
+
+  .console {
+    --plate: clamp(14px, 2.2vw, 32px);
+    position: relative;
+    isolation: isolate;
+    margin-right: var(--plate);
+  }
+
+  /*
+   * The plate: the window's footprint shifted by --plate, cut at its top-left with a two-step pixel
+   * notch (so it reads as a printed plate, not a drop shadow), at a restrained strength. It
+   * overhangs into the section's bottom padding rather than adding height.
+   */
+  .screen {
+    --step: 8px;
+    position: absolute;
+    z-index: -1;
+    inset: var(--plate) calc(-1 * var(--plate)) calc(-1 * var(--plate)) var(--plate);
+    background: var(--screen-violet);
+    clip-path: polygon(
+      var(--step) 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 calc(2 * var(--step)),
+      calc(var(--step) / 2) calc(2 * var(--step)),
+      calc(var(--step) / 2) var(--step),
+      var(--step) var(--step)
+    );
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  @media (min-width: 1100px) {
+    :global(section.section.architecture) {
+      padding-block: var(--section-pad-fit);
+    }
+
+    .top {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+      align-items: center;
+      column-gap: clamp(48px, 5vw, 96px);
+    }
+  }
+
+  /* Laptop screens (≈768px tall): the console sets the height, so the padding takes the rhythm's floor. */
+  @media (min-width: 1100px) and (max-height: 820px) {
+    :global(section.section.architecture) {
+      padding-block: 44px;
+    }
+  }
+</style>

@@ -1,0 +1,45 @@
+---
+import { LOGO_SIZE, logoLayers, type LogoName } from '../../art/logos';
+
+/**
+ * A stack logo in pixel art (see logos.ts), 16×16 at the pixel unit `--px` like every PixelIcon.
+ * It shows its neutral grey version; hovering its host (the nearest ancestor with the class
+ * `logo-host`) swaps every layer to its brand colour in three palette steps. Decorative: the name
+ * is always written next to it.
+ */
+interface Props {
+  name: LogoName;
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+---
+
+<svg
+  class:list={['pixel-logo', className]}
+  viewBox={`0 0 ${LOGO_SIZE} ${LOGO_SIZE}`}
+  aria-hidden="true"
+  focusable="false"
+  shape-rendering="crispEdges"
+>
+  {logoLayers(name).map(({ d, brand, mono }) => <path d={d} style={`--brand: ${brand}; --mono: ${mono}`} />)}
+</svg>
+
+<style>
+  .pixel-logo {
+    flex: none;
+    width: calc(16 * var(--px, 2px));
+    height: calc(16 * var(--px, 2px));
+  }
+
+  path {
+    fill: var(--mono);
+    transition: fill 240ms steps(3);
+  }
+
+  @media (hover: hover) {
+    :global(.logo-host:hover) .pixel-logo path {
+      fill: var(--brand);
+    }
+  }
+</style>

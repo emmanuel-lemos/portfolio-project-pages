@@ -1,0 +1,64 @@
+---
+import type { SectionId } from '../i18n';
+
+/**
+ * Every page section. `tone` picks the surface: ink (black, default), paper (black on a light sheet)
+ * or violet (the brand sheet: white type, black accent slabs). Children own their layout; this
+ * only sets surface, rhythm and anchors. The `art` slot sits outside the container, for full-bleed
+ * decoration.
+ */
+interface Props {
+  id: SectionId;
+  labelledby: string;
+  tone?: 'ink' | 'paper' | 'violet';
+  class?: string;
+}
+
+const { id, labelledby, tone = 'ink', class: className } = Astro.props;
+---
+
+<section id={id} aria-labelledby={labelledby} class:list={['section', `tone-${tone}`, className]} data-section>
+  <slot name="art" />
+  <div class="container">
+    <slot />
+  </div>
+</section>
+
+<style>
+  /*
+   * Art may bleed past the sides (full-bleed bands, rips off the edge) but never widens the page;
+   * vertically it may still cross into the neighbouring section (clip leaves y visible).
+   */
+  .section {
+    position: relative;
+    overflow-x: clip;
+    scroll-margin-top: var(--header-height);
+    padding-block: var(--section-pad);
+  }
+
+  .container {
+    position: relative;
+  }
+
+  .tone-paper {
+    --text: #000;
+    --text-body: #1a1a1a;
+    --text-dim: #3d3d3d;
+    --text-mute: #555;
+    --line: #00000026;
+    --line-soft: #00000014;
+    --line-strong: #00000073;
+    background: var(--sheet);
+    color: var(--text-body);
+    color-scheme: light;
+  }
+
+  .tone-violet {
+    --text: #fff;
+    --text-body: #fff;
+    --text-dim: #fff;
+    --accent-bg: #000;
+    background: var(--violet);
+    color: #fff;
+  }
+</style>

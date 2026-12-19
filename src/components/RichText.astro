@@ -1,0 +1,35 @@
+---
+import type { Inline } from '../content/cases';
+
+interface Props {
+  runs: Inline[];
+}
+
+const { runs } = Astro.props;
+
+// Tight display tracking leaves a visible gap before a trailing comma or period; pull it back in.
+const split = (text: string) => {
+  const match = /^(.*?)([,.])$/s.exec(text);
+  return match ? { body: match[1], punct: match[2] } : { body: text, punct: '' };
+};
+---
+
+{
+  runs.map(({ text, accent, strong }) => {
+    const { body, punct } = split(text);
+    const content = (
+      <Fragment>
+        {body}
+        {punct && <span class="punct">{punct}</span>}
+      </Fragment>
+    );
+    if (strong) return <strong class:list={{ accent }}>{content}</strong>;
+    return accent ? <span class="accent">{content}</span> : content;
+  })
+}
+
+<style>
+  .punct {
+    margin-left: -0.06em;
+  }
+</style>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <!-- Placeholder artwork for the sample-case test fixture. Not a real project. -->
+  <rect width="1600" height="900" fill="#0b0b10"/>
+  <g fill="none" stroke="#2a2440" stroke-width="2">
+    <path d="M0 150H1600M0 300H1600M0 450H1600M0 600H1600M0 750H1600"/>
+    <path d="M200 0V900M400 0V900M600 0V900M800 0V900M1000 0V900M1200 0V900M1400 0V900"/>
+  </g>
+  <rect x="200" y="150" width="600" height="300" fill="#9203dd"/>
+  <rect x="800" y="450" width="400" height="300" fill="#ffffff"/>
+  <text x="800" y="840" fill="#ffffff" font-family="monospace" font-size="48" text-anchor="middle">SAMPLE CASE · TEST FIXTURE</text>
+</svg>
