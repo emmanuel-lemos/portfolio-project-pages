@@ -2,6 +2,7 @@
 import { Font } from 'astro:assets';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import SiteIcons from '../components/SiteIcons.astro';
 import { casePath, htmlLang, locales, ui, type Locale, type SectionId } from '../i18n';
 import '../styles/global.css';
 
@@ -25,8 +26,10 @@ const canonical = new URL(casePath(locale, slug), Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#000000" />
-    <!-- Experimental edition: keep it out of search results so it never competes with the original. -->
-    <meta name="robots" content="noindex, nofollow" />
+    <!--
+      Indexable: no robots meta. Vercel keeps preview deployments out of search engines itself (an
+      `X-Robots-Tag: noindex` header on every non-production URL), so nothing here depends on the build.
+    -->
     <link rel="canonical" href={canonical} />
     {locales.map((code) => <link rel="alternate" hreflang={htmlLang[code]} href={new URL(casePath(code, slug), Astro.site)} />)}
     <link rel="alternate" hreflang="x-default" href={new URL(casePath('pt', slug), Astro.site)} />
@@ -35,15 +38,7 @@ const canonical = new URL(casePath(locale, slug), Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={htmlLang[locale].replace('-', '_')} />
-    <!--
-      The Project Pages brand icon (Cat 05, rounded): the official files from Project-Pages-Cat-05, as
-      they are. One PNG per drawn size, so a tab picks the art made for its pixels (the 16px one is
-      simplified, not shrunk); /favicon.ico (16-64) stays at the root for clients that ask for it.
-    -->
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <SiteIcons />
     <Font cssVariable="--font-display" preload />
     <Font cssVariable="--font-sans" preload />
     <Font cssVariable="--font-mono" />

@@ -15,6 +15,7 @@
     "preview:fixtures": "astro preview --config astro.fixtures.config.mjs --port 4323",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
     "test:e2e:install": "playwright-core install chromium",
+    "test:preview": "node --test tests/preview/*.test.mjs",
     "art": "node scripts/export-art.ts"
   },
   "dependencies": {

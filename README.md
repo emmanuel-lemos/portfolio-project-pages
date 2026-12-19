@@ -11,8 +11,8 @@ retro-OS (black, one violet `#9203DD`, pixel art); the brand icon is the approve
 (favicons in `public/`, the footer mark in `src/assets/brand/`; see DESIGN-SYSTEM.md, "Brand icon").
 
 **Deployment status.** This repository's earlier React/Vite single-page app is what Vercel serves
-today. The Astro application replaces it on the `migration/astro-rebuild` branch, which is not yet
-merged, pushed or deployed. See "Deployment" below.
+today. The Astro application replaces it on the `migration/astro-rebuild` branch (Vercel Preview
+only, not merged into `main`). Release tracking and blockers: [docs/MIGRATION.md](docs/MIGRATION.md).
 
 ## Run
 
@@ -38,6 +38,7 @@ pnpm build:fixtures   # dev/test build with the fictional fixture case, into dis
 pnpm preview:fixtures # serve dist-fixtures/ on :4323
 pnpm test:e2e:install # once per machine: the Chromium for the pinned playwright-core
 pnpm test:e2e         # browser tests against a running site (see tests/README.md)
+pnpm test:preview     # HTTP checks of a deployed Vercel Preview (PREVIEW_URL; see docs/MIGRATION.md)
 ```
 
 Port 4323 is fixed (`astro.config.mjs`); the tests expect it unless `BASE_URL` says otherwise.
@@ -68,15 +69,18 @@ astro.fixtures.config.mjs  The fixtures build (dist-fixtures/), for development 
 scripts/export-art.ts   Writes src/assets/art/ from src/art/ generators (Node ≥22.6 strips types)
 DESIGN-SYSTEM.md        Tokens, type, textures, motifs, components, motion, responsive rules
 docs/ADDING_PROJECT.md  How to add a case study: assets, content, registry, validation
+docs/MIGRATION.md       Astro migration: legacy routes, Vercel routing/SEO, release blockers
 ```
 
 ## How case studies are built
 
 - **Routes.** `src/pages/projects/[slug].astro` and `src/pages/en/projects/[slug].astro` call
   `getStaticPaths()` over the registry (`src/content/cases.ts`): one static page per case and
-  language. A slug that is not registered has no page, so the host answers 404 (there is no
-  custom 404 page yet). `/` redirects to the Dashboard Bling page (`redirects` in
-  `astro.config.mjs`; there is no project index yet). Revisit it before a second case is published.
+  language. A slug that is not registered has no page: the host answers 404 with
+  `src/pages/404.astro` (one static document, Portuguese by default and English under `/en/`, the
+  Contact cat's portrait, no redirect). `/` sends visitors to the Dashboard Bling page (a 307 in
+  `vercel.json`, a meta-refresh page from `redirects` in `astro.config.mjs` on local servers;
+  there is no project index yet). Revisit it before a second case is published.
 - **One template.** `CaseStudy.astro` renders the sections a case lists in `sections`, in that
   order, inside `CaseLayout.astro` (metadata, header, footer, smooth scroll). The header's
   navigation, the language switch and the canonical/alternate URLs all come from the slug and the
@@ -246,10 +250,13 @@ lives in OneDrive, pause sync or keep the clone outside it if OneDrive ever repo
 ## Deployment
 
 Vercel builds this repository (`vercel.json`): framework Astro, `pnpm install --frozen-lockfile`,
-`pnpm build`, output `dist/` (static files, no server adapter). Unknown paths get the host's 404
-(no SPA fallback). Node ≥ 22.12 and pnpm 11 (`packageManager` in `package.json`) are required; the
+`pnpm build`, output `dist/` (static files, no server adapter). Unknown paths get `dist/404.html`
+with status 404 (no SPA fallback); `/` is a 307 to the published case; `trailingSlash: false` gives
+each page one URL. Case pages are indexable; Vercel adds `X-Robots-Tag: noindex` to preview
+deployments. Node ≥ 22.12 and pnpm 11 (`packageManager` in `package.json`) are required; the
 project's Node version and pnpm/Corepack support must match in the Vercel project settings. Never
-deploy `dist-fixtures/`.
+deploy `dist-fixtures/`. `pnpm test:preview` checks a deployed Preview's real HTTP behaviour (see
+docs/MIGRATION.md).
 
 ## Git and authorship
 

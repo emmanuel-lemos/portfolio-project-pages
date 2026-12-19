@@ -33,3 +33,25 @@ test('every icon the pages declare is in the production build, plus the root fav
   }
   assert.ok(existsSync(join(dist, 'favicon.ico')), 'favicon.ico is built');
 });
+
+test('the 404 page is built, with its own icons, and the case pages carry no robots meta', () => {
+  assert.ok(existsSync(join(dist, '404.html')), '404.html is built (the host serves it for unknown paths)');
+  const notFound = readFileSync(join(dist, '404.html'), 'utf8');
+  assert.match(notFound, /<meta name="robots" content="noindex"/, 'the 404 itself is noindex');
+  assert.match(notFound, /rel="icon"[^>]*href="\/favicon-32\.png"/, 'the 404 has the brand icon');
+  for (const page of ['projects/dashboard-bling/index.html', 'en/projects/dashboard-bling/index.html']) {
+    assert.doesNotMatch(readFileSync(join(dist, page), 'utf8'), /<meta[^>]+name="robots"/, `${page} is indexable`);
+  }
+});
+
+test('vercel.json: static Astro output, no SPA fallback, a temporary redirect for / to a built page', () => {
+  const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+  assert.equal(config.framework, 'astro');
+  assert.equal(config.outputDirectory, 'dist');
+  assert.equal(config.trailingSlash, false, 'one URL per page: /path/ redirects to /path');
+  assert.equal(config.rewrites, undefined, 'no rewrites: unknown paths must reach the 404, not /index.html');
+  const root = (config.redirects ?? []).filter((r) => r.source === '/');
+  assert.equal(root.length, 1, 'one rule for /');
+  assert.equal(root[0].permanent, false, 'temporary (307) until there is a project index');
+  assert.ok(existsSync(join(dist, root[0].destination, 'index.html')), `${root[0].destination} is a built page (no redirect to a 404)`);
+});

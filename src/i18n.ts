@@ -114,6 +114,30 @@ export const resourceLabels: Record<Locale, Record<ResourceType, string>> = {
   },
 };
 
+/** The 404 page: one static document for every unknown path, in both languages (src/pages/404.astro). */
+export const notFound = {
+  pt: {
+    pageTitle: '404 — Projeto não encontrado · Emmanuel Lemos',
+    app: 'erro.exe',
+    status: 'erro 404: rota não encontrada',
+    heading: 'Projeto não encontrado',
+    message: 'Parece que este caminho não leva a nenhum projeto. Vamos encontrar a rota certa?',
+    primary: 'Ver projeto',
+    secondary: 'Voltar ao portfólio',
+    other: 'English',
+  },
+  en: {
+    pageTitle: '404 — Project not found · Emmanuel Lemos',
+    app: 'error.exe',
+    status: 'error 404: route not found',
+    heading: 'Project not found',
+    message: 'This path does not lead to any project. Shall we find the right route?',
+    primary: 'View project',
+    secondary: 'Back to portfolio',
+    other: 'Português',
+  },
+} satisfies Record<Locale, Record<string, string>>;
+
 export const portfolio = {
   owner: 'Emmanuel Lemos',
   home: 'https://emmanuellemos.dev',

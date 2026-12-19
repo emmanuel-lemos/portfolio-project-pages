@@ -1,8 +1,8 @@
 import { defineConfig, fontProviders } from 'astro/config';
 
 /*
- * Experimental DedSec-inspired edition of Project Pages. Fully standalone: nothing here is shared
- * with ../../project-pages/web. Runs on port 4323 so it never collides with the original (4321).
+ * Project Pages: static output for Vercel (see vercel.json). The dev and preview servers use port
+ * 4323, which the browser tests expect by default.
  */
 const subsets = ['latin', 'latin-ext'];
 
@@ -11,7 +11,11 @@ export default defineConfig({
   trailingSlash: 'never',
   server: { port: 4323 },
   devToolbar: { enabled: false },
-  // Convenience only: the original has no index route, so `/` lands on the one case study.
+  /*
+   * Temporary, until there is a project index: `/` lands on the one published case. On Vercel the
+   * 307 in vercel.json answers first (a real HTTP redirect); this static meta-refresh page only
+   * serves `astro dev`/`preview` and any host without that rule. Change both together.
+   */
   redirects: { '/': '/projects/dashboard-bling' },
   i18n: {
     locales: ['pt', 'en'],
