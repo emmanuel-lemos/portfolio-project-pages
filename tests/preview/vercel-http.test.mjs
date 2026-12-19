@@ -55,7 +55,7 @@ test('unknown paths answer 404 with the custom page (no SPA fallback, no redirec
   for (const path of UNKNOWN) {
     const response = await get(path);
     assert.equal(response.status, 404, path);
-    assert.match(await response.text(), /class="copy"[^>]*data-locale="pt"/, `${path}: the custom 404`);
+    assert.match(await response.text(), /class="emblem/, `${path}: the custom 404`);
   }
 });
 

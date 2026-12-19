@@ -1,0 +1,144 @@
+---
+import { city } from '../../content/not-found-scene';
+
+/*
+ * The 404's night city: the four approved 512 × 288 layers stacked at one whole-pixel scale, the
+ * smallest that covers the screen (centred across, its base on the bottom edge so no building is cut
+ * at the foot; the sky gives on tall or wide screens). The skyline strips hold two copies of their
+ * layer side by side and step left one native pixel at a time, at the pack's speeds, wrapping after
+ * exactly one layer width: the same `floor(t × speed) mod 512` as the pack's preview, so no seam.
+ * The sky stays put; its glints are the pack SVG's own, at its own times. A mask of the pack's dark
+ * colour lifts in its stepped reveal once, with the title's entrance.
+ */
+const { width, height } = city;
+---
+
+<div class="city" aria-hidden="true">
+  <div class="frame" style={`--cw: ${width}; --ch: ${height}`}>
+    <img class="sky" src={city.sky.src} width={width} height={height} alt="" decoding="async" />
+    <svg class="glints" viewBox={`0 0 ${width} ${height}`} shape-rendering="crispEdges" focusable="false">
+      {city.glints.map(({ period, delay, markup }) => <g class="glint" style={`--period: ${period}s; --delay: ${delay}s`} set:html={markup} />)}
+    </svg>
+    {
+      city.strips.map(({ name, image, speed }) => (
+        <div class="strip" data-layer={name} style={`--period: ${width / speed}s`}>
+          <img src={image.src} width={image.width} height={image.height} alt="" decoding="async" />
+          <img src={image.src} width={image.width} height={image.height} alt="" decoding="async" />
+        </div>
+      ))
+    }
+    <div class="mask" style={`--reveal: ${city.reveal.ms}ms; --steps: ${city.reveal.steps}; background: ${city.reveal.color}`}></div>
+  </div>
+</div>
+
+<style>
+  .city {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    container-type: size;
+    pointer-events: none;
+  }
+
+  /* The whole-pixel scale that covers the screen: one art pixel = --b CSS pixels (see 404.astro's --step). */
+  .frame {
+    --b: round(up, max(100cqw / var(--cw), 100cqh / var(--ch)), var(--step));
+    position: absolute;
+    bottom: 0;
+    left: round(nearest, (100cqw - var(--cw) * var(--b)) / 2, var(--step));
+    width: calc(var(--cw) * var(--b));
+    height: calc(var(--ch) * var(--b));
+  }
+
+  @supports not (width: round(up, 1px, 1px)) {
+    .frame {
+      --b: max(100cqw / var(--cw), 100cqh / var(--ch));
+      left: calc((100cqw - var(--cw) * var(--b)) / 2);
+    }
+  }
+
+  .sky,
+  .glints,
+  .strip,
+  .mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    display: block;
+    max-width: none;
+    image-rendering: pixelated;
+  }
+
+  .glints {
+    overflow: hidden;
+  }
+
+  .glint {
+    opacity: 0;
+    animation: pp404-glint var(--period) step-end var(--delay) infinite;
+  }
+
+  .strip {
+    display: flex;
+    width: 200%;
+    animation: pp404-scroll var(--period) steps(var(--cw), end) infinite;
+    will-change: transform;
+  }
+
+  .strip img {
+    flex: none;
+    width: 50%;
+    height: 100%;
+  }
+
+  .mask {
+    opacity: 0;
+    animation: pp404-reveal var(--reveal) steps(var(--steps), end) both;
+  }
+
+  @keyframes pp404-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes pp404-reveal {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Waiting for the art: everything holds its first frame. */
+  :global(:root[data-state='loading']) .glint,
+  :global(:root[data-state='loading']) .strip,
+  :global(:root[data-state='loading']) .mask {
+    animation-play-state: paused;
+  }
+
+  /* After the entrance the reveal is gone for good: the city only scrolls. */
+  :global(:root[data-state='idle']) .mask {
+    animation: none;
+  }
+
+  /* No motion: the still city (the layers at rest, as 404-city-still.png), no reveal, no glints. */
+  :global(:root[data-state='reduced-motion']) :is(.glint, .strip, .mask) {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glint,
+    .strip,
+    .mask {
+      animation: none;
+    }
+  }
+</style>
