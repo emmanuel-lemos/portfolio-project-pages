@@ -120,11 +120,15 @@ export const notFound = {
     pageTitle: '404 — Não tem nada aqui · Emmanuel Lemos',
     heading: '404 — Não tem nada aqui',
     description: 'Este caminho não leva a nenhum projeto.',
+    keyboardPrompt: 'APERTE ESPAÇO',
+    touchPrompt: 'TOQUE PARA CONTINUAR',
   },
   en: {
     pageTitle: '404 — There is nothing here · Emmanuel Lemos',
     heading: '404 — There is nothing here',
     description: 'This path does not lead to any project.',
+    keyboardPrompt: 'PRESS SPACE',
+    touchPrompt: 'TAP TO CONTINUE',
   },
 } satisfies Record<Locale, Record<string, string>>;
 

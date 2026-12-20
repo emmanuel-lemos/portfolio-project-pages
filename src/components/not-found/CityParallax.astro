@@ -125,7 +125,7 @@ const { width, height } = city;
   }
 
   /* After the entrance the reveal is gone for good: the city only scrolls. */
-  :global(:root[data-state='idle']) .mask {
+  :global(:root:is([data-state='idle'], [data-state='exiting'], [data-state='navigating'])) .mask {
     animation: none;
   }
 

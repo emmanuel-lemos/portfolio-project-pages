@@ -44,6 +44,24 @@ test('the 404 page is built, with its own icons, and the case pages carry no rob
   }
 });
 
+test('both 404 builds offer precisely the localized case routes in the production build', () => {
+  const routes = (prefix) => readdirSync(join(dist, prefix, 'projects'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(entry.parentPath, entry.name, 'index.html')))
+    .map(({ name }) => `/${prefix ? prefix + '/' : ''}projects/${name}`)
+    .sort();
+  const published = { pt: routes(''), en: routes('en') };
+  assert.ok(published.pt.includes('/projects/dashboard-bling'));
+  const fixtures = fileURLToPath(new URL('../../dist-fixtures/', import.meta.url));
+  assert.ok(existsSync(join(fixtures, 'projects/sample-case/index.html')), 'a fixture is built for comparison');
+  for (const output of [dist, fixtures]) {
+    const html = readFileSync(join(output, '404.html'), 'utf8');
+    const [, attribute] = html.match(/data-destinations="([^"]+)"/) ?? [];
+    assert.ok(attribute, `the 404 includes a destination pool in ${output}`);
+    const pool = JSON.parse(attribute.replaceAll('&quot;', '"'));
+    assert.deepEqual({ pt: pool.pt.sort(), en: pool.en.sort() }, published);
+  }
+});
+
 test('vercel.json: static Astro output, no SPA fallback, a temporary redirect for / to a built page', () => {
   const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
   assert.equal(config.framework, 'astro');

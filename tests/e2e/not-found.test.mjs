@@ -3,8 +3,8 @@
  * paths with dist/404.html and status 404, like Vercel does with static output. This proves the page
  * and its behaviour, not Vercel's routing: tests/preview/ checks the deployed Preview's real HTTP.
  *
- * A retro title screen: the approved 404 emblem over the approved night city, no visible text, no
- * link, no redirect. The pixels are checked against the art itself: the expected canvas is assembled
+ * A retro title screen: the approved 404 emblem over the approved night city, with a continuation
+ * prompt. The pixels are checked against the art itself: the expected canvas is assembled
  * here from the same copied layers (src/assets/not-found/title) in the handoff's draw order, and
  * must equal the approved masters (tests/e2e/reference, byte copies of 404-title-{pt,en}-final.png).
  * The page's render is then sampled art pixel by art pixel, every corner of every block, so a wrong
@@ -29,10 +29,10 @@ const UNKNOWN = {
   en: ['/en/projects/does-not-exist', '/en/x/y/z'],
 };
 const COPY = {
-  pt: { lang: 'pt-BR', heading: '404 — Não tem nada aqui', title: '404 — Não tem nada aqui · Emmanuel Lemos' },
-  en: { lang: 'en', heading: '404 — There is nothing here', title: '404 — There is nothing here · Emmanuel Lemos' },
+  pt: { lang: 'pt-BR', heading: '404 — Não tem nada aqui', title: '404 — Não tem nada aqui · Emmanuel Lemos', keyboard: 'APERTE ESPAÇO', touch: 'TOQUE PARA CONTINUAR' },
+  en: { lang: 'en', heading: '404 — There is nothing here', title: '404 — There is nothing here · Emmanuel Lemos', keyboard: 'PRESS SPACE', touch: 'TAP TO CONTINUE' },
 };
-const VIEWPORTS = [[320, 568], [375, 812], [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]];
+const VIEWPORTS = [[320, 568], [375, 812], [390, 844], [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]];
 // Chromium logs the document's own 404 status as a console error; anything else is a real error.
 const OWN_STATUS = /Failed to load resource: the server responded with a status of 404/;
 
@@ -111,8 +111,8 @@ const freezeAtIntro = () =>
     if (document.documentElement.dataset.state === 'intro') for (const animation of document.getAnimations()) animation.pause();
   }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-state'] });
 
-async function open(browser, path, { width = 1440, height = 900, reducedMotion = 'reduce', javaScriptEnabled = true, init } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion, javaScriptEnabled });
+async function open(browser, path, { width = 1440, height = 900, reducedMotion = 'reduce', hasTouch = false, javaScriptEnabled = true, init } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion, hasTouch, javaScriptEnabled });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
@@ -130,9 +130,15 @@ const seek = (page, ms) =>
   }, ms);
 const unit = (page) => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.emblem')).getPropertyValue('--u')));
 
+async function lastPublishedDestination(page, lang) {
+  const pool = await page.locator('.continue').evaluate((el, locale) => JSON.parse(el.dataset.destinations)[locale], lang);
+  if (pool.length === 1) assert.equal(pool[0], ROUTES[lang]);
+  return pool.at(-1);
+}
+
 /** The emblem's canvas alone (city hidden, page transparent), as raw RGBA. */
 async function shootCanvas(page) {
-  await page.addStyleTag({ content: 'html, body { background: transparent !important } .city { visibility: hidden !important }' });
+  await page.addStyleTag({ content: 'html, body { background: transparent !important } .city, .continue { visibility: hidden !important }' });
   const box = await page.locator('.emblem .canvas').boundingBox();
   return raw(await page.screenshot({ clip: box, omitBackground: true, animations: 'allow' }));
 }
@@ -153,7 +159,7 @@ describe('404 page', () => {
 
   for (const lang of LANGS) {
     for (const path of UNKNOWN[lang]) {
-      test(`${path}: ${lang.toUpperCase()} art, heading for assistive technology, nothing else`, async () => {
+      test(`${path}: ${lang.toUpperCase()} art, accessible heading and one localized prompt`, async () => {
         const { page, response, errors, close } = await open(browser, path);
         try {
           assert.equal(response.status(), 404);
@@ -182,8 +188,9 @@ describe('404 page', () => {
           assert.deepEqual(r.heading, [{ text: COPY[lang].heading, lang: COPY[lang].lang }], 'one heading, in the page language');
           assert.ok(r.headingHidden, 'the heading is for assistive technology only: the art carries the words');
           assert.deepEqual(r.text, [lang, lang], 'the ribbon and plate text of this language only');
-          assert.equal(r.controls, 0, 'no link, button or other control');
-          assert.deepEqual(r.words, [], 'no visible text outside the art');
+          assert.equal(r.controls, 1, 'only the continue button');
+          assert.equal(await page.getByRole('button', { name: COPY[lang].keyboard }).count(), 1);
+          assert.deepEqual(r.words, [], 'only the pixel drawings are visible');
           assert.equal(r.robots, 'noindex');
           assert.equal(r.refresh, 0);
           assert.deepEqual(errors, []);
@@ -194,7 +201,7 @@ describe('404 page', () => {
     }
   }
 
-  test('no redirect: the address stays put', async () => {
+  test('no unsolicited redirect: the address stays put', async () => {
     const { page, close } = await open(browser, UNKNOWN.pt[0], { reducedMotion: 'no-preference' });
     try {
       await page.waitForTimeout(3000);
@@ -203,6 +210,158 @@ describe('404 page', () => {
       await close();
     }
   });
+
+  test('the idle prompt blinks in place and the button stays in the natural tab order', async () => {
+    const { page, errors, close } = await open(browser, UNKNOWN.pt[0], { reducedMotion: 'no-preference', init: freezeAtIntro });
+    try {
+      await seek(page, 1500);
+      await page.waitForFunction(() => document.documentElement.dataset.state === 'idle');
+      const blink = (time) => page.evaluate(async (time) => {
+        const button = document.querySelector('.continue');
+        const glyphs = button.querySelector('[data-locale="pt"][data-input="keyboard"] .glyphs');
+        const animation = glyphs.getAnimations()[0];
+        animation.pause();
+        await animation.ready;
+        animation.currentTime = time;
+        return {
+          duration: animation.effect.getTiming().duration,
+          opacity: Number(getComputedStyle(glyphs).opacity),
+          box: button.getBoundingClientRect().toJSON(),
+        };
+      }, time);
+      const on = await blink(200);
+      const off = await blink(600);
+      assert.equal(on.duration, 800);
+      assert.equal(on.opacity, 1);
+      assert.equal(off.opacity, 0);
+      assert.deepEqual(on.box, off.box);
+
+      await page.keyboard.press('Tab');
+      const button = page.getByRole('button', { name: COPY.pt.keyboard });
+      const focused = () => button.evaluate((el) => el === document.activeElement && getComputedStyle(el).outlineStyle === 'solid');
+      assert.ok(await focused(), 'Tab reveals the keyboard focus outline');
+      await page.keyboard.press('Tab');
+      assert.ok(!(await focused()), 'Tab can leave the prompt');
+      assert.deepEqual(errors, []);
+    } finally {
+      await close();
+    }
+  });
+
+  test('Space locks the destination through two prompt pulses, a violet palette and a black hold', async () => {
+    const { page, errors, close } = await open(browser, UNKNOWN.pt[0], { reducedMotion: 'no-preference', init: () => {
+      window.randomCalls = 0;
+      Math.random = () => (window.randomCalls++, 0.999);
+      new MutationObserver(() => {
+        if (document.documentElement.dataset.state === 'exiting') {
+          for (const animation of document.getAnimations()) {
+            if (['pp404-exit', 'pp404-confirm'].includes(animation.animationName)) animation.pause();
+          }
+        }
+      }).observe(document, { subtree: true, attributeFilter: ['data-state'] });
+    } });
+    try {
+      await page.waitForFunction(() => document.documentElement.dataset.state === 'idle');
+      const destination = await lastPublishedDestination(page, 'pt');
+      await page.evaluate(() => {
+        const input = document.createElement('input');
+        document.body.append(input);
+        input.focus();
+      });
+      await page.keyboard.press('Space');
+      assert.equal(await page.locator('input').inputValue(), ' ');
+      await page.locator('input').evaluate((el) => el.remove());
+      await page.keyboard.press('Control+Space');
+      await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true })));
+      assert.equal(await state(page), 'idle');
+
+      const requests = [];
+      page.on('request', (request) => {
+        if (request.isNavigationRequest()) requests.push(new URL(request.url()).pathname);
+      });
+      await page.keyboard.press('Space');
+      assert.equal(await state(page), 'exiting');
+      await page.keyboard.press('Space');
+      await page.locator('.continue').evaluate((el) => el.click());
+      assert.equal(await page.evaluate(() => window.randomCalls), 1);
+      assert.equal(await page.locator('.continue').getAttribute('aria-disabled'), 'true');
+      assert.equal(await page.evaluate(() => scrollY), 0);
+
+      const frames = await page.evaluate(() => {
+        const cover = document.querySelector('.exit-cover');
+        const glyphs = document.querySelector('[data-locale="pt"][data-input="keyboard"] .glyphs');
+        const confirm = glyphs.getAnimations()[0];
+        const exit = cover.getAnimations()[0];
+        const opacity = [40, 120, 200, 280].map((ms) => {
+          confirm.currentTime = ms;
+          return Number(getComputedStyle(glyphs).opacity);
+        });
+        const covers = [200, 450, 660].map((ms) => {
+          exit.currentTime = ms;
+          const { backgroundColor, backdropFilter } = getComputedStyle(cover);
+          return { backgroundColor, backdropFilter };
+        });
+        // Chromium may serialize animated colors as Oklab. Read the displayed sRGB tint.
+        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        context.fillStyle = covers[1].backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        const tint = [...context.getImageData(0, 0, 1, 1).data];
+        return { blink: document.getAnimations().some((a) => a.animationName === 'pp404-blink'), opacity, covers, tint };
+      });
+      assert.equal(frames.blink, false);
+      assert.deepEqual(frames.opacity, [0.45, 1, 0.45, 1]);
+      assert.equal(frames.covers[0].backgroundColor, 'rgba(0, 0, 0, 0)');
+      assert.ok(frames.tint.every((channel, i) => Math.abs(channel - [146, 3, 221, 140][i]) <= 2), `brand violet tint: ${frames.tint}`);
+      assert.match(frames.covers[1].backdropFilter, /grayscale/);
+      assert.equal(frames.covers[2].backgroundColor, 'rgb(0, 0, 0)');
+      assert.deepEqual(requests, [], 'even the black hold precedes navigation');
+
+      const arrived = page.waitForNavigation({ waitUntil: 'load' });
+      await page.locator('.exit-cover').evaluate((el) => el.getAnimations()[0].finish());
+      assert.equal((await arrived).status(), 200);
+      assert.deepEqual(requests, [destination]);
+      assert.deepEqual(errors, []);
+    } finally {
+      await close();
+    }
+  });
+
+  for (const { input, lang, reducedMotion = 'no-preference', hasTouch = false } of [
+    { input: 'Enter', lang: 'en' },
+    { input: 'click', lang: 'en' },
+    { input: 'tap', lang: 'pt', hasTouch: true },
+    { input: 'tap', lang: 'en', hasTouch: true },
+    { input: 'Space', lang: 'en', hasTouch: true },
+    { input: 'Space', lang: 'pt', reducedMotion: 'reduce' },
+    { input: 'Enter', lang: 'en', reducedMotion: 'reduce' },
+    { input: 'click', lang: 'pt', reducedMotion: 'reduce' },
+    { input: 'tap', lang: 'en', reducedMotion: 'reduce', hasTouch: true },
+  ]) {
+    test(`${input} activates the ${lang.toUpperCase()} prompt (${reducedMotion}${hasTouch ? ', touch available' : ''})`, async () => {
+      const { page, errors, close } = await open(browser, UNKNOWN[lang][0], { reducedMotion, hasTouch, width: hasTouch ? 390 : 1440, height: hasTouch ? 844 : 900, init: () => {
+        Math.random = () => 0.999;
+        addEventListener('pagehide', () => sessionStorage.setItem('404-exit-frames',
+          document.querySelector('.exit-cover').getAnimations().length + ':' + getComputedStyle(document.querySelector('.exit-cover')).backgroundColor));
+      } });
+      try {
+        await page.waitForFunction((expected) => document.documentElement.dataset.state === expected, reducedMotion === 'reduce' ? 'reduced-motion' : 'idle');
+        const button = page.getByRole('button', { name: COPY[lang][hasTouch ? 'touch' : 'keyboard'] });
+        const destination = await lastPublishedDestination(page, lang);
+        if (input === 'Enter') await page.keyboard.press('Tab');
+        const arrived = page.waitForNavigation({ waitUntil: 'load' });
+        if (input === 'tap') await button.tap();
+        else if (input === 'click') await button.click();
+        else await page.keyboard.press(input);
+        assert.equal((await arrived).status(), 200);
+        assert.equal(new URL(page.url()).pathname, destination);
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('404-exit-frames')),
+          reducedMotion === 'reduce' ? '0:rgba(0, 0, 0, 0)' : '0:rgb(0, 0, 0)');
+        assert.deepEqual(errors, []);
+      } finally {
+        await close();
+      }
+    });
+  }
 
   test('the assembly from the copied layers is the approved master (PT and EN)', async () => {
     for (const locale of LANGS) {
@@ -213,7 +372,7 @@ describe('404 page', () => {
 
   for (const lang of LANGS) {
     test(`reduced motion: the settled master, pixel for pixel, nothing animated (${lang.toUpperCase()})`, async () => {
-      const { page, errors, close } = await open(browser, UNKNOWN[lang][0]);
+      const { page, errors, close } = await open(browser, UNKNOWN[lang][0], { width: 768, height: 1024 });
       try {
         assert.equal(await state(page), 'reduced-motion');
         const still = await page.evaluate(() => ({
@@ -233,7 +392,7 @@ describe('404 page', () => {
   }
 
   test('the entrance and the idle, frame by frame, as the timeline draws them', async () => {
-    const { page, errors, close } = await open(browser, UNKNOWN.pt[0], { reducedMotion: 'no-preference', init: freezeAtIntro });
+    const { page, errors, close } = await open(browser, UNKNOWN.pt[0], { width: 768, height: 1024, reducedMotion: 'no-preference', init: freezeAtIntro });
     try {
       await page.waitForFunction(() => document.documentElement.dataset.state === 'intro');
       const u = await unit(page);
@@ -286,7 +445,8 @@ describe('404 page', () => {
       for (const name of ['pp404-rise', 'pp404-shade', 'pp404-reveal']) assert.equal(r.starts[name], 1, `${name} started once`);
       assert.ok(r.loops['pp404-cat'] >= 2, `the cat looped (${r.loops['pp404-cat']})`);
       assert.ok(r.loops['pp404-scroll'] >= 6, `the city looped (${r.loops['pp404-scroll']})`);
-      assert.deepEqual(r.running, ['pp404-cat', 'pp404-eyes', 'pp404-glint', 'pp404-scroll'], 'only the idle runs: the entrance is gone');
+      assert.deepEqual(r.running, ['pp404-blink', 'pp404-cat', 'pp404-eyes', 'pp404-glint', 'pp404-scroll'], 'only the idle runs: the entrance is gone');
+      assert.equal(new URL(page.url()).pathname, UNKNOWN.en[0]);
       assert.deepEqual(errors, []);
     } finally {
       await close();
@@ -330,7 +490,7 @@ describe('404 page', () => {
         assert.deepEqual(actual.map((x) => x + 0), expected.map((x) => x + 0), `shift at ${t} ms`);
       }
       // The wrap, on screen: the city at t and one whole cycle (32 s, every strip and glint) later are the same picture.
-      await page.addStyleTag({ content: '.emblem { visibility: hidden !important }' });
+      await page.addStyleTag({ content: '.emblem, .continue { visibility: hidden !important }' });
       for (const t of [5_000, 31_990]) {
         await seek(page, t);
         const before = await page.screenshot();
@@ -345,7 +505,8 @@ describe('404 page', () => {
   for (const [width, height] of VIEWPORTS) {
     test(`${width}x${height}: the whole emblem large and on screen, whole art pixels, no overflow, PT and EN`, async () => {
       for (const lang of LANGS) {
-        const { page, errors, close } = await open(browser, UNKNOWN[lang][0], { width, height, reducedMotion: 'no-preference' });
+        const hasTouch = width <= 768;
+        const { page, errors, close } = await open(browser, UNKNOWN[lang][0], { width, height, hasTouch, reducedMotion: 'no-preference' });
         try {
           await page.waitForFunction(() => document.documentElement.dataset.state === 'idle');
           const shift = await page.evaluate(
@@ -354,17 +515,28 @@ describe('404 page', () => {
           const r = await page.evaluate(() => {
             const box = document.querySelector('.emblem').getBoundingClientRect();
             const frame = document.querySelector('.frame').getBoundingClientRect();
+            const button = document.querySelector('.continue').getBoundingClientRect();
             return {
               u: parseFloat(getComputedStyle(document.querySelector('.emblem')).getPropertyValue('--u')),
               box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width },
+              button: { left: button.left, right: button.right, top: button.top, bottom: button.bottom, height: button.height },
               covers: frame.left <= 0 && frame.top <= 0 && frame.right >= innerWidth && frame.bottom >= innerHeight,
               scrollY: document.documentElement.scrollHeight - innerHeight,
               images: [...document.images].filter((img) => img.checkVisibility()).map((img) => ({ ok: img.complete && img.naturalWidth > 0, rendering: getComputedStyle(img).imageRendering })),
             };
           });
-          assert.ok(Number.isInteger(r.u) && r.u >= 1, `whole art pixels (u = ${r.u})`);
+          const desktop = width >= 900;
+          assert.ok(Number.isInteger(r.u * (desktop ? 2 : 1)) && r.u >= 1, `art pixels on the responsive grid (u = ${r.u})`);
+          if (desktop) {
+            const previous = Math.floor(Math.min(width * 0.84 / 264, height * 0.88 / 157));
+            assert.ok(r.u / previous >= 0.83 && r.u / previous <= 0.92, 'desktop emblem is slightly smaller');
+          }
           assert.ok(r.box.left >= 0 && r.box.top >= 0 && r.box.right <= width && r.box.bottom <= height, `the emblem is whole on screen: ${JSON.stringify(r.box)}`);
-          assert.ok(r.box.width / width >= (width >= 600 ? 0.6 : 0.68), `the emblem fills most of the width (${Math.round((r.box.width / width) * 100)}%)`);
+          assert.ok(r.box.width / width >= (width >= 600 ? 0.6 : 2 / 3), `the emblem fills most of the width (${Math.round((r.box.width / width) * 100)}%)`);
+          assert.ok(Math.abs(r.box.left + r.box.right - width) <= 2, 'the emblem is centered');
+          assert.ok(r.button.top > r.box.bottom && r.button.bottom <= height && r.button.height >= 44, 'the prompt is below the emblem with a touch-sized target');
+          assert.ok(r.button.left >= 0 && r.button.right <= width && Math.abs(r.button.left + r.button.right - width) <= 1, 'the prompt fits and is centered');
+          assert.equal(await page.getByRole('button', { name: COPY[lang][hasTouch ? 'touch' : 'keyboard'] }).count(), 1);
           assert.ok(r.covers, 'the city covers the screen');
           assert.equal(await overflowX(page), 0);
           assert.ok(r.scrollY <= 0, 'nothing to scroll');

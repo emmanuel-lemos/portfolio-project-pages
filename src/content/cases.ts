@@ -2,7 +2,7 @@
  * The project registry: every case study the site builds, one page per case and language.
  *
  * To add a case: create `projects/<slug>.ts` exporting a `CaseStudy`, put its images in
- * `src/assets/<slug>/`, and add it to `published` below. The routes, navigation, language switch
+ * `src/assets/<slug>/`, and add it to `publishedCases` below. The routes, navigation, language switch
  * and metadata follow from the definition; `validateCase` stops the build if a listed section has
  * no content in a language.
  *
@@ -19,7 +19,7 @@ export type * from './types';
 /** Builds that include the fixtures. */
 export const withFixtures = import.meta.env.DEV || import.meta.env.MODE === 'fixtures';
 
-const published: CaseStudy[] = [dashboardBling];
+export const publishedCases: readonly CaseStudy[] = [dashboardBling];
 // Imported only when needed, so a production build neither renders nor bundles them (nor their images).
 const fixtures: CaseStudy[] = withFixtures
   ? await Promise.all([import('./fixtures/sample-case'), import('./fixtures/sample-galleries')]).then(([{ sampleCase }, { sampleGallery2, sampleGallery6, sampleGalleryMixed }]) => [
@@ -101,11 +101,11 @@ export function validateCase(study: CaseStudy): CaseStudy {
   return study;
 }
 
-function register(list: CaseStudy[]): CaseStudy[] {
+function register(list: readonly CaseStudy[]): CaseStudy[] {
   const slugs = list.map((study) => study.slug);
   const twice = slugs.find((slug, i) => slugs.indexOf(slug) !== i);
   if (twice) throw new Error(`Case study slug "${twice}" is registered twice`);
   return list.map(validateCase);
 }
 
-export const cases: CaseStudy[] = register(withFixtures ? [...published, ...fixtures] : published);
+export const cases: CaseStudy[] = register(withFixtures ? [...publishedCases, ...fixtures] : publishedCases);

@@ -1,30 +1,26 @@
 ---
 import CityParallax from '../components/not-found/CityParallax.astro';
+import ContinuePrompt from '../components/not-found/ContinuePrompt.astro';
 import SiteIcons from '../components/SiteIcons.astro';
 import TitleEmblem from '../components/not-found/TitleEmblem.astro';
-import { city, keyframesCss } from '../content/not-found-scene';
-import { htmlLang, locales, notFound } from '../i18n';
+import { publishedCases } from '../content/cases';
+import { city, keyframesCss, title } from '../content/not-found-scene';
+import { casePath, htmlLang, locales, notFound } from '../i18n';
 import '../styles/global.css';
 
 /*
  * The 404: one static document the host serves, with status 404, for every unknown path (Vercel
- * picks up dist/404.html; so does `astro preview`). No redirect, no link, no visible text: a retro
- * title screen, the approved 404 emblem over the approved night city. Its words are in the art; the
- * heading reads them to assistive technology. Portuguese by default, English when the path starts
- * with /en/ (set before the first paint by the inline script; without JavaScript, Portuguese).
- *
- * The screen's state lives on <html data-state>:
- *   loading         the art is decoding: the dark mask covers the city, the emblem is hidden and
- *                   every animation holds its first frame;
- *   intro           the entrance plays once (the city's stepped reveal, the emblem's palette steps,
- *                   the cat rising) while the city starts scrolling and the cat's idle is queued;
- *   idle            the entrance's animations are removed for good: the city scrolls and the cat
- *                   loops, nothing else moves (no event, resize or loop brings the entrance back);
- *   reduced-motion  the settled screen, nothing animated.
- * Without JavaScript there is no state: the same CSS plays the entrance as the page loads and holds
- * its end.
+ * picks up dist/404.html; so does `astro preview`). The early script picks the language from
+ * the path. After the one-time entrance, the city and cat keep looping until activation
+ * selects a published route and plays the exit. Reduced motion settles the scene immediately.
+ * Without JavaScript the CSS still plays the Portuguese entrance.
  */
 const titles = Object.fromEntries(locales.map((locale) => [locale, notFound[locale].pageTitle]));
+const destinations = {
+  pt: publishedCases.map(({ slug }) => casePath('pt', slug)),
+  en: publishedCases.map(({ slug }) => casePath('en', slug)),
+};
+const { width, height } = title.bounds;
 ---
 
 <!doctype html>
@@ -61,21 +57,72 @@ const titles = Object.fromEntries(locales.map((locale) => [locale, notFound[loca
           ))
         }
       </h1>
-      <TitleEmblem />
+      <div class="title-screen" style={`--bw: ${width}; --bh: ${height}`}>
+        <TitleEmblem />
+        <ContinuePrompt destinations={destinations} />
+      </div>
     </main>
+    <div class="exit-cover" aria-hidden="true"></div>
 
     <script is:inline>
-      // intro → idle once the entrance's last animation ends; loading → intro once the art is decoded.
       const root = document.documentElement;
       const still = matchMedia('(prefers-reduced-motion: reduce)');
+      const prompt = document.querySelector('.continue');
+      const cover = document.querySelector('.exit-cover');
+      const destinations = prompt ? JSON.parse(prompt.dataset.destinations)[root.dataset.locale] : [];
+      let destination;
+
       const settle = () => (root.dataset.state = still.matches ? 'reduced-motion' : 'idle');
-      addEventListener('animationend', function done(event) {
-        if (event.animationName !== 'pp404-rise') return;
-        removeEventListener('animationend', done);
+      const waiting = () => root.dataset.state === 'idle' || root.dataset.state === 'reduced-motion';
+
+      function navigate() {
+        if (root.dataset.state !== 'exiting') return;
+        cover.toggleAttribute('data-completed', !still.matches);
+        root.dataset.state = 'navigating';
+        location.assign(destination);
+      }
+
+      function activate() {
+        if (!waiting() || !destinations.length) return;
+        destination = destinations[Math.floor(Math.random() * destinations.length)];
+        root.dataset.state = 'exiting';
+        prompt.setAttribute('aria-disabled', 'true');
+
+        const exit = still.matches ? undefined : cover.getAnimations().find((animation) => animation.animationName === 'pp404-exit');
+        if (exit) exit.finished.then(navigate, navigate);
+        else navigate();
+      }
+
+      prompt?.addEventListener('click', activate);
+      addEventListener('keydown', (event) => {
+        if (!destinations.length || event.key !== ' ' || event.defaultPrevented ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+        const target = event.composedPath()[0];
+        if (target instanceof HTMLElement &&
+            (target.isContentEditable || target.closest('input, textarea, select'))) return;
+        if (!waiting() && root.dataset.state !== 'exiting') return;
+        event.preventDefault();
+        if (!event.repeat) activate();
+      });
+
+      addEventListener('animationend', (event) => {
+        if (root.dataset.state === 'intro' && event.animationName === 'pp404-rise') settle();
+      });
+      still.addEventListener('change', () => {
+        if (root.dataset.state === 'navigating') return;
+        if (root.dataset.state === 'exiting') {
+          if (still.matches) navigate();
+          return;
+        }
         settle();
       });
-      // A preference change never replays the entrance: it lands on the settled screen.
-      still.addEventListener('change', settle);
+      addEventListener('pageshow', (event) => {
+        if (!event.persisted || root.dataset.state !== 'navigating') return;
+        prompt?.removeAttribute('aria-disabled');
+        cover.removeAttribute('data-completed');
+        settle();
+      });
+
       if (root.dataset.state === 'loading') {
         Promise.all([...document.images].map((img) => img.decode().catch(() => {}))).then(() => {
           if (root.dataset.state === 'loading') root.dataset.state = 'intro';
@@ -130,6 +177,67 @@ const titles = Object.fromEntries(locales.map((locale) => [locale, notFound[loca
     inset: 0;
     z-index: 1;
     container-type: size;
+  }
+
+  .title-screen {
+    --fill: 0.96;
+    --prompt-gap: 8px;
+    --prompt-height: 48px;
+    --prompt-space: calc(var(--prompt-gap) + var(--prompt-height));
+    --fit: min(100cqw * var(--fill) / var(--bw), 100cqh * 0.88 / var(--bh), (100cqh - var(--prompt-space)) / var(--bh));
+    --original-unit: max(round(down, var(--fit), var(--step)), min(var(--fit), var(--step)));
+    --u: var(--original-unit);
+    --emblem-height: calc(var(--bh) * var(--u));
+    --emblem-top: round(down, (100cqh - var(--emblem-height) - var(--prompt-space)) / 2, var(--step));
+  }
+
+  @container (min-width: 600px) {
+    .title-screen {
+      --fill: 0.84;
+      --prompt-gap: 12px;
+    }
+  }
+
+  @container (min-width: 900px) {
+    .title-screen {
+      /* Half CSS pixels at 1x avoid a full-pixel drop on a size with only 3–4 pixels to begin with. */
+      --u: min(var(--original-unit), round(nearest, var(--original-unit) * 0.87, min(var(--step), 0.5px)));
+    }
+  }
+
+  @supports not (width: round(up, 1px, 1px)) {
+    .title-screen {
+      --u: var(--fit);
+      --emblem-top: calc((100cqh - var(--emblem-height) - var(--prompt-space)) / 2);
+    }
+  }
+
+  .exit-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .exit-cover[data-completed] {
+    background: var(--ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-state='exiting']) .exit-cover {
+      animation: pp404-exit 720ms step-end both;
+    }
+  }
+
+  /* Both planes lose colour together in discrete steps. The last black frame holds for 108ms. */
+  @keyframes pp404-exit {
+    0%, 44% { background: transparent; backdrop-filter: none; }
+    45% { background: color-mix(in srgb, var(--violet) 28%, transparent); backdrop-filter: grayscale(0.55) brightness(0.85); }
+    53% { background: color-mix(in srgb, var(--violet) 48%, transparent); backdrop-filter: grayscale(0.85) brightness(0.65); }
+    61% { background: color-mix(in srgb, var(--violet) 55%, transparent); backdrop-filter: grayscale(1) brightness(0.45); }
+    69% { background: color-mix(in srgb, var(--violet) 48%, transparent); backdrop-filter: grayscale(1) brightness(0.25); }
+    77% { background: color-mix(in srgb, var(--violet) 70%, var(--ink)); backdrop-filter: grayscale(1) brightness(0.12); opacity: 0.92; }
+    85%, 100% { background: var(--ink); backdrop-filter: none; opacity: 1; }
   }
 
   h1 [data-locale='en'],

@@ -25,7 +25,7 @@ const layer = ({ image, x, y }: Layer) => place(x, y, image.width, image.height)
 const sheet = { width: cat.sheet.width, height: cat.sheet.height };
 ---
 
-<div class="emblem" style={`--bw: ${bounds.width}; --bh: ${bounds.height}; --intro: ${title.introMs}ms; --idle: ${title.idleMs}ms; --still: ${cat.still}; --columns: ${cat.columns}`} aria-hidden="true">
+<div class="emblem" style={`--intro: ${title.introMs}ms; --idle: ${title.idleMs}ms; --still: ${cat.still}; --columns: ${cat.columns}`} aria-hidden="true">
   <div class="canvas px" style={place(-bounds.x, -bounds.y, title.width, title.height)}>
     {title.below.map((l) => <img class="px" src={l.image.src} width={l.image.width} height={l.image.height} style={layer(l)} alt="" decoding="async" />)}
 
@@ -66,31 +66,16 @@ const sheet = { width: cat.sheet.width, height: cat.sheet.height };
     initial-value: 1px;
   }
 
-  /*
-   * The art's bounds at the largest whole step that fits: most of the width (96% on phones, 84%
-   * from 600px) and 88% of the height. Below one step (screens under ~290px) it fits fractionally.
-   */
   .emblem {
-    --fit: min(100cqw * var(--fill) / var(--bw), 100cqh * 0.88 / var(--bh));
-    --fill: 0.96;
-    --u: max(round(down, var(--fit), var(--step)), min(var(--fit), var(--step)));
     position: absolute;
-    top: round(down, (100cqh - var(--bh) * var(--u)) / 2, var(--step));
+    top: var(--emblem-top);
     left: round(down, (100cqw - var(--bw) * var(--u)) / 2, var(--step));
     width: calc(var(--bw) * var(--u));
-    height: calc(var(--bh) * var(--u));
-  }
-
-  @container (min-width: 600px) {
-    .emblem {
-      --fill: 0.84;
-    }
+    height: var(--emblem-height);
   }
 
   @supports not (width: round(up, 1px, 1px)) {
     .emblem {
-      --u: var(--fit);
-      top: calc((100cqh - var(--bh) * var(--u)) / 2);
       left: calc((100cqw - var(--bw) * var(--u)) / 2);
     }
   }
@@ -163,7 +148,7 @@ const sheet = { width: cat.sheet.width, height: cat.sheet.height };
   }
 
   /* Settled: the entrance is removed for good; only the cat's idle keeps running. */
-  :global(:root[data-state='idle']) :is(.canvas, .cat) {
+  :global(:root:is([data-state='idle'], [data-state='exiting'], [data-state='navigating'])) :is(.canvas, .cat) {
     animation: none;
   }
 

@@ -78,8 +78,9 @@ docs/MIGRATION.md       Astro migration: legacy routes, Vercel routing/SEO, rele
   `getStaticPaths()` over the registry (`src/content/cases.ts`): one static page per case and
   language. A slug that is not registered has no page: the host answers 404 with
   `src/pages/404.astro` (one static document, Portuguese by default and English under `/en/`: a
-  retro title screen built from the approved 404 art over the approved night city, no visible
-  text or links, no redirect; see `src/content/not-found-scene.ts`). `/` sends visitors to the Dashboard Bling page (a 307 in
+  retro title screen built from the approved 404 art over the approved night city). Space or the
+  localized prompt plays a stepped violet exit and opens a random published case in the same
+  language. Reduced motion opens the case immediately. `/` sends visitors to the Dashboard Bling page (a 307 in
   `vercel.json`, a meta-refresh page from `redirects` in `astro.config.mjs` on local servers;
   there is no project index yet). Revisit it before a second case is published.
 - **One template.** `CaseStudy.astro` renders the sections a case lists in `sections`, in that

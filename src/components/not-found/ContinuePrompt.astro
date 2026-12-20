@@ -1,0 +1,124 @@
+---
+import { pixelText } from '../../art/pixels';
+import { htmlLang, locales, notFound, type Locale } from '../../i18n';
+
+interface Props {
+  destinations: Record<Locale, string[]>;
+}
+
+const { destinations } = Astro.props;
+const labels = locales.flatMap((locale) =>
+  (['keyboard', 'touch'] as const).map((input) => {
+    const text = notFound[locale][`${input}Prompt`];
+    return { input, locale, text, ...pixelText(text, { descent: 2 }) };
+  }),
+);
+---
+
+{
+  Object.values(destinations).some((paths) => paths.length > 0) && (
+    <button class="continue" type="button" aria-keyshortcuts="Space" data-destinations={JSON.stringify(destinations)}>
+      {labels.map(({ input, locale, text, d, width, height }) => (
+        <span class="label" data-input={input} data-locale={locale} lang={htmlLang[locale]}>
+          <span class="visually-hidden">{text}</span>
+          <svg
+            class="glyphs"
+            style={`--glyph-width: ${width}; --glyph-height: ${height}`}
+            viewBox={`0 0 ${width} ${height}`}
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path fill="currentColor" d={d} />
+          </svg>
+        </span>
+      ))}
+    </button>
+  )
+}
+
+<style>
+  .continue {
+    --glyph-unit: 2px;
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--emblem-top) + var(--emblem-height) + var(--prompt-gap));
+    width: max-content;
+    min-height: var(--prompt-height);
+    margin-inline: auto;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--paper);
+    cursor: pointer;
+    visibility: hidden;
+    touch-action: manipulation;
+  }
+
+  @container (min-width: 600px) {
+    .continue {
+      --glyph-unit: 3px;
+    }
+  }
+
+  :global(:root:is([data-state='idle'], [data-state='reduced-motion'], [data-state='exiting'])) .continue {
+    visibility: visible;
+  }
+
+  .continue:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  .continue[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .label {
+    display: none;
+  }
+
+  :global(:root[data-locale='pt']) .label[data-locale='pt'][data-input='keyboard'],
+  :global(:root[data-locale='en']) .label[data-locale='en'][data-input='keyboard'] {
+    display: block;
+  }
+
+  @media (any-pointer: coarse) {
+    :global(:root[data-locale='pt']) .label[data-locale='pt'][data-input='keyboard'],
+    :global(:root[data-locale='en']) .label[data-locale='en'][data-input='keyboard'] {
+      display: none;
+    }
+
+    :global(:root[data-locale='pt']) .label[data-locale='pt'][data-input='touch'],
+    :global(:root[data-locale='en']) .label[data-locale='en'][data-input='touch'] {
+      display: block;
+    }
+  }
+
+  .glyphs {
+    display: block;
+    width: calc(var(--glyph-width) * var(--glyph-unit));
+    height: calc(var(--glyph-height) * var(--glyph-unit));
+    filter: drop-shadow(0 2px var(--ink));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-state='idle']) .continue:not(:focus-visible) .glyphs {
+      animation: pp404-blink 800ms step-end infinite;
+    }
+
+    :global(:root[data-state='exiting']) .glyphs {
+      animation: pp404-confirm 320ms step-end;
+    }
+  }
+
+  @keyframes pp404-blink {
+    62.5% { opacity: 0; }
+  }
+
+  @keyframes pp404-confirm {
+    0%, 50% { opacity: 0.45; }
+    25%, 75% { opacity: 1; }
+    100% { opacity: 1; }
+  }
+</style>
