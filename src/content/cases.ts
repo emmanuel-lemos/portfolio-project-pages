@@ -11,6 +11,7 @@
 import { pixelSupports } from '../art/pixels';
 import { contactLabels, caseSectionIds, locales, type SectionId } from '../i18n';
 import { dashboardBling } from './projects/dashboard-bling';
+import { fabricaEcommerce } from './projects/fabrica-ecommerce';
 import type { CaseContent, CaseStudy, FixtureCase } from './types';
 
 export type * from './types';
@@ -128,7 +129,7 @@ export function validatePublishedCase(study: CaseStudy): CaseStudy {
   return study;
 }
 
-export const publishedCases: readonly CaseStudy[] = [dashboardBling].map(validatePublishedCase);
+export const publishedCases: readonly CaseStudy[] = [dashboardBling, fabricaEcommerce].map(validatePublishedCase);
 
 function register(list: readonly (CaseStudy | FixtureCase)[]): (CaseStudy | FixtureCase)[] {
   const slugs = list.map((study) => study.slug);

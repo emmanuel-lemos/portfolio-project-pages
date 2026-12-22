@@ -9,11 +9,14 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
+const casePages = ['', 'en/'].flatMap((prefix) =>
+  ['dashboard-bling', 'fabrica-ecommerce'].map((slug) => `${prefix}projects/${slug}/index.html`),
+);
 const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 
 test('the production build has the published cases and nothing for testing', () => {
   assert.ok(existsSync(dist), 'dist/ not found: run `pnpm build` first');
-  for (const page of ['projects/dashboard-bling/index.html', 'en/projects/dashboard-bling/index.html']) {
+  for (const page of casePages) {
     assert.ok(existsSync(join(dist, page)), `${page} is built`);
   }
   const all = files(dist);
@@ -25,7 +28,7 @@ test('the production build has the published cases and nothing for testing', () 
 });
 
 test('every icon the pages declare is in the production build, plus the root favicon.ico', () => {
-  for (const page of ['projects/dashboard-bling/index.html', 'en/projects/dashboard-bling/index.html']) {
+  for (const page of casePages) {
     const html = readFileSync(join(dist, page), 'utf8');
     const hrefs = [...html.matchAll(/<link\b[^>]*\brel="(?:icon|apple-touch-icon)"[^>]*>/g)].map(([tag]) => tag.match(/\bhref="([^"]+)"/)[1]);
     assert.ok(hrefs.length > 0, `${page} declares its icons`);
@@ -39,7 +42,7 @@ test('the 404 page is built, with its own icons, and the case pages carry no rob
   const notFound = readFileSync(join(dist, '404.html'), 'utf8');
   assert.match(notFound, /<meta name="robots" content="noindex"/, 'the 404 itself is noindex');
   assert.match(notFound, /rel="icon"[^>]*href="\/favicon-32\.png"/, 'the 404 has the brand icon');
-  for (const page of ['projects/dashboard-bling/index.html', 'en/projects/dashboard-bling/index.html']) {
+  for (const page of casePages) {
     assert.doesNotMatch(readFileSync(join(dist, page), 'utf8'), /<meta[^>]+name="robots"/, `${page} is indexable`);
   }
 });
@@ -51,6 +54,8 @@ test('both 404 builds offer precisely the localized case routes in the productio
     .sort();
   const published = { pt: routes(''), en: routes('en') };
   assert.ok(published.pt.includes('/projects/dashboard-bling'));
+  assert.ok(published.pt.includes('/projects/fabrica-ecommerce'));
+  assert.ok(published.en.includes('/en/projects/fabrica-ecommerce'));
   const fixtures = fileURLToPath(new URL('../../dist-fixtures/', import.meta.url));
   assert.ok(existsSync(join(fixtures, 'projects/sample-case/index.html')), 'a fixture is built for comparison');
   for (const output of [dist, fixtures]) {
