@@ -15,6 +15,10 @@ import 'lenis/dist/lenis.css';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let lenis: Lenis | null = null;
+const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')];
+const nativeAreas = 'dialog, [popover], [data-lenis-prevent]';
+let gestureStart: number | null = null;
+let settledY = window.scrollY;
 
 function startLenis() {
   if (lenis || reducedMotion.matches) return;
@@ -26,7 +30,7 @@ function startLenis() {
     wheelMultiplier: 0.9,
     anchors: false,
     // Dialogs and popovers keep native behavior, so their own scroll locks still hold.
-    prevent: (node) => node.closest('dialog, [popover], [data-lenis-prevent]') !== null,
+    prevent: (node) => node.closest(nativeAreas) !== null,
   });
 }
 
@@ -48,6 +52,7 @@ const announce = (state: 'start' | 'end') => document.dispatchEvent(new CustomEv
 let endAnchor: (() => void) | null = null;
 
 function scrollToSection(target: HTMLElement) {
+  gestureStart = null;
   endAnchor?.();
   announce('start');
   const end = () => {
@@ -77,11 +82,48 @@ function scrollToSection(target: HTMLElement) {
  */
 const takeOver = () => endAnchor?.();
 const stopGlide = () => {
+  gestureStart = null;
   takeOver();
   if (lenis?.isScrolling === 'smooth') lenis.reset();
 };
-window.addEventListener('wheel', takeOver, { passive: true });
-window.addEventListener('touchmove', takeOver, { passive: true });
+function trackGesture(event: WheelEvent | TouchEvent) {
+  takeOver();
+  if ((event.target instanceof Element && event.target.closest(nativeAreas)) ||
+      (event instanceof WheelEvent ? event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY) : event.touches.length !== 1)) {
+    gestureStart = null;
+    return;
+  }
+  // Native wheel scrolling may have moved on the compositor before this event arrives.
+  gestureStart ??= settledY;
+}
+
+window.addEventListener('pointerdown', () => { gestureStart = null; }, { passive: true });
+window.addEventListener('wheel', trackGesture, { passive: true });
+window.addEventListener('touchmove', trackGesture, { passive: true });
+
+// Both native touch momentum and Lenis wheel easing report scrollend. Only settle
+// a user gesture near an entry it approached; the next small gesture can leave it.
+window.addEventListener('scrollend', (event) => {
+  if (event.target !== window && event.target !== document) return;
+  settledY = window.scrollY;
+  if (gestureStart === null) return;
+  const start = gestureStart;
+  gestureStart = null;
+  const y = window.scrollY;
+  const direction = Math.sign(y - start);
+  let distance = Math.min(window.innerHeight * 0.14, 120);
+  let destination: HTMLElement | undefined;
+  for (const section of sections) {
+    const gap = section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop);
+    if (Math.abs(gap) < distance && (y + gap - start) * direction > 2) {
+      distance = Math.abs(gap);
+      destination = section;
+    }
+  }
+  if (!destination || distance < 2) return;
+  if (lenis) lenis.scrollTo(destination, { lerp: 0.15 });
+  else destination.scrollIntoView({ behavior: 'instant', block: 'start' });
+});
 window.addEventListener('popstate', stopGlide);
 window.addEventListener('keydown', (event) => {
   if (!event.defaultPrevented && !['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) stopGlide();

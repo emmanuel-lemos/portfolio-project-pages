@@ -41,6 +41,26 @@ for (const lang of LANGS) {
     before(async () => (browser = await launchBrowser()));
     after(async () => browser?.close());
 
+    test('a wheel gesture settles near a section entry and the next gesture can leave it', async () => {
+      const reducedMotion = lang === 'en' ? 'reduce' : 'no-preference';
+      const { page, close } = await openPage(browser, { lang, reducedMotion });
+      try {
+        const entry = await page.locator('#problema').evaluate(section =>
+          scrollY + section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop));
+        await page.evaluate(y => window.scrollTo({ top: y - 230, behavior: 'instant' }), entry);
+        await settleScroll(page);
+        await page.mouse.move(80, 340);
+        await page.mouse.wheel(0, 180);
+        assert.ok(Math.abs(await settleScroll(page) - entry) <= TOLERANCE, 'lands at the torn edge');
+        await page.mouse.wheel(0, 62);
+        const beyond = await settleScroll(page);
+        assert.ok(beyond > entry + 40 && beyond < entry + 80, 'can read just below the entry');
+        assert.equal(await page.evaluate(() => location.hash), '');
+      } finally {
+        await close();
+      }
+    });
+
     for (const [width, height, reducedMotion] of [[1366, 768, 'no-preference'], [375, 812, 'reduce']]) {
       const mobile = width < 1024;
 
