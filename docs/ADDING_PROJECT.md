@@ -39,12 +39,12 @@ Section ids and their content key (in `content.pt` / `content.en`):
 | --- | --- | --- |
 | `visao-geral` | `hero` | headline, description, CTA, image, technology `stack` and overlapping `log` |
 | `resumo` | `summary` | headline, lead, role, facts panel with links (`repository` / `readme` / `live`) |
-| `problema` | `problem` | intro and `points` (glyphs `platforms` / `targets` / `messages`) and shared poster |
-| `solucao` | `solution` | four steps (`extract`, `process`, `metrics`, `display`) |
+| `problema` | `problem` | intro and `points` (any number, each with a contextual icon) over the shared poster |
+| `solucao` | `solution` | ordered steps, each with a contextual icon |
 | `capturas` | `study.screenshots` | the mini desktop; any number of captures |
 | `arquitetura` | `architecture` | source-backed pipeline stages, relationships, and a valid initial stage |
-| `implementacao` | `implementation` | cards with icon, title, text and step sequence |
-| `resultados` | `results` | outcome checks, figures, the terminal's command and status lines |
+| `implementacao` | `implementation` | cards (any number) with contextual icon, title, text and step sequence |
+| `resultados` | `results` | outcome checks, optional verified `figures`, the terminal's command and status lines |
 | `contato` | `contact` | question (`headline`), `lead`, optional `monitor`. Labels and destinations are universal. |
 
 The section sequence comes from `caseSectionIds` in `src/i18n.ts`. Fictional fixture routes can
@@ -58,8 +58,23 @@ The Hero marquee takes technology IDs from `src/art/logos.ts`. An existing icon 
 in `hero.stack.items`. To add a technology, give the registry a canonical ID, a display name, and
 16×16 pixel layers with neutral and brand palettes.
 
-Terminal copy can be an explicitly illustrative inventory of verified deliverables. The Results readout
-can use short values or factual counts of deliverables. Avoid unmeasured business metrics.
+**Contextual icons.** Problem points, Solution steps, Implementation cards and the context of each
+Architecture stage take any icon ID of the shared pixel registry (`ContextIcon`, the names in
+`src/art/icons.ts`); pick the one whose meaning fits the item. They are drawn in the section's own
+treatment (white or violet), never as technology logos, which stay a separate set (`LogoName`).
+A name outside the registry is a type error and also fails the build.
+
+**Variable counts.** Problem and Implementation arrange any number of items from the content alone
+(`src/components/card-grid.ts`): cards keep their full-row width, rows hold up to three Problem
+panels (desktop) or four Implementation windows (desktop; two on tablet), a count that fills no row
+evenly ends on a centred row (5 → 3 + 2), and 4 Problem points form two by two. The Implementation
+bus is drawn only behind a single row.
+
+**Results without invented numbers.** The checks are the qualitative evidence every case gives.
+`figures` is optional: omit it when the project has no verified measurement, and the terminal shows
+the checks alone (no empty pane). When present it lists at least one figure, each with a value and a
+label. Terminal copy can be an explicitly illustrative inventory of verified deliverables. Figures
+can be short values or factual counts of deliverables. Avoid unmeasured business metrics.
 
 ## 3. Register it: `src/content/cases.ts`
 
@@ -72,7 +87,15 @@ export const publishedCases: readonly CaseStudy[] = [dashboardBling, fabricaEcom
 ```
 
 The registry rejects duplicate slugs. `validatePublishedCase` checks both locales and the data needed
-by the mandatory components.
+by the mandatory components. The structural checks in `src/content/validation.ts` run for every
+case, fixtures included, and fail the build with the exact field:
+
+- icon and logo names resolve in their registries;
+- Architecture stage IDs are unique per language, and PT and EN list the same stages in the same
+  order, with the same `next` links and the same `defaultId` (which must be one of the stages).
+  Tabs, names and descriptions are translated freely; only the IDs are structure;
+- Results has checks with a title and detail, a terminal command and status lines, and well-formed
+  figures when it has any.
 
 ## 4. Slug → routes
 
@@ -111,10 +134,10 @@ Captures tile automatically in a fixed desktop. The first capture gets a larger 
 space permits. The preview and inspection terminal use the localized title, context, and description.
 The shared desktop handles placement and interaction for every case.
 
-Architecture stages accept a semantic pixel icon ID or `{ technology: id }` from the shared logo
-registry. The selector draws these logos in brand colors. Add `companion: anotherId` when one stage
-represents two technologies, such as HTML and CSS. Implementation cards take
-12×12 semantic icon IDs from `src/art/icons.ts`.
+Architecture stages accept a contextual pixel icon ID, or `{ context: iconId, technology: logoId }`
+to pair it with a logo from the shared logo registry. The selector draws these logos in brand colors.
+Add `companion: anotherLogoId` when one stage represents two technologies, such as HTML and CSS.
+Implementation cards take the same 12×12 contextual icon IDs from `src/art/icons.ts`.
 
 ## 7. External link (Architecture)
 

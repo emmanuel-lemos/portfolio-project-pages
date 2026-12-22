@@ -87,5 +87,23 @@ export async function openFromFolder(page, folderId, fileId) {
   await page.click(`[data-window="${folderId}"] .files [data-launch="${fileId}"]`);
 }
 
+/**
+ * Watches a page for application errors: uncaught exceptions and `console.error` messages. `allow`
+ * lists patterns for browser messages a test expects and knows to be harmless (say why next to each
+ * one); those are kept apart in `ignored`, everything else lands in `errors`, which a test asserts
+ * empty. Nothing is silently dropped.
+ */
+export function watchErrors(page, { allow = [] } = {}) {
+  const errors = [];
+  const ignored = [];
+  page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    (allow.some((pattern) => pattern.test(text)) ? ignored : errors).push(`console.error: ${text}`);
+  });
+  return { errors, ignored };
+}
+
 /** Horizontal overflow of the document, in CSS px (0 when nothing sticks out). */
 export const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

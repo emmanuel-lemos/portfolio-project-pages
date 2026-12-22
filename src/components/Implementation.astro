@@ -1,6 +1,7 @@
 ---
 import type { ImplementationContent } from '../content/cases';
 import PixelIcon from './art/PixelIcon.astro';
+import { cardGrid } from './card-grid';
 import Headline from './Headline.astro';
 import Section from './Section.astro';
 import Window from './Window.astro';
@@ -10,6 +11,12 @@ interface Props {
 }
 
 const { content } = Astro.props;
+// Tablet rows of up to two windows, desktop rows of up to four (see card-grid.ts); four is the default.
+const count = content.cards.length;
+const tablet = cardGrid(count, 2);
+const desktop = cardGrid(count, 4);
+const gridStyle = [desktop.columns !== 4 && `--lg-cols: ${desktop.columns}`, desktop.remainder && `--lg-tracks: ${2 * desktop.columns}`].filter(Boolean).join('; ') || undefined;
+const flag = (on: boolean | number) => (on ? '' : undefined);
 ---
 
 <Section id="implementacao" labelledby="implementacao-title" class="implementation">
@@ -18,10 +25,24 @@ const { content } = Astro.props;
     <p class="lead">{content.lead}</p>
   </div>
 
-  <ul class="steps" aria-label={content.timelineLabel}>
+  <ul
+    class="steps"
+    aria-label={content.timelineLabel}
+    style={gridStyle}
+    data-md-single={flag(tablet.columns === 1)}
+    data-md-centred={flag(tablet.remainder && tablet.columns > 1)}
+    data-lg-narrow={flag(desktop.columns < 4)}
+    data-lg-centred={flag(desktop.remainder)}
+    data-lg-stacked={flag(desktop.rows > 1)}
+  >
     {
-      content.cards.map(({ icon, title, text, sequence }) => (
-        <li class="step">
+      content.cards.map(({ icon, title, text, sequence }, i) => (
+        <li
+          class="step"
+          data-md-start={flag(tablet.remainder && tablet.columns > 1 && i === tablet.lastRowStart)}
+          data-lg-start={flag(desktop.remainder && i === desktop.lastRowStart)}
+          style={desktop.remainder && i === desktop.lastRowStart ? `--lg-start: ${desktop.columns - desktop.remainder + 1}` : undefined}
+        >
           <Window class="popup" title="" decorativeTitle>
             <div class="pane">
               <span class="socket" aria-hidden="true">
@@ -55,7 +76,9 @@ const { content } = Astro.props;
    * same bits as the Solution pipe, quiet enough to read only in the gaps.
    *
    * Desktop (≥1200): four popups in a row, and the section fits the screen below the header (where
-   * the menu's anchors land it). Tablet (≥640): two by two. Phones: stacked.
+   * the menu's anchors land it). Tablet (≥640): two by two. Phones: stacked. Other counts keep the
+   * same window width: rows of up to four (two on tablet), an incomplete last row centred, the bus
+   * only behind a single row (card-grid.ts).
    */
   .intro {
     display: grid;
@@ -180,6 +203,29 @@ const { content } = Astro.props;
   }
 
   /*
+   * Other counts on tablet: windows keep their two-up width. A single one is centred; an odd last
+   * window sits centred under the pairs (half-width tracks, two per window).
+   */
+  @media (min-width: 640px) and (max-width: 1199px) {
+    .steps[data-md-single] {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: calc((min(100%, 860px) - var(--stack) - var(--gap)) / 2 + var(--stack));
+    }
+
+    .steps[data-md-centred] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .steps[data-md-centred] > .step {
+      grid-column: span 2;
+    }
+
+    .steps[data-md-centred] > [data-md-start] {
+      grid-column: 2 / span 2;
+    }
+  }
+
+  /*
    * ---------- Desktop: four popups in a row, in one view ----------
    * The padding follows the screen's height; on shorter screens the windows also get a tighter
    * inner rhythm (same parts, less air), so the section lands whole below the header.
@@ -190,8 +236,31 @@ const { content } = Astro.props;
     }
 
     .steps {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--lg-cols, 4), minmax(0, 1fr));
       max-width: none;
+    }
+
+    /* Fewer than four columns: the windows keep their four-up width and the row stays centred. */
+    .steps[data-lg-narrow] {
+      max-width: calc(var(--lg-cols) * (100% - var(--stack) - 3 * var(--gap)) / 4 + (var(--lg-cols) - 1) * var(--gap) + var(--stack));
+    }
+
+    /* An incomplete last row sits centred under the full ones (half-width tracks, two per window). */
+    .steps[data-lg-centred] {
+      grid-template-columns: repeat(var(--lg-tracks), minmax(0, 1fr));
+    }
+
+    .steps[data-lg-centred] > .step {
+      grid-column: span 2;
+    }
+
+    .steps[data-lg-centred] > [data-lg-start] {
+      grid-column: var(--lg-start) / span 2;
+    }
+
+    /* More than one row: the bus would run between the rows, so it is drawn for a single row only. */
+    .steps[data-lg-stacked]::before {
+      display: none;
     }
 
     /* The bus: 4px bits every 8px through the middle of the row, out to both edges of the screen. */

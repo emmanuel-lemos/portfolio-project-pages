@@ -1,6 +1,6 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_URL, launchBrowser } from './support.mjs';
+import { BASE_URL, launchBrowser, watchErrors } from './support.mjs';
 
 describe('Capture desktop applications', () => {
   let browser;
@@ -13,8 +13,8 @@ describe('Capture desktop applications', () => {
         test(`${prefix}/projects/${slug} at ${width}px`, async () => {
           const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 640 });
           try {
-            const errors = [];
-            page.on('pageerror', error => errors.push(error.message));
+            // Uncaught exceptions and console errors both fail the run.
+            const { errors } = watchErrors(page);
             await page.goto(`${BASE_URL}${prefix}/projects/${slug}`);
             const gallery = page.locator('[data-gallery]');
             await gallery.scrollIntoViewIfNeeded();

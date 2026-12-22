@@ -44,18 +44,27 @@ export interface SummaryContent {
 export interface ProblemContent {
   headline: Headline;
   intro: string;
-  /** Distinct difficulties caused by the problem. `icon` picks one of the Problem section's glyphs. */
-  points: { icon: 'platforms' | 'targets' | 'messages'; title: string; text: string }[];
+  /**
+   * Distinct difficulties caused by the problem, any number (the panels arrange themselves).
+   * `icon` is a contextual glyph from the shared pixel registry (src/art/icons.ts).
+   */
+  points: { icon: ContextIcon; title: string; text: string }[];
 }
 
-/** Glyphs for the Solution process; deliberately separate from the Architecture icon set. */
-export type SolutionIcon = 'extract' | 'process' | 'metrics' | 'display';
+/**
+ * A contextual glyph: any icon of the shared pixel registry, drawn white or violet by the section.
+ * Technology logos are a separate set (`LogoName`) and never stand in for one.
+ */
+export type ContextIcon = PixelIconName;
+
+/** Glyphs for the Solution process. */
+export type SolutionIcon = ContextIcon;
 
 export interface SolutionContent {
   headline: Headline;
   lead: string;
   detail: string;
-  /** The approach as four stages, in order: one sentence each, no implementation detail. */
+  /** The approach as stages, in order: one sentence each, no implementation detail. */
   steps: { icon: SolutionIcon; title: string; text: string }[];
 }
 
@@ -96,7 +105,7 @@ export interface ArchitectureContent {
 }
 
 /** Glyphs for the Implementation blocks. */
-export type ImplementationIcon = PixelIconName;
+export type ImplementationIcon = ContextIcon;
 
 export interface ImplementationContent {
   headline: Headline;
@@ -105,21 +114,29 @@ export interface ImplementationContent {
   timelineLabel: string;
   /** Accessible name of each item's step list. */
   sequenceLabel: string;
-  /** One engineering mechanism per block; `sequence` is its steps in order (a process, not code). */
+  /**
+   * One engineering mechanism per block, any number (the windows arrange themselves); `sequence` is
+   * its steps in order (a process, not code).
+   */
   cards: { icon: ImplementationIcon; title: string; text: string; sequence: string[] }[];
 }
 
 /**
- * Outcomes, not features. `value` is the focal statement and must be a checkable fact about the
- * delivered system (no unmeasured percentages, multipliers, or uptime claims).
+ * Outcomes, not features. The checks are the qualitative evidence every case gives; figures are
+ * optional and only for numbers the project really measured. `value` must be a checkable fact about
+ * the delivered system (no unmeasured percentages, multipliers, or uptime claims).
  */
 export interface ResultsContent {
   headline: Headline;
   lead: string;
   /** The outcomes as passed checks: a short status line and the one detail that backs it. */
   checks: { title: string; detail: string }[];
-  /** The figures behind them, read out beside the checks: a number and what it counts. */
-  figures: { value: string; label: string }[];
+  /**
+   * Verified figures read out beside the checks: a number and what it counts. Omit the field when
+   * the project has no meaningful measurement; the terminal then shows the checks alone. When
+   * present it must list at least one figure.
+   */
+  figures?: { value: string; label: string }[];
   /** The terminal's decorative command line and status lights: only steps the project really runs. */
   terminal: { command: string; status: string[] };
 }

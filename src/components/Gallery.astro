@@ -846,20 +846,30 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     const icons = gallery.querySelector<HTMLElement>('.icons')!;
     new ResizeObserver(() => desk.style.setProperty('--icons-h', `${icons.offsetHeight}px`)).observe(icons);
 
-    // Start once per mounted desktop, including direct anchor landings.
+    // Start once per mounted desktop, including direct anchor landings. The boot screen covers the
+    // desktop (and takes the pointer) until it is ready; assistive technology hears it as busy. The
+    // desktop is never made inert: keyboard focus arriving on it (Tab, or any focus moved into it)
+    // ends the boot at once, so the focused control stays focused and visible, and nothing launches.
     if (!reduce.matches) {
-      gallery.dataset.phase = 'waiting';
+      const timers: number[] = [];
+      const ready = () => {
+        observer.disconnect();
+        timers.forEach((timer) => window.clearTimeout(timer));
+        screen.removeEventListener('focusin', ready);
+        screen.removeAttribute('aria-busy');
+        gallery.dataset.phase = 'ready';
+      };
       const observer = new IntersectionObserver(entries => {
         if (!entries.some(entry => entry.isIntersecting)) return;
         observer.disconnect();
-        screen.inert = true;
+        if (screen.contains(document.activeElement)) return ready();
+        screen.setAttribute('aria-busy', 'true');
         gallery.dataset.phase = 'boot';
-        window.setTimeout(() => { gallery.dataset.phase = 'loading'; }, 660);
-        window.setTimeout(() => {
-          gallery.dataset.phase = 'ready';
-          screen.inert = false;
-        }, 1250);
+        timers.push(window.setTimeout(() => { gallery.dataset.phase = 'loading'; }, 660));
+        timers.push(window.setTimeout(ready, 1250));
       }, { threshold: 0.18 });
+      gallery.dataset.phase = 'waiting';
+      screen.addEventListener('focusin', ready);
       observer.observe(screen);
     } else {
       gallery.dataset.phase = 'ready';
@@ -964,6 +974,8 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
   [data-phase='waiting'] .boot, [data-phase='boot'] .boot { display:grid }
   [data-phase='boot'] .boot i { animation:load-meter 600ms steps(12) both }
   @keyframes load-meter { from { clip-path:inset(0 100% 0 0) } }
+  /* While the shell draws in, the pointer waits for it (the boot screen covered it until now). */
+  [data-phase='loading'] .screen { pointer-events:none }
   [data-phase='loading'] .icons { animation:shell-in 180ms 70ms both }
   [data-phase='loading'] .taskbar { animation:shell-in 180ms 180ms both }
   [data-phase='loading'] .workspace { animation:shell-in 210ms 330ms both }

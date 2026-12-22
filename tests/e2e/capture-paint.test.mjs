@@ -1,18 +1,21 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import { BASE_URL, launchBrowser } from './support.mjs';
+import { BASE_URL, launchBrowser, watchErrors } from './support.mjs';
 import { VIEWPORTS } from './gallery-geometry.mjs';
 
 describe('Retro desktop document tools', () => {
   let browser;
   before(async () => { browser = await launchBrowser(); });
   after(async () => { await browser?.close(); });
+  // Every visit also fails on an uncaught exception or console error from the page.
   const visit = async (run, options = {}) => {
     const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',...options});
+    const watch = watchErrors(page);
     try {
       await page.goto(BASE_URL + '/en/projects/fabrica-ecommerce#capturas');
       await run(page);
+      assert.deepEqual(watch.errors, []);
     } finally { await page.close(); }
   };
   const launch = (p, id) => p.locator('.icons [data-launch="'+id+'"]').click();
@@ -98,8 +101,54 @@ describe('Retro desktop document tools', () => {
     assert.equal(await menu.getAttribute('aria-expanded'),'false');
   }));
 
+  /**
+   * Where a press lands on the fixed 480×272 bitmap: the centre of the marked pixels, against the
+   * pointer's position scaled from the canvas box. The pencil's 3px dot puts its centre within a
+   * pixel and a half of the target, at any CSS scale.
+   */
+  const pressAt = async (p, positions, press) => {
+    const canvas = p.locator('[data-paint] canvas');
+    const results = [];
+    for (const [fx, fy] of positions) {
+      await command(p, 'Edit', 'clear');
+      const b = await canvas.boundingBox();
+      await press(b.x + b.width * fx, b.y + b.height * fy);
+      results.push(await canvas.evaluate((c, [fx, fy]) => {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        const paper = [d[0], d[1], d[2]];
+        let sx = 0, sy = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] === paper[0] && d[i + 1] === paper[1] && d[i + 2] === paper[2]) continue;
+          const k = i / 4;
+          sx += k % c.width + 0.5;
+          sy += Math.floor(k / c.width) + 0.5;
+          n++;
+        }
+        return { n, x: sx / n, y: sy / n, tx: fx * c.width, ty: fy * c.height };
+      }, [fx, fy]));
+    }
+    for (const { n, x, y, tx, ty } of results) {
+      assert.ok(n > 0, 'the press marks the paper');
+      assert.ok(Math.abs(x - tx) <= 1.5 && Math.abs(y - ty) <= 1.5, `drawn at (${x.toFixed(1)}, ${y.toFixed(1)}), pointer at (${tx.toFixed(1)}, ${ty.toFixed(1)})`);
+    }
+  };
+  const SPOTS = [[0.1, 0.15], [0.5, 0.5], [0.85, 0.8]];
+
+  test('a click marks the bitmap pixel under the pointer, in the normal and the maximized window', () => visit(async p => {
+    await launch(p, 'paint');
+    await pressAt(p, SPOTS, (x, y) => p.mouse.click(x, y));
+    await p.locator('[data-window="paint"] [data-act="max"]').click();
+    await pressAt(p, SPOTS, (x, y) => p.mouse.click(x, y));
+  }));
+
+  test('a tap marks the bitmap pixel under the finger on a phone', () => visit(async p => {
+    await launch(p, 'paint');
+    await pressAt(p, SPOTS, (x, y) => p.touchscreen.tap(x, y));
+  }, {viewport:{width:390,height:844},hasTouch:true}));
+
   test('navigation boots the desktop once and preserves the console session on return', async () => {
     const page = await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'no-preference'});
+    const watch = watchErrors(page);
     try {
       await page.goto(BASE_URL+'/projects/dashboard-bling');
       const gallery = page.locator('[data-gallery]');
@@ -118,6 +167,7 @@ describe('Retro desktop document tools', () => {
       await gallery.scrollIntoViewIfNeeded();
       assert.deepEqual(await page.evaluate(()=>window.desktopPhases),['boot','loading','ready']);
       assert.match(await page.locator('[data-console] [role="log"]').innerText(),/teste/);
+      assert.deepEqual(watch.errors, []);
     } finally { await page.close(); }
   });
 

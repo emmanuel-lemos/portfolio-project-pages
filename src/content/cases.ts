@@ -8,11 +8,14 @@
  * Fixtures (fictional cases for development and tests) are added only in `astro dev` and in the
  * `fixtures` build mode (`pnpm build:fixtures`); a production build never contains them.
  */
+import { pixelIconNames } from '../art/icons';
+import { logoNames } from '../art/logos';
 import { pixelSupports } from '../art/pixels';
 import { contactLabels, caseSectionIds, locales, type SectionId } from '../i18n';
 import { dashboardBling } from './projects/dashboard-bling';
 import { fabricaEcommerce } from './projects/fabrica-ecommerce';
 import type { CaseContent, CaseStudy, FixtureCase } from './types';
+import { iconIssues, pipelineIssues, resultsIssues } from './validation';
 
 export type * from './types';
 
@@ -21,12 +24,13 @@ export const withFixtures = import.meta.env.DEV || import.meta.env.MODE === 'fix
 
 // Imported only when needed, so a production build neither renders nor bundles them (nor their images).
 const fixtures: FixtureCase[] = withFixtures
-  ? await Promise.all([import('./fixtures/sample-case'), import('./fixtures/sample-galleries')]).then(([{ sampleCase }, { sampleGallery2, sampleGallery6, sampleGallery12, sampleGalleryMixed }]) => [
+  ? await Promise.all([import('./fixtures/sample-case'), import('./fixtures/sample-galleries'), import('./fixtures/sample-cardinality')]).then(([{ sampleCase }, { sampleGallery2, sampleGallery6, sampleGallery12, sampleGalleryMixed }, { cardinalityCases }]) => [
       sampleCase,
       sampleGallery2,
       sampleGallery6,
       sampleGallery12,
       sampleGalleryMixed,
+      ...cardinalityCases,
     ])
   : [];
 
@@ -70,6 +74,12 @@ function validateCase<T extends CaseStudy | FixtureCase>(study: T, sections: rea
     if (RESERVED_WINDOW_IDS.includes(id)) fail(`screenshot id "${id}" is reserved by the desktop`);
   }
   if (new Set(shots.map(({ id }) => id)).size !== shots.length) fail('two screenshots share an id');
+  // Icons resolve in their registries; Architecture stages and Results hold together in every language.
+  const registry = { icons: new Set<string>(pixelIconNames), logos: new Set<string>(logoNames) };
+  const issues = locales.flatMap((locale) => iconIssues(study.content[locale] ?? {}, locale, registry));
+  if (sections.includes('arquitetura')) issues.push(...pipelineIssues(Object.fromEntries(locales.map((locale) => [locale, study.content[locale]?.architecture?.pipeline]))));
+  if (sections.includes('resultados')) issues.push(...locales.flatMap((locale) => resultsIssues(study.content[locale]?.results, locale)));
+  if (issues.length) fail(issues.join('; '));
   // Contact sets its question, its choices and its window title in the pixel font.
   for (const locale of locales) {
     const contact = study.content[locale].contact;
@@ -113,18 +123,10 @@ export function validatePublishedCase(study: CaseStudy): CaseStudy {
     if (!content.title?.trim() || !content.description?.trim()) fail(prefix + 'title and description');
     if (!content.hero.log?.title?.trim() || !content.hero.log.lines?.length) fail(prefix + 'hero.log with a title and lines');
     if (!content.hero.stack?.items?.length) fail(prefix + 'hero.stack.items');
-    const pipeline = content.architecture.pipeline;
-    if (!pipeline?.items?.length || !pipeline.items.some(({ id }) => id === pipeline.defaultId)) {
-      fail(prefix + 'architecture.pipeline with stages and a valid defaultId');
-    }
-    if (new Set(pipeline.items.map(({ id }) => id)).size !== pipeline.items.length) fail(prefix + 'architecture.pipeline with unique stage IDs');
+    // Stage IDs, the default stage and the Results contract are checked by validateCase above.
     if (!content.problem.points?.length) fail(prefix + 'problem.points');
     if (!content.solution.steps?.length) fail(prefix + 'solution.steps');
     if (!content.implementation.cards?.length) fail(prefix + 'implementation.cards');
-    if (!content.results.checks?.length || !content.results.figures?.length ||
-        !content.results.terminal?.command?.trim() || !content.results.terminal.status?.length) {
-      fail(prefix + 'results with checks, a readout, and terminal display content');
-    }
   }
   return study;
 }

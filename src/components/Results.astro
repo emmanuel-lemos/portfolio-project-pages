@@ -15,6 +15,8 @@ interface Props {
 const { content, locale } = Astro.props;
 const term = chrome[locale].resultsTerminal;
 const total = content.checks.length;
+// Figures are optional: without verified numbers the readout is the checks alone, with no empty pane.
+const figures = content.figures ?? [];
 ---
 
 <Section id="resultados" labelledby="resultados-title" class="results">
@@ -48,7 +50,7 @@ const total = content.checks.length;
             }
           </ul>
 
-          <div class="readout">
+          <div class:list={['readout', { 'readout--checks': !figures.length }]}>
             <div class="checks-pane">
               <p class="pane-label" aria-hidden="true">{term.checks}</p>
               <ul class="checks">
@@ -66,22 +68,24 @@ const total = content.checks.length;
               </ul>
             </div>
 
-            <div class="figures-pane">
-              <p class="pane-label" aria-hidden="true">{term.figures}</p>
-              <ul class="figures">
-                {
-                  content.figures.map(({ value, label }) => (
-                    <li class="figure">
-                      <span class="value">
-                        <span class="print" aria-hidden="true">{value}</span>
-                        <span class="ink">{value}</span>
-                      </span>
-                      <span class="figure-label">{label}</span>
-                    </li>
-                  ))
-                }
-              </ul>
-            </div>
+            {
+              figures.length > 0 && (
+                <div class="figures-pane">
+                  <p class="pane-label" aria-hidden="true">{term.figures}</p>
+                  <ul class="figures" style={figures.length === 3 ? undefined : `--figure-cols: ${Math.min(figures.length, 3)}`}>
+                    {figures.map(({ value, label }) => (
+                      <li class="figure">
+                        <span class="value">
+                          <span class="print" aria-hidden="true">{value}</span>
+                          <span class="ink">{value}</span>
+                        </span>
+                        <span class="figure-label">{label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            }
           </div>
 
           <div class="statusbar">
@@ -396,7 +400,10 @@ const total = content.checks.length;
   }
 
   /* ---------- Readout ---------- */
-  /* Phones: the figures lead, as a strip of three, above the checks. The readout is the raised region. */
+  /*
+   * Phones: the figures lead, as a strip (three per row at most), above the checks. The readout is the
+   * raised region. A case without figures shows the checks alone.
+   */
   .figures-pane {
     order: -1;
     border-bottom: 1px solid var(--line);
@@ -405,7 +412,7 @@ const total = content.checks.length;
 
   .figures {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--figure-cols, 3), minmax(0, 1fr));
     gap: 12px;
   }
 
@@ -602,6 +609,11 @@ const total = content.checks.length;
   @media (min-width: 640px) {
     .readout {
       grid-template-columns: minmax(0, 1fr) minmax(132px, auto);
+    }
+
+    /* Checks only: they take the whole readout, so no empty column is left beside them. */
+    .readout--checks {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .figures-pane {

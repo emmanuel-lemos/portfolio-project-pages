@@ -7,6 +7,7 @@ import tearTopFibre from '../assets/art/sheet-tear-top-fibre.svg?url';
 import tearTop from '../assets/art/sheet-tear-top.svg?url';
 import type { ProblemContent } from '../content/cases';
 import PixelIcon from './art/PixelIcon.astro';
+import { cardGrid } from './card-grid';
 import Headline from './Headline.astro';
 import Section from './Section.astro';
 
@@ -15,6 +16,9 @@ interface Props {
 }
 
 const { content } = Astro.props;
+// Desktop rows of up to three panels at their three-up width (see card-grid.ts); three is the default.
+const grid = cardGrid(content.points.length, 3);
+const gridStyle = [grid.columns !== 3 && `--cols: ${grid.columns}`, grid.remainder && `--tracks: ${2 * grid.columns}`].filter(Boolean).join('; ') || undefined;
 const masks = [
   `--tear-top: url("${tearTop}")`,
   `--tear-top-fibre: url("${tearTopFibre}")`,
@@ -54,10 +58,19 @@ const masks = [
     <p class="lead">{content.intro}</p>
   </div>
 
-  <ul class="points">
+  <ul
+    class="points"
+    style={gridStyle}
+    data-narrow={grid.columns < 3 ? '' : undefined}
+    data-centred={grid.remainder ? '' : undefined}
+  >
     {
-      content.points.map(({ icon, title, text }) => (
-        <li class="point">
+      content.points.map(({ icon, title, text }, i) => (
+        <li
+          class="point"
+          data-row-start={grid.remainder && i === grid.lastRowStart ? '' : undefined}
+          style={grid.remainder && i === grid.lastRowStart ? `--row-start: ${grid.columns - grid.remainder + 1}` : undefined}
+        >
           <PixelIcon name={icon} class="icon" />
           <h3>{title}</h3>
           <p>{text}</p>
@@ -177,10 +190,11 @@ const masks = [
     text-wrap: pretty;
   }
 
-  /* ---------- The three panels (unchanged) ---------- */
+  /* ---------- The panels: stacked, then rows of up to three on desktop ---------- */
   .points {
+    --gap: clamp(28px, 2.6vw, 40px);
     display: grid;
-    gap: clamp(28px, 2.6vw, 40px);
+    gap: var(--gap);
     margin-top: var(--stack-gap);
     padding: 0 12px 12px 0;
     list-style: none;
@@ -264,7 +278,28 @@ const masks = [
     }
 
     .points {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    }
+
+    /*
+     * Fewer than three columns (one or two panels, or four as two by two): the panels keep their
+     * three-up width and the rows keep the intro's left edge. The 12px is the prints' padding.
+     */
+    .points[data-narrow] {
+      max-width: calc(var(--cols) * (100% - 12px - 2 * var(--gap)) / 3 + (var(--cols) - 1) * var(--gap) + 12px);
+    }
+
+    /* An incomplete last row sits centred under the full ones (half-width tracks, two per panel). */
+    .points[data-centred] {
+      grid-template-columns: repeat(var(--tracks), minmax(0, 1fr));
+    }
+
+    .points[data-centred] > .point {
+      grid-column: span 2;
+    }
+
+    .points[data-centred] > [data-row-start] {
+      grid-column: var(--row-start) / span 2;
     }
   }
 
