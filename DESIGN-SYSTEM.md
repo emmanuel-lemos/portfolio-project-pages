@@ -35,7 +35,7 @@ lettering are reproduced.
 | `--charcoal` | `#1c1c1c` | cropped ghost type |
 | `--gray-700 / 500 / 300` | `#4d4d4d / #8c8c8c / #c2c2c2` | dividers, muted labels |
 | `--chrome / -hi / -lo` | `#d4d4d4 / #fff / #7a7a7a` | window chrome bevels |
-| `--accent-bg` | violet (default), `#000` on the violet sheet | headline accent slab |
+| `--heading-highlight-fill` | violet (default), black on the Problem poster | solid heading highlight |
 | `--ending-haze` | violet at 5% | the ending's haze: Results drifts into it, Contact holds it |
 
 Contrast: white on violet 6.4:1 (so violet surfaces carry white type); violet on black 3.3:1
@@ -68,7 +68,7 @@ the brand, not a character: the Contact room, the portrait, the Problem poster a
 their own cats.
 
 **Section surfaces:** `Section tone="ink"` (default) or `tone="violet"`, the brand sheet: white
-type, black accent slabs. Only Problem is a violet sheet (the black-cat artwork, whose ground is the brand violet).
+type and black heading bands over the darkened black-cat poster.
 
 ## 3. Typography
 
@@ -79,10 +79,10 @@ type, black accent slabs. Only Problem is a violet sheet (the black-cat artwork,
 | Machine | **Space Mono** 400/700 | buttons, window titles, labels, logs; every header label (back link, nav items, dropdown, language, contact, mobile menu) at 700 / 0.875rem |
 | Pixel | own 5×7 font + grids (`src/art/`) | decorative drawings; the Contact dialogue's question, choice labels and window title (real text visually hidden beside each) |
 
-**Headline fitting** (`Headline.astro`): each headline is its own container and is sized by its
-longest line, `clamp(--headline-min, 100cqi / fit, --headline-max)`, so lines never re-wrap on
-desktop. Accent runs are inline slabs (`box-decoration-break: clone`). Plain lines stack above
-slab lines.
+**Headline fitting** uses the longest authored line to size the display title within its column.
+The Hero sizes its main lines and highlighted line separately. The solid violet highlight follows
+runs marked accent with room for accents and punctuation. Implementation centers both title lines.
+Contact uses the same highlight with pixel lettering.
 
 ## 4. Halftone — one screen
 
@@ -102,8 +102,8 @@ The SVG version (`halftone-screen.svg`) uses the same
 | --- | --- |
 | Problem | the offset shadow of each white panel (black dots on violet) |
 | Results | the misregistered second print of each readout figure (violet dots) |
-| Section titles | the band under each headline tape (see Tape break) |
-| Architecture | the plate behind the pipeline console, stepped past its violet print, notched top-left, 60% |
+| Purple heading highlights | the small offset behind the heading fragment |
+| Architecture | the original plate behind the pipeline console |
 Removed in round 2: the Hero's halftone corner, the Problem sheet's dot corner, the Contact
 size-ramp bloom, the dot grid behind the pipeline rail, and the unused grain texture. Removed in
 Contact V3: the plate behind the Contact dialog (the pixel-art room carries that section).
@@ -139,37 +139,13 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
   pointer print, or the halftone screen), so patterns stay square. A white fibre layer
   sits behind. Currently unused on the page (kept for reuse): the hero band and the Implementation
   card band were both retired.
-- **Tape break** (`tape-break.svg` + `tape-break-left.svg`, 5×10 cells): the two ends of a violet
-  slab breaking into square blocks (the hero tape end's language, finer: about 9px per block at
-  headline size); the left end is the right one mirrored with its rows rotated by three, so the
-  ends never read as a reflection. The **section-title tape** (`Headline` with `tape`): used on the
-  accent run of the Solution, Screenshots, Architecture, Implementation and Results headlines
-  (Contact's question is dialogue text since Contact V3: its accent run is a plain slab). Three background layers (left break, right break, solid violet between) on an
-  inline-block run, plus a violet halftone print (`--screen-violet`) under the solid part as
-  `::before`; the fit estimate counts the pixel ends (+1.3em). A tape never wraps
-  (`white-space: nowrap`), on any screen: a wrapped tape lost an end per piece and read as broken.
-  On phones tape headlines may shrink to 1.375rem instead, and the fit (which counts the tape's
-  line) always finds a size at which it fits; measured with no wrap and no overflow at 320–1440px,
-  PT and EN. The same break also exists in ink (`tape-break-ink.svg`, `tape-break-left-ink.svg`)
-  for the Problem tapes. Replaced the stretched `rip-h-highlight.svg` tear (retired: it distorted
-  with the line's aspect ratio).
 - **No section tags or chips** (round 29): the mono section labels over the headlines (a violet
   pixel + the nav label) and the technology tag chips in the pipeline panel were removed; the
   page relies on the headlines themselves. Don't reintroduce label clusters or badge rows.
-- **Title system**: headline with tape (or a title bar) → lead. Left-aligned leads carry a 3px
-  violet rule on their left (Solution, Architecture, Results, and the Problem lead's black
-  panel; Contact's line is part of its dialogue box); the centred Implementation lead does not; the Screenshots section has no section lead
-  (each capture window carries its own description). The one deliberate exception is the
-  Screenshots title, a terminal prompt in the pixel font (see Screenshots).
-- **Plain slab** (no tape): the Summary only: one violet band on the accent line, padding
-  `0.06em 0.14em` at line-height 1, `inline-block`, 0.1em under the first line, hanging left by
-  its padding so both lines' capitals share one edge.
-- **Problem's black tapes** (round 29): every headline line is a tape built exactly like the
-  violet ones, in black: the same padding (`0.08em 0.58em 0.04em`), the ink breaks at both ends,
-  the solid black between them, 0.12em between lines, never wrapping (`Headline tapedLines`: the
-  fit counts the ends on every line). The last line carries the violet halftone print, as the
-  violet tapes do (ink vanished into the cat's fur). The lead is one black panel with the violet
-  lead rule.
+- **Title system** uses white display type and a softly rounded violet highlight. Problem uses a
+  black heading bands over the poster. The Screenshots title is a terminal prompt in the pixel font.
+  Left-aligned leads in Problem, Solution, Architecture and Results carry a violet rule.
+  The Implementation lead is centered.
 - **Pixel bits** (connectors): 4px square bits every 8px, the one way the page draws a
   connection: the Solution pipe (vertical, violet over a grey track of the same bits), the
   Implementation bus (horizontal, behind the row of windows). Never a solid rule or a dashed
@@ -207,21 +183,24 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
   skyline, eases off over 9 rows and stops below 4%, so no lone cell strays from the band. Tiles of
   240 × 12 cells, periodic, repeated along the band at a whole pixel size per cell (6px, 8px from
   640px); different seeds per side, so the edges never mirror. No second, finer grain.
-- **Tape end** (`tape-end.svg`): a 4×6 bitmap, the hero headline's violet tape breaking into blocks
-  where it stops. Stretched to the tape's height.
+
 - **Pointer** (`CURSOR`): an 11×17 arrow with an ink outline, a halftone body and a white sticker
   border.
 
 ## 7. Components
 
+- **Heading highlights**: purple title fragments use small stepped corners and a shallow offset
+  of the existing violet halftone. The face and backing are positioned behind the text without
+  changing its line box. Contact uses the same treatment on the dialogue title. Problem uses
+  solid black title bands.
 - **Window**: retro OS frame with pixel controls. Used for the Summary facts, the gallery frames,
   the hero image viewer and log, the pipeline console, the Implementation popups, the
   Results terminal and the Contact dialog. An empty `title` leaves a bare title bar (controls only). `decorativeTitle` hides the
   title text from screen readers. The controls are decorative unless the caller fills the
   `controls` slot with real buttons (the gallery windows' maximize and close).
 - **Buttons**: square slabs with a hard 4px offset, a pixel glyph and a press-into-shadow state.
-  The Hero CTA is the one variant: face and white print cut with pixel corners (two 4px steps),
-  the arrow in its own black key; hover/focus swap face and print as everywhere else.
+  Hero and Contact CTAs keep their stepped faces and solid offset prints. Hover and focus
+  invert the face and print, and pressing closes the offset.
 - **Stack band** (Hero foot): the seam between the hero and the Summary. A full-bleed rail
   (`--stack-band` tall: 76px, 84px from 1024px) on `--surface-raised` (black lifted towards violet,
   solid, no gradient), closed by a 1px violet rule on top and a 1px `--line` below. It lists the
@@ -250,22 +229,11 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
     the same keys with mono file names (`picture` for captures; `spider.exe` with the `spider`
     glyph, 11×12, drawn from the user's spider reference: front legs raised, back legs down, a
     teardrop body). File names break only after a hyphen or before the extension.
-  - **Windows**: one per capture, complete in itself (file name in the title bar; the image, which
-    opens the full-screen viewer; context, title, description). Real controls: minimize,
-    maximize/restore (glyph `restore` while maximized; double-click the title bar too), close.
-    Inactive windows are dark (charcoal bar, grey frame); the active one is the site's active
-    window (violet frame and bar, white print) and sits on top. ≥1200: one row, the lead
-    `clamp(38%, --lead-fit, 52%)` wide (`--lead-fit` = the height left for its image at 16:9),
-    the other two stepped down by `--stagger` and twice that, like windows left open; 640–1199
-    lead across, two below; phones stacked. Two captures: an even pair, each as wide as half the
-    row but never wider than the lead may be, centred, the second stepped down. Any image shape
-    shows whole: the picture area is 16:9 and the image is contained (letterboxed on black), the
-    viewer shows it at its own proportions. Four or more captures: a cascade, every window one
-    title bar (34px) below the last and stepped right by up to 112px across the desktop, the
-    newest in front; width 380px to 52% on desktops (as large as still fits the screen), about
-    72% on tablets, nearly full on phones. Minimized/closed windows keep their slot (no shift).
-    Maximized: over the whole desktop, image as tall as it fits, caption beside it (≥768); on
-    narrow screens maximize opens the viewer instead.
+  - **Windows** tile in a fixed workspace using source image proportions. The first capture is
+    prominent when space permits. Hover and keyboard focus float a contextual preview over the
+    desktop. Maximizing opens a larger image and a compact dark terminal meeting the image frame. On
+    narrow workspaces the terminal stacks below. Closed and minimized captures keep their slots.
+    Restore and Escape return focus to the opening control.
   - **Taskbar**: raised violet-black bar under a 2px violet rule: the start button (violet,
     `</>` glyph, white print; pressed = white), one button per open window (violet when active,
     dashed while minimized; icon-only on phones), and the tray (a violet 9×9 pixel clock + the
@@ -273,17 +241,14 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
     folders, each opening a submenu of its files beside the menu (in place, indented, on phones):
     hover (with a pause before closing or switching), click/tap, or keys (arrows, Right/Left,
     Enter, Escape one level at a time). It closes on Escape, on outside click and on leaving it.
-    Phones: the taskbar's buttons scroll sideways when there are many.
+    Phones use two fixed taskbar rows of icon buttons.
   - **Motion** (WAAPI, eased, never stepped): open = the old-OS zoom outline (white over violet)
     travels from the icon (or start button) to the window in 260ms, then the window draws in from
     its title bar down (220ms); minimize = the window shrinks into its taskbar button (240ms,
     ease-in); restore = it grows back out of it (260ms, ease-out); close = a 140ms fade, then the
-    outline folds back into its icon (200ms); maximize/restore = the outline travels between the
-    two frames (200ms). A window the visitor opens scrolls into view if it is off screen. First
-    arrival: the captures open one after another out of the Screenshots folder (200ms, then 280ms
-    apart for three, closer for more: about 1.4s in all) and the lead (row) or the newest
-    (cascade) ends active; a window the visitor opened or picked meanwhile stays in front. The
-    markup ships them open, so no JS, reduced motion or an already-visible desktop = no run.
+    outline folds back into its icon (200ms). Folder and game maximize/restore use the outline
+    between frames (200ms). On first arrival the already-open captures receive a brief opacity
+    animation. It keeps their position and leaves the active window in the visitor's control.
   - **Spider Solitaire** (`src/scripts/spider.ts`, loaded with a dynamic import the first time its
     window opens; ~15KB): 104 cards in one, two or four real suits (spades; + hearts; + clubs and
     diamonds), switched by the `Naipes n` / `Suits n` button, which deals a new game; one suit by
@@ -300,12 +265,9 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
     #1a0028 inside a black edge and violet rim, the big spider (`spider-lg`, 17×17, the reference
     drawn larger) in a black window. The win panel carries the same spider in violet. Its window: 960px wide beside the icons (full width on phones), capped to the
     screen's height. The game's words live in `chrome.ts` (`gallery.spider`).
-  ≥1200 the section fits the screen below the header: 1920×1080 869/984px, 1440×900 731/804,
-  1366×768 669/672. The viewer is unchanged: the capture maximized over the page, violet title bar
-  (file name, "n de 3", close key), black body, violet prev/next keys, white print.
 - **Results**: one compact `terminal` window beside a left-aligned headline and lead, read in a
   single view (≈620px tall at 1440; vertical padding `--section-pad-fit` ≥1200, so it also fits
-  1366×768). Title: tape headline, ruled lead. Title bar: just `terminal`, like every other
+  1366×768). Title: highlighted headline, ruled lead. Title bar: just `terminal`, like every other
   window's (the pixel clock there was removed in round 31: the cursor and the lights already show
   a run). Inside: the command `./resultados --resumo` (EN
   `./results --summary`) on the raised surface (violet `$`,
@@ -329,12 +291,11 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
   checked and the button stays hidden. The panel's own words live in `chrome.ts`. Layout: headline | panel
   from 1200px; headline across, lead | panel from 900px; stacked below, where phones put the
   figures first as a strip of three.
-- **Implementation**: a static showcase. Centred tape headline and lead (one line ≥1200),
-  then four popup Windows (bare grey title bars, a second frame stacked behind each, drawn as a
-  2px violet outline; it used to be grey): 4 in a row
+- **Implementation**: a static showcase. Centred headline and lead (one line ≥1200),
+  then four popup Windows with bare grey title bars and a second violet outline: 4 in a row
   ≥1200, 2×2 ≥640, stacked below. `timelineLabel` is only the list's accessible name (the visible
-  dashed-rule label was removed). Each window: a violet icon key with a white rim and small white
-  print (56px; 48px under 960px of height, 40px under 820px), the title, the explanation, and the
+  dashed-rule label was removed). Each window has a violet icon key with a white rim and print
+  (56px, 48px under 960px of height), a title, an explanation, and the
   numbered step log on a violet rule pinned to the bottom so the logs line up. No motion: the
   completion run moved to the Solution. ≥1200 it fits one view below the header (padding
   `--section-pad-fit`, a tighter inner rhythm on screens under 960px and 820px tall): measured
@@ -360,7 +321,7 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
 - **Contact scene** (Contact V3, the closing RPG scene; art: Contact Art v2, `src/assets/contact/`,
   the art pack's four runtime PNGs copied byte for byte): one centred application window,
   `contato.exe` / `contact.exe` (i18n `contactApp`), the page's last active window (violet frame
-  and title bar, a 4px black ring, a 10px violet print). Its body is the **room** (the black cat at
+  and title bar, a 4px black ring, and a 10px solid violet print). Its body is the **room** (the black cat at
   the computer at night, 320 × 180) and, laid over the room's lower edge, the **dialogue box**: one
   pixel panel, a 2px violet frame with 3px stepped corners on `--surface-raised`, drawn as layers
   (`::before`/`::after` clip-paths) so nothing inside is clipped. It overlaps the room by
@@ -387,7 +348,7 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
     drawing, so the line wraps between words (the spaces are zero-width wrap points; the word gap
     is one glyph, 6 units). The accent run is the highlighted reply: a violet slab 3 units beyond
     the glyphs, black second print; each word carries its piece of the slab and the pieces meet
-    across the gaps; only the run's ends step in (background layers, never a clip). A wrapped
+    across the gaps with softly rounded outer ends. A wrapped
     run's inner piece starts square. **Line**: mono 0.9375rem,
     `--text-body`, up to 68ch, after a short violet pixel rule (three 4px bits). In the 3×
     window the text column takes everything right of the portrait (about 680px), with no
@@ -556,19 +517,18 @@ panel padding are a little tighter; type sizes are unchanged.
 
 | Section | Intensity | One idea |
 | --- | --- | --- |
-| Hero | loud | poster headline: two big white lines and a smaller tape line, a violet band bleeding in from the page's left edge, climbing behind the foot of the line above and breaking into blocks at its end, with the accent run on a black slab inside it; the dashboard as an opened image window with a violet print cut with pixel corners; hanging `pipeline.log` (the active window); at its foot the violet stack band (pixel-art logos, slow loop, both edges dissolving in blocks) carries the page into the Summary |
+| Hero | loud | Large display title and smaller violet highlight on the left, image window and overlapping terminal on the right, technology marquee at the foot |
 | Summary | quiet | properties window; the headline's second line on one clean violet band |
-| Problem | bold | the black-cat poster sheet, hand-torn; eyes as the focal point; type on black slabs; white panels with halftone shadows |
+| Problem | bold | the black-cat poster sheet, hand-torn; eyes as the focal point; white title on black bands; white panels with halftone shadows |
 | Solution | focused | a pipeline activating: violet chips on a violet pipe, lighting one by one on first view |
 | Screenshots | product | a small desktop of our own under a pixel terminal title: two folders (the captures, the games), the capture windows (minimize, maximize, close), a taskbar with a start menu of submenus, and Spider Solitaire |
 | Architecture | focused | story + the interactive pipeline console mounted on a notched violet halftone plate |
-| Implementation | technical | centred headline on a pixel-ended violet tape, four static popup windows |
+| Implementation | technical | centered headline with a violet highlight, four static popup windows |
 | Results | editorial | headline beside a compact terminal: status lights, pixel checkboxes, a 1 / 3 / 3 readout, replayable check |
 | Contact | playful | the closing RPG scene: a `contato.exe` window with the pixel-art room (the black cat at the computer, the project on its monitor) and a dialogue box (portrait, question, line, two choices); a near-black violet field whose soft `</>` wallpaper stays off the art and settles into a faint floor that runs on into the dark colophon |
 
 ## 9. Motion
 
-- One orchestrated load moment: the Hero accent slab (black, inside the tape) slips twice, then holds.
 - One scroll moment, once: the Solution pipe activates stage by stage (~1.85s) the first time
   it scrolls into view (see Solution process).
 - One scroll moment, replayable: the Results terminal runs its check (~2.4s) when it scrolls into

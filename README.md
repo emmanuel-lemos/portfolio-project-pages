@@ -3,7 +3,7 @@
 Project Pages renders the portfolio's case studies at `https://projects.emmanuellemos.dev`
 (`/projects/{slug}` in Portuguese, `/en/projects/{slug}` in English). It is its own application
 and deployment: the main portfolio (`https://emmanuellemos.dev`) is a separate app that only links
-here. Dashboard Bling is the first case; others are added as content (see "Adding a case study").
+here. Dashboard Bling and Fábrica Ecommerce are registered cases (see "Adding a case study").
 
 Stack: Astro 7 (static output), TypeScript, plain CSS, Lenis (smooth anchor scrolling), sharp
 (images); tests with Node's test runner and `playwright-core`. The identity is hacker-zine /
@@ -55,7 +55,7 @@ src/
   components/     One component per section + Window chrome, Headline, Section, header/footer
   components/art/ Inline artwork components (PixelText, PixelIcon, PixelLogo, TornEdge, TornStrip, RipBand)
   content/
-    types.ts      The case-study content model (every section optional)
+    types.ts      The case-study content model (published case and fixture contracts)
     cases.ts      The registry: published cases (+ fixtures in dev/fixture builds) and build-time validation
     projects/     One module per published case (dashboard-bling.ts)
     fixtures/     Fictional cases for development and tests only (sample-case.ts)
@@ -82,52 +82,45 @@ docs/MIGRATION.md       Astro migration: legacy routes, Vercel routing/SEO, rele
   localized prompt plays a stepped violet exit and opens a random published case in the same
   language. Reduced motion opens the case immediately. `/` sends visitors to the Dashboard Bling page (a 307 in
   `vercel.json`, a meta-refresh page from `redirects` in `astro.config.mjs` on local servers;
-  there is no project index yet). Revisit it before a second case is published.
-- **One template.** `CaseStudy.astro` renders the sections a case lists in `sections`, in that
-  order, inside `CaseLayout.astro` (metadata, header, footer, smooth scroll). The header's
-  navigation, the language switch and the canonical/alternate URLs all come from the slug and the
-  section list.
-- **Sections.** Shared, content-driven: Hero (`visao-geral`; its log window is optional), Summary
-  (`resumo`), Screenshots (`capturas`, the mini desktop, any number of captures), Architecture
-  (`arquitetura`, the pipeline selector, with an optional external link), Implementation
-  (`implementacao`), Contact (`contato`). Content-driven but designed around Dashboard Bling:
-  Problem (`problema`, the torn poster; its crop is tuned for the cat artwork), Solution
-  (`solucao`, the four-stage animated pipe), Results (`resultados`, the animated terminal). A case
-  without a section never renders or loads that section's script.
-- **The mini desktop** (`Gallery.astro`) is built from the case's `screenshots`: two folders on
-  the desktop, Screenshots (the case's files) and Games (`spider.exe`); the same two as Start
-  submenus; one window, taskbar entry and viewer slide per capture. Three captures sit in a row
-  (Dashboard Bling's composition), two as an even centred pair; four or more cascade, one title
-  bar apart and stepped right
-  (pure CSS: all windows in one grid cell, offsets from their index), so every window's name and
-  controls stay reachable. On first view the captures open one by one out of the Screenshots
-  folder (about 1.4s whatever their number); a window the visitor opens or picks meanwhile stays
-  in front. Spider Solitaire loads only when first opened; closing its window keeps the game.
+  there is no project index yet).
+- **One template.** `CaseStudy.astro` renders the canonical sequence inside `CaseLayout.astro`.
+  The layout owns the header, footer, metadata, and smooth scroll. The section sequence drives
+  navigation, and the slug drives the locale switch and canonical and alternate URLs.
+- **Sections.** Every published case includes Hero with its marquee and overlapping terminal,
+  Summary, Problem with the shared cat poster and torn edges, Solution, the screenshot desktop,
+  interactive Architecture, Implementation, the Results terminal, and Contact. Fictional
+  fixtures use a separate contract to exercise isolated sections.
+- **The mini desktop** (`Gallery.astro`) tiles proportional captures inside a viewport-sized
+  workspace. An edge-aware preview appears on hover or keyboard focus. Focused images meet a
+  compact dark context terminal at the frame edge on desktop. Narrow layouts stack the
+  context below the image. The folders, Start, taskbar and Spider Solitaire share the window
+  controller.
+- **Technology icons.** Hero stack entries reference IDs from `src/art/logos.ts`. The marquee
+  renders the registry's neutral pixel art and swaps each layer to its brand palette on hover
+  and keyboard focus.
 - **Contact** (`Contact.astro`) is the closing RPG scene: a `contato.exe` window holding the cat's
   room (Contact Art v2) and a dialogue box with the cat's portrait, the case's `contact.headline`
   as the question, `contact.lead` as its line, and the two choices (links to the portfolio). The
   room and portrait are four-frame sprite sheets animated in CSS (stills with reduced motion).
   The monitor shows the case's hero image as it is, set into the screen's rectangle (the same
   file the hero loads); `contact.monitor` picks another image or `false` for a blank screen. The scene itself is
-  shared (`content/contact-scene.ts`); `CaseStudy.contactScene` can replace it for one case.
+  shared (`content/contact-scene.ts`).
 - **External link.** The Architecture section's call to action is the case's `resource`
   (`{ type, url, label?, icon? }`): `github`, `behance`, `documentation`, `live` or `external`.
   The type picks the default label (`resourceLabels` in `i18n.ts`, PT and EN) and glyph (code,
   picture, page, screen, arrow); `label`/`icon` override them. No `resource`, no link.
-- **Validation.** `validateCase` stops the build when a listed section has no content in a
-  language, a slug is malformed or registered twice, a section has no component (`aprendizados`
-  is reserved), a screenshot id is malformed, repeated or reserved (`spider`, `folder-shots`,
-  `folder-games`), or the resource URL is not an absolute http(s) URL.
+- **Validation.** The published schema requires every section in both languages. Registry
+  validation checks missing content, mandatory Hero and Results elements, pipeline stages,
+  malformed or duplicate slugs, reserved screenshot IDs, and invalid resource URLs.
 
 ## Adding a case study
 
 The full guide, matching the code, is [docs/ADDING_PROJECT.md](docs/ADDING_PROJECT.md). In short:
 
 1. Images in `src/assets/<slug>/` (the hero image, the screenshots).
-2. Content in `src/content/projects/<slug>.ts`: one `CaseStudy` (`slug`, `sections` in page order,
-   `content.pt` and `content.en` for every listed section; optional `screenshots`, `resource`,
-   `contact.monitor`).
-3. Register it in `published` in `src/content/cases.ts` (the only shared file a case touches).
+2. Add a `CaseStudy` in `src/content/projects/<slug>.ts` with its slug, screenshots, and complete
+   `content.pt` and `content.en`.
+3. Register it in `publishedCases` in `src/content/cases.ts`.
 4. `pnpm check && pnpm build`: the pages appear at `/projects/<slug>` and `/en/projects/<slug>`;
    then the E2E suite against `pnpm preview:fixtures`.
 5. In the main portfolio (a separate app and deployment), link its gallery card to
@@ -153,12 +146,9 @@ otherwise measured by hand-run scripts). The site is **not** cross-browser valid
   view) also scrolls.
   Measured, not part of the automated tests.
 - **No horizontal overflow** from 320 to 1920px wide, PT and EN (tests: responsive).
-- **Screenshots desktop, one view.** After an anchor landing (header 96px plus its 2px rule:
-  802px left at 1440×900, 670px at 1366×768, 622px at 1280×720), the section from its title to
-  the frame's edge fits with 2 or 3 captures at 1280×720 and up (2 also at 1024×768); with 6 at
-  1440×900 and 1920×1080; with 8 only at 1920×1080 (at 1440×900 the frame ends 7px below the
-  screen in PT, inside it in EN). Taller stacks on shorter screens, and every tablet and phone
-  layout of 3 or more, scroll normally; nothing is cropped (tests: desktop-layouts).
+- **Screenshots desktop.** The tiles and both inspection states fit a stable workspace across
+  phone, tablet, and desktop sizes. Long metadata can scroll within the focused terminal.
+  Tests measure window containment, aspect ratios, overlap, and desktop stability.
 - **Contact scene** (Contact V3, 2026-12-18). The room renders at a whole multiple of 320 × 180
   (960 at 1920×1080, 640 at 768–1440, 320 at 375); every 3×3 block of the 3× room is
   one colour (checked on a screenshot: crisp, no smoothing). At 320px wide it follows the width
@@ -253,7 +243,7 @@ lives in OneDrive, pause sync or keep the clone outside it if OneDrive ever repo
 
 Vercel builds this repository (`vercel.json`): framework Astro, `pnpm install --frozen-lockfile`,
 `pnpm build`, output `dist/` (static files, no server adapter). Unknown paths get `dist/404.html`
-with status 404 (no SPA fallback); `/` is a 307 to the published case; `trailingSlash: false` gives
+with status 404 (no SPA fallback); `/` is a 307 to Dashboard Bling; `trailingSlash: false` gives
 each page one URL. Case pages are indexable; Vercel adds `X-Robots-Tag: noindex` to preview
 deployments. Node ≥ 22.12 and pnpm 11 (`packageManager` in `package.json`) are required; the
 project's Node version and pnpm/Corepack support must match in the Vercel project settings. Never
