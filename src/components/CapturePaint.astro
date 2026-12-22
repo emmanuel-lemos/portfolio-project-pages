@@ -1,0 +1,113 @@
+---
+import type { Locale } from '../i18n';
+interface Props { locale: Locale }
+const pt = Astro.props.locale === 'pt';
+const tr = (en: string, br: string) => pt ? br : en;
+const tools = [
+  ['pencil',tr('Pencil','Lápis'),'M2 11l8-8 3 3-8 8-4 1z','M3 11l2 2 5-5-2-2z'],
+  ['brush',tr('Brush','Pincel'),'M6 9l6-8 2 2-6 8z M2 11h4v3H1z','M7 8l4-5 1 1-4 5z M2 12h3v1H2z'],
+  ['eraser',tr('Eraser','Borracha'),'M1 10l7-8 6 5-6 7H5z','M3 10l3 3h2l3-3-5-4z'],
+  ['fill',tr('Fill','Preencher'),'M1 8l6-6 6 6-6 6z M12 10h1v2h1v2h-3v-2h1z','M3 8l4-4 4 4z'],
+  ['picker',tr('Color picker','Conta-gotas'),'M2 11l7-7-1-1 2-2 4 4-2 2-1-1-7 7-3 1z','M4 10l5-5 1 1-5 5z'],
+  ['line',tr('Line','Linha'),'M1 13L13 1l1 1L2 14z',''],
+  ['rect',tr('Rectangle','Retângulo'),'M1 3h14v10H1z','M3 5h10v6H3z'],
+  ['ellipse',tr('Ellipse','Elipse'),'M4 2h8v2h2v2h1v4h-1v2h-2v2H4v-2H2v-2H1V6h1V4h2z','M5 4h6v2h2v4h-2v2H5v-2H3V6h2z'],
+];
+const details: Record<string, string> = {
+  pencil:'#e1bd71', brush:'#bd8df2', eraser:'#ecabc4', fill:'#87bdc9', picker:'#93c4ca',
+  rect:'var(--panel)', ellipse:'var(--panel)',
+};
+const colors = [
+  ['#16131c',tr('Ink','Tinta')],['#705875',tr('Plum','Ameixa')],['#7d253c',tr('Burgundy','Bordô')],['#ae5134',tr('Rust','Ferrugem')],
+  ['#9d852c',tr('Ochre','Ocre')],['#33794e',tr('Forest','Floresta')],['#357c83',tr('Teal','Petróleo')],['#384f91',tr('Navy','Marinho')],
+  ['#75479e',tr('Violet','Violeta')],['#a94885',tr('Magenta','Magenta')],['#ece6da',tr('Paper','Papel')],['#b2a4b8',tr('Silver','Prata')],
+  ['#ff6479',tr('Coral','Coral')],['#ffa662',tr('Apricot','Damasco')],['#ffdc76',tr('Gold','Ouro')],['#9bdf87',tr('Lime','Lima')],
+  ['#81dace',tr('Aqua','Água')],['#8cbcff',tr('Sky','Céu')],['#bd8df2',tr('Lilac','Lilás')],['#f39aca',tr('Pink','Rosa')],
+];
+const menus = [
+  {name:tr('File','Arquivo'), items:[['new',tr('New drawing','Novo desenho')],['export',tr('Export PNG…','Exportar PNG…')]]},
+  {name:tr('Edit','Editar'), items:[['undo',tr('Undo','Desfazer')],['clear',tr('Clear canvas','Limpar tela')]]},
+  {name:tr('View','Exibir'), items:[['fit',tr('Fit to window','Ajustar à janela')],['actual',tr('Actual pixels','Pixels reais')]]},
+  {name:tr('Options','Opções'), items:[['swap',tr('Swap colors','Trocar cores')]]},
+];
+---
+<div class="paint" data-paint>
+  <nav class="menus" aria-label={tr('Paint commands','Comandos do Paint')}>
+    {menus.map(({name,items}) => <div class="menu">
+      <button type="button" data-menu aria-expanded="false">{name}</button>
+      <div class="popup" hidden>{items.map(([cmd,label]) => <button type="button" data-command={cmd} data-clear={cmd==='clear' ? '' : undefined} disabled={cmd==='undo'}>{label}</button>)}</div>
+    </div>)}
+  </nav>
+  <div class="work">
+    <aside aria-label={tr('Drawing tools','Ferramentas de desenho')}>
+      <div class="rack">{tools.map(([id,label,body,detail],i) =>
+        <button type="button" title={label} aria-label={label} aria-pressed={i===0?'true':'false'} data-tool={id}>
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d={body} fill="currentColor"/><path d={detail} fill={details[id]}/></svg>
+        </button>)}</div>
+      <div class="sizes" aria-label={tr('Brush width','Espessura do pincel')} role="group">
+        {[1,3,6].map(size => <button type="button" data-width={size} aria-label={size+' px'} title={size+' px'} aria-pressed={size===3?'true':'false'}><i style={`height:${size}px`}></i></button>)}
+      </div>
+    </aside>
+    <div class="paper-bed" data-lenis-prevent tabindex="0" aria-label={tr('Canvas viewport','Área de desenho')}>
+      <canvas width="480" height="272" aria-label={tr('Drawing canvas','Tela de desenho')}></canvas>
+    </div>
+  </div>
+  <div class="colors">
+    <div class="samples">
+      {['fg','bg'].map((layer,i) => <button type="button" data-layer={layer} title={i?tr('Background color','Cor de fundo'):tr('Foreground color','Cor de frente')} aria-label={i?tr('Background color','Cor de fundo'):tr('Foreground color','Cor de frente')} aria-pressed={i?'false':'true'}></button>)}
+    </div>
+    <div class="swatches">{colors.map(([color,label],i) => <button type="button" data-ink={color} style={`--ink:${color}`} aria-label={label} title={label} aria-pressed={i===0?'true':'false'}></button>)}</div>
+  </div>
+  <div class="status"><span data-status-tool>{tools[0][1]}</span><span data-coordinates>—</span><span>480 × 272 px</span></div>
+</div>
+<script>
+  import { mountPaint } from '../scripts/capture-paint';
+  document.querySelectorAll<HTMLElement>('[data-paint]').forEach(mountPaint);
+</script>
+<style>
+.paint { position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:3px; padding:0 3px 3px; color:#f1eaf5; background:var(--panel); font:12px/1.2 var(--system-font); }
+button { color:inherit; font:inherit; cursor:pointer; background:var(--panel); padding:0; border:0; border-radius:0; }
+.menus { display:flex; border-bottom:1px solid var(--lo); box-shadow:0 1px var(--hi); padding-bottom:1px; z-index:2 }
+.menu { position:relative }
+[data-menu] { padding:3px 7px; min-height:22px }
+.popup { position:absolute; top:100%; left:0; min-width:max-content; padding:2px; border:1px solid; border-color:var(--edge-up); background:var(--panel); box-shadow:2px 2px #100c13 }
+.popup button { display:block; width:100%; padding:5px 16px 5px 9px; text-align:left }
+.popup button:disabled { color:#aa9bac; cursor:default }
+[data-menu][aria-expanded=true], .popup button:focus-visible,.popup button:hover:enabled { background:#603376 }
+.work { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px; min-height:0 }
+aside { display:flex; align-items:stretch; flex-direction:column; gap:6px; padding:2px }
+.rack { display:grid; grid-template-columns:repeat(2,26px) }
+.rack button,.sizes,.samples,.swatches button,.paper-bed,.status span { border:1px solid; border-color:var(--edge-down) }
+.rack button { height:26px; display:grid; place-items:center; border-color:var(--edge-up); color:#eee5f1 }
+.rack svg { width:16px; height:16px }
+.rack button[aria-pressed=true],.sizes button[aria-pressed=true] { background:#5c3c70; color:white; box-shadow:inset 1px 1px #1c1422; border-color:var(--edge-down) }
+.sizes { padding:3px; display:grid }
+.sizes button { height:14px; display:grid; place-items:center }
+.sizes i { width:50%; background:currentColor }
+.paper-bed {
+  display:grid; place-items:center; grid-template: minmax(0,1fr) / minmax(0,1fr);
+  container-type:size; background:#564d5b; padding:5px; min-height:0; overflow:auto; overscroll-behavior:contain;
+}
+/* Fit the same bitmap to the limiting dimension of the paper bed. */
+canvas { display:block; width:min(100cqw, calc(100cqh * 480 / 272)); height:auto; background:#ece6da; box-shadow:1px 1px #161219,2px 2px #b3a3b9; image-rendering:pixelated; touch-action:none; cursor:crosshair; }
+.paint[data-view=actual] .paper-bed { place-items:start }
+.paint[data-view=actual] canvas { width:480px; max-width:none }
+.colors { display:flex; align-items:center; gap:5px; padding:2px 0; border-top:1px solid var(--hi) }
+.samples { position:relative; width:38px; height:32px; background:repeating-conic-gradient(#514757 0 25%,#605666 0 50%) 0 0/4px 4px }
+.samples button { position:absolute; width:19px; height:18px; border:1px solid #dcd2e1; box-shadow:1px 1px #211a26; }
+[data-layer=fg] { top:2px; left:3px; z-index:1; background:var(--fg,#16131c) }
+[data-layer=bg] { bottom:2px; right:3px; background:var(--bg,#ece6da) }
+.samples [aria-pressed=true] { outline:1px dotted #aa77d1; outline-offset:1px; }
+.swatches { display:grid; grid-template-columns:repeat(10,17px); gap:1px }
+.swatches button { height:15px; background:var(--ink) }
+.swatches [aria-pressed=true] { outline:1px dotted #eee; outline-offset:-3px }
+.status { display:grid; grid-template-columns:minmax(0,1fr) 64px auto; gap:2px }
+.status span { padding:2px 5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+@media(max-width:639px),(pointer:coarse) {
+  .rack { grid-template-columns:repeat(2,28px) }
+  .rack button { height:28px }
+  .swatches { grid-template-columns:repeat(10,minmax(0,1fr)); flex:1; max-width:260px }
+  .swatches button { height:22px }
+  [data-menu], .sizes button { min-height:24px }
+}
+</style>

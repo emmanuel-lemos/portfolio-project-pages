@@ -1,0 +1,149 @@
+---
+import { chrome } from '../content/chrome';
+import { ui, type Locale } from '../i18n';
+import PixelIcon from './art/PixelIcon.astro';
+import Window from './Window.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const gallery = chrome[locale].gallery;
+const text = ui[locale];
+---
+
+<div class="inspection" data-inspection role="region" aria-labelledby="capture-note-title" tabindex="-1" hidden>
+  <Window class="capture" title="" tone="bare" raised="white">
+    <span slot="title" data-file></span>
+    <span slot="controls" class="actions" data-inspection-actions>
+      <button class="ctl" type="button" data-prev aria-label={text.previousScreenshot}><PixelIcon name="chevron-left" /></button>
+      <button class="ctl" type="button" data-next aria-label={text.nextScreenshot}><PixelIcon name="chevron-right" /></button>
+      <button class="ctl" type="button" data-restore aria-label={gallery.restore}><PixelIcon name="restore" /></button>
+      <button class="ctl" type="button" data-close aria-label={gallery.closeWindow}><PixelIcon name="close-sm" /></button>
+    </span>
+    <img data-image alt="" decoding="async" sizes="(min-width: 1024px) 80vw, 92vw" />
+  </Window>
+  <Window class="terminal" title={gallery.captureInfo} raised="white" data-capture-details role="group" aria-labelledby="capture-note-title">
+    <span slot="controls" class="position" aria-live="polite" data-count></span>
+    <div class="document" data-capture-copy data-lenis-prevent>
+      <h3 id="capture-note-title" data-title></h3>
+      <p data-context></p>
+      <p data-description></p>
+    </div>
+  </Window>
+</div>
+
+<style>
+  .inspection {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  .inspection :global(.window) {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    border-color: #8a699e;
+    box-shadow: 3px 3px #170e20;
+  }
+
+  .inspection :global(.capture) {
+    height: var(--h);
+    container: inspected-capture / inline-size;
+  }
+
+  .inspection :global(.window > .titlebar) {
+    background: linear-gradient(90deg,#5a3776,#35233f);
+    color: #fff;
+  }
+
+  .inspection :global(.capture > .titlebar) {
+    flex: none;
+    height: 32px;
+  }
+
+  .inspection :global(.capture > .body) {
+    min-height: 0;
+  }
+
+  .capture img {
+    display: block;
+    width: min(100%, calc((var(--h) - var(--capture-chrome, 32px)) * var(--media-ratio)));
+    margin-inline: auto;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .actions {
+    display: flex;
+    gap: 3px;
+  }
+
+  .ctl {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 2px solid #000;
+    background: #000;
+    color: #fff;
+    cursor: pointer;
+    scroll-margin-top: calc(var(--header-height) + 12px);
+  }
+
+  .ctl:hover:not(:disabled) {
+    background: #fff;
+    color: #000;
+  }
+
+  .ctl:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
+
+  .ctl:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+
+  .inspection :global(.terminal) {
+    z-index: 1;
+    width: var(--w, max-content);
+    min-width: var(--inspector-min);
+    max-width: var(--inspector-max);
+    box-shadow: 4px 4px 0 #fff;
+  }
+
+  .document {
+    display: grid;
+    gap: 4px;
+    max-height: var(--copy-height);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: 8px 11px 10px;
+    background: var(--ink);
+    color: var(--text-body);
+    font: 0.75rem/1.42 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .document h3 {
+    font: inherit;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .position {
+    flex: none;
+    font: 0.6875rem/1 var(--font-mono);
+  }
+
+  [data-context] {
+    color: var(--text-dim);
+  }
+</style>

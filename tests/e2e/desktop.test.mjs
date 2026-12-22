@@ -1,10 +1,10 @@
 /**
- * The screenshot desktop (Capturas): window controls, taskbar, start menu, the screenshot viewer,
- * and the first-arrival run that opens the captures one by one.
+ * The screenshot desktop (Capturas): window controls, taskbar, start menu, capture inspection,
+ * and the first-arrival animation.
  */
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchBrowser, openPage, openFromFolder, idle } from './support.mjs';
+import { launchBrowser, openPage, openFromFolder } from './support.mjs';
 
 const CAPTURES = ['sales-dashboard', 'sales-ranking', 'pending-messages'];
 
@@ -54,19 +54,18 @@ for (const [lang, width, height] of [['pt', 1440, 900], ['en', 375, 812]]) {
       assert.ok(desk.windows['sales-ranking'].active, 'the restored window is in front');
     });
 
-    test(narrow ? 'maximize opens the full-screen viewer on a phone' : 'maximize, and restore by double-clicking the title bar', async () => {
-      await page.click('[data-window="sales-dashboard"] [data-act="max"]');
-      await idle(page);
-      if (narrow) {
-        assert.ok(await page.$eval('dialog.viewer', (d) => d.open), 'the viewer opened');
-        await page.keyboard.press('Escape');
-        assert.equal(await page.$eval('dialog.viewer', (d) => d.open), false, 'Escape closes it');
-        return;
-      }
-      assert.ok((await readDesk(page)).windows['sales-dashboard'].max, 'maximized');
-      await page.dblclick('[data-window="sales-dashboard"] .titlebar .title');
-      await idle(page);
-      assert.equal((await readDesk(page)).windows['sales-dashboard'].max, false, 'restored');
+    test('maximize opens an image and context terminal, and restore returns focus', async () => {
+      const max = page.locator('[data-window="sales-dashboard"] [data-act="max"]');
+      await max.click();
+      const inspection = page.locator('[data-inspection][data-mode="max"]');
+      await inspection.waitFor();
+      assert.ok(await inspection.locator('[data-capture-details] h3').textContent());
+      assert.equal(await page.locator('[data-tiles]').isHidden(), true);
+      if (narrow) await page.keyboard.press('Escape');
+      else await inspection.locator('.capture .titlebar .title').dblclick();
+      await inspection.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('[data-tiles]').isVisible(), true);
+      assert.ok(await max.evaluate((button) => button === document.activeElement));
     });
 
     test('close removes the window and its taskbar entry; the Screenshots folder reopens it', async () => {
@@ -96,18 +95,18 @@ for (const [lang, width, height] of [['pt', 1440, 900], ['en', 375, 812]]) {
       assert.equal(desk.tasks.spider, 'open');
     });
 
-    test('the screenshot viewer pages through the captures and closes with Escape', async () => {
+    test('the inspection pages through the captures and closes with Escape', async () => {
       // Spider is in front from the last test: bring the capture forward from the taskbar first.
       await page.click('[data-task="sales-dashboard"]');
       await page.waitForSelector('[data-window="sales-dashboard"][data-active]');
       await page.click('[data-window="sales-dashboard"] [data-shot]');
-      assert.ok(await page.$eval('dialog.viewer', (d) => d.open), 'viewer open');
-      const first = await page.textContent('dialog.viewer [data-count]');
+      assert.equal(await page.locator('[data-inspection][data-mode="max"]').isVisible(), true);
+      const first = await page.textContent('[data-inspection][data-mode="max"] [data-count]');
       await page.keyboard.press('ArrowRight');
-      const second = await page.textContent('dialog.viewer [data-count]');
+      const second = await page.textContent('[data-inspection][data-mode="max"] [data-count]');
       assert.notEqual(second, first, 'ArrowRight shows the next capture');
       await page.keyboard.press('Escape');
-      assert.equal(await page.$eval('dialog.viewer', (d) => d.open), false);
+      assert.equal(await page.locator('[data-inspection][data-mode="max"]').isHidden(), true);
     });
 
     test('no console or page errors', () => assert.deepEqual(session.errors, []));
@@ -120,31 +119,26 @@ describe('Screenshot desktop first arrival (pt, animations on)', () => {
   before(async () => (browser = await launchBrowser()));
   after(async () => browser?.close());
 
-  // Loads the page at the top, then brings the desktop into view, recording when each capture opens.
   const arrive = async (width, height) => {
     const session = await openPage(browser, { width, height, reducedMotion: 'no-preference', hasTouch: width < 768 });
-    const closed = await session.page.evaluate((ids) => {
-      const t0 = performance.now();
-      window.__openedAt = {};
-      for (const id of ids) {
-        const win = document.querySelector(`[data-window="${id}"]`);
-        new MutationObserver(() => win.dataset.state === 'open' && !(id in window.__openedAt) && (window.__openedAt[id] = performance.now() - t0)).observe(win, { attributes: true, attributeFilter: ['data-state'] });
-      }
-      return ids.every((id) => document.querySelector(`[data-window="${id}"]`).dataset.state === 'closed');
-    }, CAPTURES);
+    const open = await session.page.locator('[data-tiles] [data-window][data-state="open"]').count();
+    assert.equal(open, CAPTURES.length, 'every capture is open before the arrival effect');
     await session.page.evaluate(() => document.getElementById('capturas').scrollIntoView({ block: 'start' }));
-    await session.page.waitForSelector('.desk .win[data-state="open"]:not([data-window="spider"])', { state: 'attached', timeout: 8000 });
-    return { ...session, closed };
+    for (const phase of ['boot', 'loading', 'ready']) {
+      await session.page.waitForSelector(`[data-gallery][data-phase="${phase}"]`, { state: 'attached' });
+    }
+    return session;
   };
 
-  test('the captures start closed and open in order once the desktop is in view', async () => {
+  test('arrival animates the open windows without changing their state or active window', async () => {
     const session = await arrive(1440, 900);
     try {
-      assert.ok(session.closed, 'closed before the desktop is reached');
-      await session.page.waitForFunction((n) => Object.keys(window.__openedAt).length === n, CAPTURES.length, { timeout: 5000 });
-      const times = await session.page.evaluate((ids) => ids.map((id) => window.__openedAt[id]), CAPTURES);
-      // Only the order is asserted: the 280ms spacing comes from timers a busy headless browser may bunch up.
-      for (let i = 1; i < times.length; i++) assert.ok(times[i] >= times[i - 1], `capture ${i + 1} opens after capture ${i} (${Math.round(times[i - 1])}ms, ${Math.round(times[i])}ms)`);
+      await session.page.evaluate(async () => {
+        await Promise.all(document.querySelector('[data-tiles]').getAnimations({ subtree: true }).map((animation) => animation.finished));
+      });
+      const { windows } = await readDesk(session.page);
+      assert.ok(CAPTURES.every((id) => windows[id].state === 'open'));
+      assert.ok(windows[CAPTURES[0]].active);
       assert.deepEqual(session.errors, []);
     } finally {
       await session.close();

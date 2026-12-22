@@ -2,13 +2,14 @@
  * The shared screenshot desktop with any number of captures: Dashboard Bling (3) and the fictional
  * fixtures sample-gallery-2 (2), sample-gallery-6 (6) and sample-case (8), plus sample-gallery-mixed
  * (captures that are not 16:9). Folders and the start menu list the case's own files; two captures
- * form an even pair; four or more cascade with every title bar and its controls in reach; windows
+ * and more tile within a fixed workspace with their controls in reach; windows
  * open, focus, minimize, restore, close and reopen without duplicates; any image shape shows whole.
  *
  * Needs the fixtures build (`pnpm build:fixtures` + `pnpm preview:fixtures`) or `pnpm dev`.
  */
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { assertTiles, galleryGeometry } from './gallery-geometry.mjs';
 import { readFileSync } from 'node:fs';
 import { launchBrowser, openFromFolder, overflowX, BASE_URL, idle } from './support.mjs';
 
@@ -22,7 +23,6 @@ const CASES = [
 ];
 const FOLDERS = { pt: ['Capturas de Tela', 'Jogos'], en: ['Screenshots', 'Games'] };
 const VIEWPORTS = [[375, 812], [768, 1024], [1024, 768], [1366, 768], [1440, 900], [1920, 1080]];
-const TITLE_STEP = 34; // a cascade window sits one title bar below the one before
 const path = (lang, slug) => `${lang === 'en' ? '/en' : ''}/projects/${slug}`;
 
 async function open(browser, lang, slug, { width = 1440, height = 900, reducedMotion = 'reduce' } = {}) {
@@ -39,10 +39,7 @@ async function open(browser, lang, slug, { width = 1440, height = 900, reducedMo
 /** Shot windows (page order) with state, activity, stacking and geometry, plus the desktop's box. */
 const readWindows = (page) =>
   page.evaluate(() => {
-    const desk = document.querySelector('[data-desk]').getBoundingClientRect();
     return {
-      desk: { left: desk.left, right: desk.right },
-      cascade: document.querySelector('.windows--cascade') !== null,
       shots: [...document.querySelectorAll('.win.shot')].map((w) => {
         const r = w.getBoundingClientRect();
         return { id: w.dataset.window, state: w.dataset.state, active: w.hasAttribute('data-active'), z: Number(w.style.zIndex), left: r.left, right: r.right, top: r.top + scrollY, bottom: r.bottom + scrollY };
@@ -74,7 +71,7 @@ describe('Screenshot desktop: content from the case', () => {
         const { page, errors, close } = await open(browser, lang, slug);
         try {
           const files = ids.map((id) => `${id}.webp`);
-          assert.deepEqual(await labels(page, '.icons .icon-label'), FOLDERS[lang].map((name) => name.replace(/\s+/g, '')), 'two localized folders on the desktop');
+          assert.deepEqual(await labels(page, '.icons .icon-label'), [...FOLDERS[lang], 'Terminal', 'Paint', 'Spider'].map((name) => name.replace(/\s+/g, '')), 'localized folders and app shortcuts');
           assert.deepEqual(await labels(page, '[data-window="folder-shots"] .files .icon-label'), files, 'the Screenshots folder lists the case files in order');
           assert.deepEqual(await labels(page, '[data-window="folder-games"] .files .icon-label'), ['spider.exe']);
           assert.deepEqual(await labels(page, '[data-start-menu] [data-sub-toggle] > span:not(.mini-tile)'), FOLDERS[lang].map((name) => name.replace(/\s+/g, '')));
@@ -82,9 +79,8 @@ describe('Screenshot desktop: content from the case', () => {
           assert.deepEqual(await labels(page, '#capturas-start-folder-games [data-launch]'), ['spider.exe']);
           const w = await readWindows(page);
           assert.deepEqual(w.shots.map((s) => s.id), ids, 'one window per capture');
-          assert.equal(w.all, count + 3, 'plus two folder windows and Spider, nothing else');
-          assert.equal(w.cascade, count > 3, 'four or more captures cascade');
-          assert.deepEqual(w.shots.filter((s) => s.active).map((s) => s.id), [count > 3 ? ids.at(-1) : ids[0]], 'the lead (row) or the newest (cascade) is active');
+          assert.equal(w.all, count + 5, 'plus two folders and three applications');
+          assert.deepEqual(w.shots.filter((s) => s.active).map((s) => s.id), [ids[0]], 'the lead capture is active');
           assert.deepEqual(errors, []);
         } finally {
           await close();
@@ -116,31 +112,14 @@ describe('Screenshot desktop: layout at every size', () => {
         const { page, errors, close } = await open(browser, 'pt', slug, { width, height });
         try {
           assert.equal(await overflowX(page), 0, 'no horizontal page overflow');
-          const { desk, shots } = await readWindows(page);
-          for (const s of shots) {
-            assert.equal(s.state, 'open');
-            assert.ok(s.left >= desk.left - 1 && s.right <= desk.right + 1, `${s.id} stays inside the desktop (${Math.round(s.left)}–${Math.round(s.right)} in ${Math.round(desk.left)}–${Math.round(desk.right)})`);
-          }
-          if (count > 3) {
-            for (let i = 1; i < shots.length; i++) {
-              assert.ok(Math.abs(shots[i].top - shots[i - 1].top - TITLE_STEP) <= 1, `${shots[i].id} is one title bar below ${shots[i - 1].id}`);
-              assert.ok(shots[i].left > shots[i - 1].left, `${shots[i].id} steps right`);
-              assert.ok(shots[i].z > shots[i - 1].z, 'later windows stack in front');
-            }
-          } else if (width >= 1200) {
-            for (let i = 1; i < shots.length; i++) assert.ok(shots[i].left >= shots[i - 1].right, 'a row: side by side, no overlap');
-          }
-          if (count === 2 && width >= 640) {
-            // An even pair: the same width, side by side, centred in the windows area (no empty column).
-            const [a, b] = shots;
-            const area = await page.$eval('.windows', (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; });
-            assert.ok(Math.abs(a.right - a.left - (b.right - b.left)) <= 1, 'both windows equally wide');
-            assert.ok(b.left >= a.right, 'side by side');
-            assert.ok(Math.abs(a.left - area.left - (area.right - b.right)) <= 2, `centred (${Math.round(a.left - area.left)}px left, ${Math.round(area.right - b.right)}px right)`);
-          }
-          // Every window's controls can be reached, also those of the windows behind a cascade.
+          const geometry = await galleryGeometry(page);
+          assertTiles(geometry, count);
+          const [lead, peer] = geometry.windows;
+          assert.ok(lead.image.width * lead.image.height > peer.image.width * peer.image.height, 'the lead capture is larger');
           for (const id of ids) {
-            for (const act of ['min', 'max', 'close']) assert.ok(await reachable(page, `[data-window="${id}"] [data-act="${act}"]`), `${id}: ${act} is not covered`);
+            for (const act of ['min', 'max', 'close']) {
+              assert.ok(await reachable(page, '[data-window="' + id + '"] [data-act="' + act + '"]'), id + ': ' + act + ' is reachable');
+            }
           }
           assert.deepEqual(errors, []);
         } finally {
@@ -154,7 +133,7 @@ describe('Screenshot desktop: layout at every size', () => {
 /*
  * One view: after an anchor landing, the section from its title to the frame's bottom edge (with
  * the taskbar) sits between the sticky header and the bottom of the screen. These are the measured
- * fits; other combinations (cascades on screens 768px tall or less, phones and tablets) scroll.
+ * fits; shorter viewports can scroll vertically.
  */
 const FITS = {
   2: [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]],
@@ -201,34 +180,39 @@ describe('Screenshot desktop: any image shape, shown whole', () => {
       const { page, errors, close } = await open(browser, 'pt', 'sample-gallery-mixed', { width, height });
       try {
         assert.deepEqual(await labels(page, '.win.shot .titlebar .title'), ['mixed-phone.png', 'mixed-square.jpg', 'mixed-ultrawide.webp'], 'file names keep their own format');
-        const shots = await page.$$eval('.win.shot .media img', (imgs) =>
+        const shots = await page.$$eval('.win.shot img', (imgs) =>
           imgs.map((img) => {
             const box = img.getBoundingClientRect();
-            const frame = img.closest('.media').getBoundingClientRect();
-            const ratio = img.naturalWidth / img.naturalHeight;
-            // The picture `contain` draws inside the element's box.
-            const drawn = ratio > box.width / box.height ? { w: box.width, h: box.width / ratio } : { w: box.height * ratio, h: box.height };
-            const widths = img.srcset.split(',').map((s) => parseInt(s.trim().split(' ')[1], 10));
-            // The original's width (naturalWidth follows the chosen srcset candidate and density).
-            const original = Number(img.closest('[data-shot]').dataset.width);
-            return { fit: getComputedStyle(img).objectFit, inFrame: box.width <= frame.width + 0.5 && box.height <= frame.height + 0.5, drawn, frame: { w: frame.width, h: frame.height }, natural: original, widths };
+            const frame = img.closest('button').getBoundingClientRect();
+            const window = img.closest('[data-window]').getBoundingClientRect();
+            const source = img.closest('[data-shot]').dataset;
+            const widths = img.srcset.split(',').map((entry) => parseInt(entry.trim().split(' ')[1], 10));
+            return { display: box.width / box.height, natural: Number(source.width) / Number(source.height), fitted: box.width <= frame.width + 0.5 && Math.abs(box.height - frame.height) < 0.5, windowWidth: window.width, imageWidth: box.width, widths, originalWidth: Number(source.width) };
           }),
         );
         for (const s of shots) {
-          assert.equal(s.fit, 'contain', 'letterboxed, never cropped');
-          assert.ok(s.inFrame && s.drawn.w <= s.frame.w + 0.5 && s.drawn.h <= s.frame.h + 0.5, 'the whole picture is inside its window');
-          assert.ok(s.widths.every((w) => w <= s.natural), `no upscaled size in the srcset (${s.widths.join(', ')} for a ${s.natural}px original)`);
+          assert.ok(Math.abs(s.display / s.natural - 1) < 0.02);
+          assert.ok(s.fitted && s.windowWidth - s.imageWidth <= 4.5, 'only the frame surrounds the image');
+          assert.ok(s.widths.every((w) => w <= s.originalWidth), 'no upscaled source');
         }
-        // The viewer shows each one at its own proportions, entirely on screen.
+        assert.ok(shots[0].display < 1 && Math.abs(shots[1].display - 1) < 0.02 && shots[2].display > 2);
         for (const id of ['mixed-phone', 'mixed-square', 'mixed-ultrawide']) {
-          await page.click(`[data-shot="${id}"]`);
-          await page.waitForFunction(() => { const i = document.querySelector('dialog.viewer img'); return i.complete && i.naturalWidth > 0; });
-          const v = await page.$eval('dialog.viewer img', (img) => {
+          await page.click('[data-shot="' + id + '"]');
+          const view = page.locator('[data-inspection][data-mode="max"]');
+          const v = await view.locator('img').evaluate(async (img) => {
+            await img.decode();
             const b = img.getBoundingClientRect();
-            return { shown: b.width / b.height, natural: img.naturalWidth / img.naturalHeight, inside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth + 0.5 && b.bottom <= innerHeight + 0.5 };
+            return { shown: b.width / b.height, natural: img.naturalWidth / img.naturalHeight, inside: b.left >= 0 && b.right <= innerWidth + 0.5 };
           });
-          assert.ok(Math.abs(v.shown / v.natural - 1) < 0.02, `${id}: shown at its own proportions`);
-          assert.ok(v.inside, `${id}: entirely on screen`);
+          assert.ok(Math.abs(v.shown / v.natural - 1) < 0.02, id + ': shown at its own proportions');
+          assert.ok(v.inside, id + ': fits horizontally in the workspace');
+          await view.locator('[data-capture-details]').scrollIntoViewIfNeeded();
+          const accessible = await view.locator('[data-capture-details]').evaluate((note) => {
+            const text = note.querySelector('h3').getBoundingClientRect();
+            const pane = note.closest('[data-inspection][data-mode="max"]').getBoundingClientRect();
+            return text.top >= pane.top && text.bottom <= pane.bottom;
+          });
+          assert.ok(accessible, 'context terminal is reachable inside the inspection workspace');
           await page.keyboard.press('Escape');
         }
         assert.deepEqual(errors, []);
@@ -317,6 +301,8 @@ describe('Screenshot desktop: windows, folders and the start menu (8 captures)',
 
   test('folder windows close back to the desktop and reopen', async () => {
     for (const id of ['folder-shots', 'folder-games']) {
+      await page.click('.icons [data-launch="' + id + '"]');
+      assert.deepEqual(await state(id), { state: 'open', active: true });
       await page.click(`[data-window="${id}"] [data-act="close"]`);
       assert.deepEqual(await state(id), { state: 'closed', active: false });
       await page.click(`.icons [data-launch="${id}"]`);
@@ -382,21 +368,12 @@ describe('Screenshot desktop: first arrival with many captures (animations on)',
   const arrive = async (slug, width, height) => {
     const session = await open(browser, 'pt', slug, { width, height, reducedMotion: 'no-preference' });
     const ids = await session.page.$$eval('.win.shot', (wins) => wins.map((w) => w.dataset.window));
-    await session.page.evaluate((ids) => {
-      const t0 = performance.now();
-      window.__openedAt = {};
-      for (const id of ids) {
-        const win = document.querySelector(`[data-window="${id}"]`);
-        new MutationObserver(() => win.dataset.state === 'open' && !(id in window.__openedAt) && (window.__openedAt[id] = performance.now() - t0)).observe(win, { attributes: true, attributeFilter: ['data-state'] });
-      }
-    }, ids);
-    const closed = await session.page.$$eval('.win.shot', (wins) => wins.every((w) => w.dataset.state === 'closed'));
+    const alreadyOpen = await session.page.locator('[data-tiles] [data-state="open"]').count();
     await session.page.evaluate(() => document.getElementById('capturas').scrollIntoView({ block: 'start' }));
-    await session.page.waitForSelector('.win.shot[data-state="open"]', { state: 'attached', timeout: 8000 });
-    return { ...session, ids, closed };
+    return { ...session, ids, alreadyOpen };
   };
 
-  test('sample-gallery-6, whose desktop is on screen at load: no run, the final stack at once', async () => {
+  test('sample-gallery-6, whose desktop is on screen at load: the complete workspace at once', async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
     const page = await context.newPage();
     try {
@@ -404,23 +381,19 @@ describe('Screenshot desktop: first arrival with many captures (animations on)',
       const wins = await page.$$eval('.win.shot', (all) => all.map((w) => ({ state: w.dataset.state, active: w.hasAttribute('data-active') })));
       assert.equal(wins.length, 6);
       assert.ok(wins.every((w) => w.state === 'open'), 'all open');
-      assert.ok(wins.at(-1).active, 'the newest in front');
+      assert.ok(wins[0].active, 'the lead capture is active');
     } finally {
       await context.close();
     }
   });
 
   for (const slug of ['sample-case']) {
-    test(`${slug}: every capture opens, in order, within ~2s, the newest in front`, async () => {
+    test(slug + ': every capture opens without changing the active window', async () => {
       const s = await arrive(slug, 1440, 900);
       try {
-        assert.ok(s.closed, 'closed before the desktop is reached');
-        await s.page.waitForFunction((n) => Object.keys(window.__openedAt).length === n, s.ids.length, { timeout: 5000 });
-        const times = await s.page.evaluate((ids) => ids.map((id) => window.__openedAt[id]), s.ids);
-        for (let i = 1; i < times.length; i++) assert.ok(times[i] >= times[i - 1], 'in order');
-        assert.ok(times.at(-1) - times[0] < 2000, `the run takes ${Math.round(times.at(-1) - times[0])}ms`);
-        await s.page.waitForTimeout(400);
-        assert.equal(await s.page.$eval('.win.shot[data-active]', (w) => w.dataset.window), s.ids.at(-1));
+        assert.equal(s.alreadyOpen, s.ids.length);
+        assert.equal(await s.page.locator('[data-tiles] [data-state="open"]').count(), s.ids.length);
+        assert.equal(await s.page.$eval('.win.shot[data-active]', (w) => w.dataset.window), s.ids[0]);
         assert.deepEqual(s.errors, []);
       } finally {
         await s.close();

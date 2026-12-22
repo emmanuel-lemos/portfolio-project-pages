@@ -1,0 +1,112 @@
+/* This palette belongs to the embedded desktop, including its inspector. */
+#capturas [data-gallery] {
+  --system-font: Tahoma, "MS Sans Serif", Geneva, Arial, sans-serif;
+  --panel: #302e36;
+  --shell: #201f25;
+  --caption: #38363e;
+  --selection: color-mix(in srgb, var(--violet) 27%, var(--shell));
+  --hi: #74707d;
+  --lo: #131216;
+  --edge-up: var(--hi) var(--lo) var(--lo) var(--hi);
+  --edge-down: var(--lo) var(--hi) var(--hi) var(--lo);
+  --task-h: 36px;
+  -webkit-font-smoothing:auto;
+  font: 12px/1.2 var(--system-font);
+}
+#capturas .system-line { font: bold 11px/14px var(--system-font); letter-spacing:0; padding-block:3px }
+#capturas .system-line b { letter-spacing:.04em }
+#capturas .window { border:2px solid; border-color:var(--edge-up); box-shadow:1px 1px #0f0b12; }
+#capturas .window > .titlebar {
+  min-height:23px; padding:2px 3px 2px 5px; gap:4px;
+  border-bottom:1px solid #19141c; background:var(--caption); color:#e0d9e5;
+}
+#capturas .window[data-active] > .titlebar,
+#capturas .inspection .titlebar {
+  background:linear-gradient(90deg,color-mix(in srgb,var(--violet) 60%,var(--shell)),var(--selection));
+  color:#fff;
+}
+#capturas .shot .title .glyph { display:inline-block; vertical-align:-2px; margin-right:2px }
+#capturas .titlebar .title { font: bold 12px/14px var(--system-font); letter-spacing:0 }
+#capturas .shot > .titlebar, #capturas .inspection .capture > .titlebar { height:28px; min-height:28px }
+#capturas .window .controls, #capturas .utility .actions { gap:2px }
+#capturas .titlebar .ctl,
+#capturas .taskbar .task,
+#capturas .taskbar .start,
+#capturas .game-btn {
+  border:1px solid; border-color:var(--edge-up);
+  box-shadow:inset -1px -1px #302834;
+  color:#f5eff8; background:var(--panel);
+}
+#capturas .titlebar .ctl {
+  width:22px; height:21px; display:grid; place-items:center;
+  --px:2px; cursor:pointer;
+}
+#capturas .titlebar .ctl:hover { background:var(--selection) }
+#capturas .titlebar .ctl:active,
+#capturas .taskbar .start[aria-expanded=true],
+#capturas .tasks li[data-active] .task {
+  border-color:var(--edge-down); background:var(--selection); box-shadow:inset 1px 1px #261e2c;
+}
+#capturas .taskbar { padding:3px 5px; gap:5px; background:var(--shell); border-top:2px ridge var(--hi) }
+#capturas .taskbar .task,#capturas .taskbar .start { height:26px; font:12px/1 var(--system-font); gap:5px; }
+#capturas .taskbar .start { font-weight:bold; padding-inline:8px }
+#capturas .tasks { gap:3px; border-left:1px solid var(--lo); padding-left:5px }
+#capturas .tasks li { flex-basis:160px }
+#capturas .start-menu,#capturas .submenu { background:var(--panel); border-color:var(--edge-up); box-shadow:2px 2px var(--lo) }
+#capturas .start-item,#capturas .game-btn,#capturas .game-stats,#capturas .game-status { font:12px/1.25 var(--system-font) }
+#capturas .icon-label { font:12px/14px var(--system-font); text-shadow:1px 1px #100d13; }
+#capturas .icons .tile { width:36px; height:32px; font-size:24px }
+#capturas .icon { gap:3px }
+#capturas .icon:hover .tile { background:transparent; color:#fff; box-shadow:none }
+#capturas .icon:is(:focus-visible,:hover) .icon-label { background:var(--selection) }
+#capturas .desk .win.utility {
+  position:absolute; left:calc(var(--icons-w) + var(--gap) + var(--pad)); top:var(--pad);
+  width:min(470px, 100% - var(--icons-w) - var(--gap) - 2 * var(--pad));
+  height:min(235px, 100% - 2 * var(--pad)); background:var(--panel);
+}
+#capturas .desk .win[data-window=paint] {
+  left:calc(var(--icons-w) + var(--gap) + var(--pad) + 30px); top:calc(var(--pad) + 30px);
+  width:min(566px, 100% - var(--icons-w) - var(--gap) - 2 * var(--pad) - 30px);
+  height:min(406px, 100% - 2 * var(--pad) - 30px);
+}
+#capturas .utility .body { min-height:0; overflow:hidden; background:var(--panel) }
+#capturas .utility button:focus-visible,
+#capturas .paper-bed:focus-visible { outline:1px dotted white; outline-offset:-3px }
+/* Keep the image inside its remaining body when a narrow caption uses two rows. */
+@container capture-tile (max-width:146px) {
+  #capturas .shot { --capture-chrome:46px }
+  #capturas .shot > .titlebar {
+    display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:14px 24px;
+    height:42px; min-height:42px; gap:1px; padding:1px 2px;
+  }
+  #capturas .shot .title { font-size:11px; line-height:14px }
+  #capturas .shot .title .glyph { display:none }
+  #capturas .shot .controls { justify-content:flex-end }
+  #capturas .shot .ctl { width:24px; height:24px; --px:2px }
+}
+@container inspected-capture (max-width:158px) {
+  #capturas .inspection .capture > .titlebar {
+    display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:14px 24px;
+    height:42px; min-height:42px; gap:1px; padding:1px 2px;
+  }
+  #capturas .inspection .capture .title { font-size:11px; line-height:14px }
+  #capturas .inspection .capture .actions { gap:2px }
+  #capturas .inspection .capture .ctl { width:24px; height:24px; --px:2px }
+  #capturas .inspection .capture img { --capture-chrome:46px }
+}
+@media(max-width:639px) {
+  #capturas [data-gallery] { --task-h:58px }
+  #capturas .taskbar .task { height:24px }
+  #capturas .desk .utility[data-window] {
+    left:var(--pad); top:calc(var(--pad) + var(--icons-h) + var(--gap));
+    width:calc(100% - 2 * var(--pad));
+    max-height:calc(100% - var(--icons-h) - var(--gap) - 2 * var(--pad));
+  }
+  #capturas .icons { grid-template-columns:68px repeat(4,minmax(0,1fr)); column-gap:2px }
+  #capturas .icon-label { font-size:11px; line-height:13px }
+  #capturas .utility .titlebar .ctl { width:27px; height:24px }
+}
+#capturas .desk .win.utility[data-max] {
+  inset:var(--pad); width:auto; height:auto; max-height:none;
+}
+

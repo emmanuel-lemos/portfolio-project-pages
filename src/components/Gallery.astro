@@ -6,14 +6,18 @@ import type { Screenshot } from '../content/cases';
 import { ui, type Locale } from '../i18n';
 import PixelIcon from './art/PixelIcon.astro';
 import PixelText from './art/PixelText.astro';
+import CaptureIcon from './CaptureIcon.astro';
+import '../styles/capture-desktop.css';
+import CaptureTools from './CaptureTools.astro';
 import Section from './Section.astro';
 import Window from './Window.astro';
+import CaptureInspection from './CaptureInspection.astro';
 
 interface Props {
   locale: Locale;
   /** The case's slug, shown on the start menu's side. */
   slug: string;
-  /** The case's captures, any number: each one is a window, a file in the Screenshots folder and a viewer slide. */
+  /** The case's captures, any number: each one is a window, a file in the Screenshots folder and an inspection document. */
   screenshots: Screenshot[];
 }
 
@@ -21,35 +25,18 @@ const { locale, slug, screenshots } = Astro.props;
 const t = ui[locale];
 const os = chrome[locale].gallery;
 
-/*
- * Up to three captures sit in a row: three (or one) with the first as the lead, two as an even pair.
- * Four or more open as a cascade: every window one title bar below the last and stepped right, so
- * each name and its controls stay in view.
- */
-const cascade = screenshots.length > 3;
-const pair = screenshots.length === 2;
 const shots = await Promise.all(
   screenshots.map(async (shot, i) => {
     const full = await getImage({ src: shot.image, widths: [960, shot.image.width], format: 'webp', quality: 90 });
     return {
       ...shot,
       file: `${shot.id}.${shot.image.format}`,
-      lead: !cascade && !pair && i === 0,
-      // The one in front on arrival: the lead in a row, the last opened in a cascade.
-      active: cascade ? i === screenshots.length - 1 : i === 0,
+      lead: i === 0,
+      active: i === 0,
       full: { src: full.src, srcset: full.srcSet.attribute },
     };
   }),
 );
-
-// From 1200px the lead takes about half the desktop's width, the others about a quarter each; a pair or a
-// cascade window up to half.
-const sizesFor = (lead: boolean) =>
-  cascade || pair
-    ? '(min-width: 1200px) 45vw, (min-width: 640px) 72vw, 92vw'
-    : lead
-      ? '(min-width: 1200px) 50vw, (min-width: 640px) 86vw, 92vw'
-      : '(min-width: 1200px) 25vw, (min-width: 640px) 43vw, 92vw';
 
 /*
  * The desktop's two folders: the case's captures, and the games (Spider Solitaire). Their files are
@@ -61,19 +48,28 @@ interface Launchable {
   label: string;
   /** Spoken name. */
   name: string;
-  icon: PixelName;
+  icon: PixelName | 'terminal' | 'paint' | 'games';
 }
 const shotFiles: Launchable[] = shots.map(({ id, file, title }) => ({ id, label: file, name: title[locale], icon: 'picture' }));
-const spider: Launchable = { id: 'spider', label: os.spider.file, name: os.spider.title, icon: 'spider' };
+const spider: Launchable = { id: 'spider', label: os.spider.file, name: os.spider.title, icon: 'spider-lg' };
 const folders = [
   { id: 'folder-shots', name: os.folders.shots, files: shotFiles },
   { id: 'folder-games', name: os.folders.games, files: [spider] },
 ];
+const utilities: Launchable[] = [
+  { id: 'terminal', name: 'Terminal', label: 'Terminal', icon: 'terminal' },
+  { id: 'paint', name: 'Paint', label: 'Paint', icon: 'paint' },
+];
+const shortcuts = [
+  ...folders.map(folder => ({ ...folder, icon: folder.id === 'folder-games' ? 'games' as const : 'folder' as const })),
+  ...utilities,
+  { ...spider, name: 'Spider' },
+];
 // One taskbar entry per window, in this order.
 const tasks: (Launchable & { open: boolean; active: boolean })[] = [
   ...shots.map(({ active }, i) => ({ ...shotFiles[i], open: true, active })),
-  ...folders.map(({ id, name }) => ({ id, label: name, name, icon: 'folder' as const, open: false, active: false })),
-  { ...spider, open: false, active: false },
+  ...folders.map(({ id, name }) => ({ id, label: name, name, icon: id === 'folder-games' ? 'games' as const : 'folder' as const, open: false, active: false })),
+  ...[spider, ...utilities].map(app => ({ ...app, open: false, active: false })),
 ];
 // File names may break after a hyphen or before the extension (only where they must), never inside a word.
 const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
@@ -89,16 +85,20 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
   </h2>
 
   <div class="rig">
-  <div class="pc" data-gallery data-position-template={t.screenshotPosition}>
+  <div class="pc" style={`--task-cols: ${Math.max(5, Math.ceil(tasks.length / 2))}`} data-gallery data-position-template={t.screenshotPosition}>
     <div class="screen" data-screen>
+      <div class="system-line"><b><i aria-hidden="true"></i> PORTFOLIO OS</b><span>vol / {slug}</span></div>
+      <div class="boot" aria-hidden="true">
+        <div><strong>PORTFOLIO BIOS</strong><p>{locale === 'pt' ? 'Inicializando sistema' : 'Initializing system'}<span> ▪</span></p><i></i></div>
+      </div>
       <div class="desk" role="region" aria-label={os.desktop} data-desk>
         <ul class="icons">
           {
-            folders.map(({ id, name }) => (
+            shortcuts.map(({ id, name, icon }) => (
               <li>
                 <button class="icon" type="button" data-launch={id} aria-label={`${os.open}: ${name}`}>
                   <span class="tile">
-                    <PixelIcon name="folder" />
+                    <CaptureIcon name={icon} />
                   </span>
                   <span class="icon-label">{name}</span>
                 </button>
@@ -107,79 +107,70 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
           }
         </ul>
 
-        <ul class:list={['windows', { 'windows--cascade': cascade }]} data-count={shots.length} style={cascade ? `--n: ${shots.length}` : undefined}>
-          {
-            shots.map(({ id, file, image, title, context, description, alt, lead, active, full }, i) => (
-              <li class:list={['slot', { 'slot--lead': lead }]} style={cascade ? `--i: ${i}` : undefined}>
-                <Window
-                  class="win shot"
-                  title={file}
-                  tone="bare"
-                  decorativeTitle
-                  role="group"
-                  aria-labelledby={`shot-${id}-title`}
-                  data-window={id}
-                  data-folder="folder-shots"
-                  data-state="open"
-                  data-active={active ? '' : undefined}
-                >
-                  <span slot="controls" class="controls">
-                    <button class="ctl" type="button" data-act="min" aria-label={`${os.minimize}: ${title[locale]}`}>
-                      <PixelIcon name="minimize" />
-                    </button>
-                    <button
-                      class="ctl"
-                      type="button"
-                      data-act="max"
-                      aria-label={`${os.maximize}: ${title[locale]}`}
-                      data-label-max={`${os.maximize}: ${title[locale]}`}
-                      data-label-restore={`${os.restore}: ${title[locale]}`}
+        <div class="workspace" data-workspace>
+          <div class="capture-grid" data-tiles role="region" aria-label={os.workspace}>
+            <ul class="windows" role="list">
+              {
+                shots.map(({ id, file, image, title, context, description, alt, lead, active, full }) => (
+                  <li
+                    class="slot"
+                    style={`--media-ratio: ${image.width / image.height}`}
+                  >
+                    <Window
+                      class="win shot"
+                      title={file}
+                      tone="bare"
+                      role="group"
+                      aria-label={title[locale]}
+                      data-window={id}
+                      data-folder="folder-shots"
+                      data-state="open"
+                      data-active={active ? '' : undefined}
                     >
-                      <PixelIcon name="maximize" class="when-normal" />
-                      <PixelIcon name="restore" class="when-max" />
-                    </button>
-                    <button class="ctl" type="button" data-act="close" aria-label={`${os.closeWindow}: ${title[locale]}`}>
-                      <PixelIcon name="close-sm" />
-                    </button>
-                  </span>
-                  <div class="pane">
-                    <button
-                      class="open"
-                      type="button"
-                      data-shot={id}
-                      data-file={file}
-                      data-src={full.src}
-                      data-srcset={full.srcset}
-                      data-width={image.width}
-                      data-height={image.height}
-                      data-title={title[locale]}
-                      data-description={description[locale]}
-                      data-alt={alt[locale]}
-                      aria-label={`${t.expandScreenshot}: ${title[locale]}`}
-                      aria-haspopup="dialog"
-                    >
-                      <span class="media">
+                      <span slot="title"><CaptureIcon name="picture"/> {file}</span>
+                      <span slot="controls" class="controls">
+                        <button class="ctl" type="button" data-act="min" aria-label={`${os.minimize}: ${title[locale]}`}>
+                          <PixelIcon name="minimize" />
+                        </button>
+                        <button class="ctl" type="button" data-act="max" aria-label={`${os.maximize}: ${title[locale]}`}>
+                          <PixelIcon name="maximize" />
+                        </button>
+                        <button class="ctl" type="button" data-act="close" aria-label={`${os.closeWindow}: ${title[locale]}`}>
+                          <PixelIcon name="close-sm" />
+                        </button>
+                      </span>
+                      <button
+                        class="open"
+                        type="button"
+                        data-shot={id}
+                        data-file={file}
+                        data-src={full.src}
+                        data-srcset={full.srcset}
+                        data-width={image.width}
+                        data-height={image.height}
+                        data-title={title[locale]}
+                        data-context={context[locale]}
+                        data-description={description[locale]}
+                        data-alt={alt[locale]}
+                        aria-label={`${t.expandScreenshot}: ${title[locale]}`}
+                      >
                         <Image
                           src={image}
                           alt={alt[locale]}
-                          widths={[480, 800, 1200, image.width]}
-                          sizes={sizesFor(lead)}
+                          widths={[240, 360, 480, 800, 1200, image.width]}
+                          sizes={lead ? '(min-width: 1024px) 54vw, 85vw' : '(min-width: 1024px) 33vw, 75vw'}
                           quality={88}
                           loading="lazy"
                         />
-                      </span>
-                    </button>
-                    <div class="caption">
-                      <p class="context">{context[locale]}</p>
-                      <h3 id={`shot-${id}-title`}>{title[locale]}</h3>
-                      <p class="description">{description[locale]}</p>
-                    </div>
-                  </div>
-                </Window>
-              </li>
-            ))
-          }
-        </ul>
+                      </button>
+                    </Window>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <CaptureInspection locale={locale} />
+        </div>
 
         {
           folders.map(({ id, name, files }) => (
@@ -208,7 +199,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
                   <li>
                     <button class="icon" type="button" data-launch={file} aria-label={`${os.open}: ${fileName}`}>
                       <span class="tile">
-                        <PixelIcon name={icon} />
+                        <CaptureIcon name={icon} />
                       </span>
                       <span class="icon-label" translate="no">
                         {breakable(label).map((part, i) => (i ? [<wbr />, part] : part))}
@@ -221,6 +212,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
           ))
         }
 
+        <CaptureTools {locale} {slug} />
         <Window class="win app" title={os.spider.file} decorativeTitle role="group" aria-label={os.spider.title} data-window="spider" data-folder="folder-games" data-state="closed">
           <span slot="controls" class="controls">
             <button class="ctl" type="button" data-act="min" aria-label={`${os.minimize}: ${os.spider.title}`}>
@@ -268,7 +260,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
 
       <div class="taskbar" role="group" aria-label={os.taskbar}>
         <div class="start-wrap" data-start-wrap>
-          <button class="start" type="button" aria-expanded="false" aria-controls="capturas-start" data-start>
+          <button class="start" type="button" aria-label={os.start} aria-expanded="false" aria-controls="capturas-start" data-start>
             <PixelIcon name="code" />
             <span>{os.start}</span>
           </button>
@@ -280,7 +272,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
                   <li class="has-sub">
                     <button class="start-item start-parent" type="button" aria-expanded="false" aria-controls={`capturas-start-${id}`} data-sub-toggle>
                       <span class="mini-tile" aria-hidden="true">
-                        <PixelIcon name="folder" />
+                        <CaptureIcon name={id === 'folder-games' ? 'games' : 'folder'} />
                       </span>
                       <span>{name}</span>
                       <PixelIcon name="chevron-right" class="sub-arrow" />
@@ -290,7 +282,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
                         <li>
                           <button class="start-item" type="button" data-launch={file}>
                             <span class="mini-tile" aria-hidden="true">
-                              <PixelIcon name={icon} />
+                              <CaptureIcon name={icon} />
                             </span>
                             <span translate="no">{label}</span>
                           </button>
@@ -309,7 +301,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
             tasks.map(({ id, label, icon, name, open, active }) => (
               <li data-task-row={id} data-state={open ? 'open' : 'closed'} data-active={active ? '' : undefined} hidden={!open}>
                 <button class="task" type="button" data-task={id} aria-label={name} aria-pressed={open ? 'true' : 'false'} title={label}>
-                  <PixelIcon name={icon} />
+                  <CaptureIcon name={icon} />
                   <span class="task-label" translate="no">
                     {label}
                   </span>
@@ -319,46 +311,18 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
           }
         </ul>
 
-        <p class="tray">
-          <PixelIcon name="clock" class="tray-clock" />
-          <time aria-label={os.clock} data-clock></time>
-        </p>
+
       </div>
 
       <span class="zoom" aria-hidden="true" hidden data-zoom></span>
     </div>
 
-    <dialog class="viewer" aria-labelledby="viewer-title" aria-describedby="viewer-description">
-      <div class="viewer-window">
-        <div class="viewer-bar">
-          <p class="viewer-file" translate="no" aria-hidden="true" data-file></p>
-          <p class="viewer-count" aria-live="polite" data-count></p>
-          <button class="key" type="button" data-close aria-label={t.closeViewer} autofocus>
-            <PixelIcon name="close" />
-          </button>
-        </div>
-        <div class="viewer-body">
-          <figure class="viewer-figure">
-            <img class="viewer-image" data-image alt="" decoding="async" sizes="(min-width: 1024px) calc(100vw - 260px), calc(100vw - 48px)" />
-            <figcaption class="viewer-caption">
-              <p id="viewer-title" class="viewer-title" data-title></p>
-              <p id="viewer-description" class="viewer-description" data-description></p>
-            </figcaption>
-          </figure>
-          <button class="key key--lg viewer-nav viewer-nav--prev" type="button" data-prev aria-label={t.previousScreenshot}>
-            <PixelIcon name="chevron-left" />
-          </button>
-          <button class="key key--lg viewer-nav viewer-nav--next" type="button" data-next aria-label={t.nextScreenshot}>
-            <PixelIcon name="chevron-right" />
-          </button>
-        </div>
-      </div>
-    </dialog>
   </div>
   </div>
 </Section>
 
 <script>
+  import { CAPTURE_CHROME, inspectionPair, placeInspection, tileCaptures, type Rect, type Size } from '../scripts/gallery-layout';
   import type { SpiderText } from '../scripts/spider';
 
   type State = 'open' | 'min' | 'closed';
@@ -366,75 +330,42 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
   const EASE_IN = 'cubic-bezier(0.5, 0, 0.75, 0)';
 
   for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
-    // ---------- Viewer: a capture at full screen ----------
-    const dialog = gallery.querySelector('dialog')!;
-    const image = dialog.querySelector<HTMLImageElement>('[data-image]')!;
-    const file = dialog.querySelector<HTMLElement>('[data-file]')!;
-    const title = dialog.querySelector<HTMLElement>('[data-title]')!;
-    const description = dialog.querySelector<HTMLElement>('[data-description]')!;
-    const count = dialog.querySelector<HTMLElement>('[data-count]')!;
-    const prev = dialog.querySelector<HTMLButtonElement>('[data-prev]')!;
-    const next = dialog.querySelector<HTMLButtonElement>('[data-next]')!;
-    const close = dialog.querySelector<HTMLButtonElement>('[data-close]')!;
-    // The windows are the single source of truth: every entry in the data becomes a trigger here.
-    const triggers = [...gallery.querySelectorAll<HTMLButtonElement>('[data-shot]')];
+    const workspace = gallery.querySelector<HTMLElement>('[data-workspace]')!;
+    const tiles = workspace.querySelector<HTMLElement>('[data-tiles]')!;
+    const inspection = workspace.querySelector<HTMLElement>('[data-inspection]')!;
+    const captureWindow = inspection.querySelector<HTMLElement>('.capture')!;
+    const terminalWindow = inspection.querySelector<HTMLElement>('[data-capture-details]')!;
+    const terminalCopy = terminalWindow.querySelector<HTMLElement>('[data-capture-copy]')!;
+    const image = inspection.querySelector<HTMLImageElement>('[data-image]')!;
+    const file = inspection.querySelector<HTMLElement>('[data-file]')!;
+    const title = inspection.querySelector<HTMLElement>('[data-title]')!;
+    const context = inspection.querySelector<HTMLElement>('[data-context]')!;
+    const description = inspection.querySelector<HTMLElement>('[data-description]')!;
+    const count = inspection.querySelector<HTMLElement>('[data-count]')!;
+    const prev = inspection.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const next = inspection.querySelector<HTMLButtonElement>('[data-next]')!;
+    const restore = inspection.querySelector<HTMLButtonElement>('[data-restore]')!;
+    const close = inspection.querySelector<HTMLButtonElement>('[data-close]')!;
+    const triggers = [...tiles.querySelectorAll<HTMLButtonElement>('[data-shot]')];
+    const dimensions = triggers.map(({ dataset }) => ({ width: Number(dataset.width), height: Number(dataset.height) }));
     const template = gallery.dataset.positionTemplate ?? '{current} / {total}';
     let index = 0;
     let opener: HTMLElement | null = null;
-
+    let pageTop = 0;
+    let previousActive: string | null = null;
     prev.hidden = next.hidden = triggers.length < 2;
 
-    const show = (i: number) => {
-      index = i;
-      const data = triggers[i].dataset;
-      image.srcset = data.srcset ?? '';
-      image.src = data.src ?? '';
-      image.width = Number(data.width);
-      image.height = Number(data.height);
-      image.alt = data.alt ?? '';
-      file.textContent = data.file ?? '';
-      title.textContent = data.title ?? '';
-      description.textContent = data.description ?? '';
-      count.textContent = template.replace('{current}', String(i + 1)).replace('{total}', String(triggers.length));
-      prev.disabled = i === 0;
-      next.disabled = i === triggers.length - 1;
-      // A nav button that just became disabled would drop focus; hand it to the other control.
-      if (document.activeElement instanceof HTMLButtonElement && document.activeElement.disabled) (i === 0 ? next : prev).focus();
-    };
-
-    const openViewer = (i: number, from: HTMLElement = triggers[i]) => {
-      opener = from;
-      show(i);
-      dialog.showModal();
-    };
-
-    triggers.forEach((trigger, i) => trigger.addEventListener('click', () => openViewer(i)));
-    prev.addEventListener('click', () => index > 0 && show(index - 1));
-    next.addEventListener('click', () => index < triggers.length - 1 && show(index + 1));
-    close.addEventListener('click', () => dialog.close());
-    // Clicking the dimmed area around the window closes the viewer.
-    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
-    dialog.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowLeft' && index > 0) show(index - 1);
-      if (event.key === 'ArrowRight' && index < triggers.length - 1) show(index + 1);
-    });
-    dialog.addEventListener('close', () => opener?.focus());
-
     // ---------- The desktop ----------
-    // Windows: one per capture (`.shot`), the two folders (`.folder`) and Spider (`.app`), keyed by id.
+    // All launchers, windows and taskbar entries share an id.
     const screen = gallery.querySelector<HTMLElement>('[data-screen]')!;
     const desk = gallery.querySelector<HTMLElement>('[data-desk]')!;
     const zoom = gallery.querySelector<HTMLElement>('[data-zoom]')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-    const narrow = matchMedia('(max-width: 767px)');
     const wins = new Map([...gallery.querySelectorAll<HTMLElement>('[data-window]')].map((win) => [win.dataset.window!, win]));
     const rows = new Map([...gallery.querySelectorAll<HTMLElement>('[data-task-row]')].map((row) => [row.dataset.taskRow!, row]));
     const shotIds = [...wins].filter(([, win]) => win.classList.contains('shot')).map(([id]) => id);
-    const cascade = gallery.querySelector('.windows--cascade') !== null;
     const busy = new Set<string>();
     let z = 10;
-    // The window the visitor last brought forward: the desktop's own first-arrival run never covers it.
-    let chosen: string | null = null;
 
     // The stack starts in page order (later windows over earlier ones, as drawn), the active one on top.
     for (const win of wins.values()) win.style.zIndex = String(++z);
@@ -459,16 +390,11 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     const activate = (id: string | null) => {
       for (const [key, win] of wins) win.toggleAttribute('data-active', key === id);
       for (const [key, row] of rows) row.toggleAttribute('data-active', key === id);
-      if (id) wins.get(id)!.style.zIndex = String(++z);
+      if (!id) return;
+      const win = wins.get(id)!;
+      win.style.zIndex = String(++z);
+      if (workspace.contains(win)) workspace.style.zIndex = String(z);
     };
-    // Brings a window up; `quiet` (the first-arrival run) slips it in just under the visitor's choice.
-    const bring = (id: string, quiet = false) => {
-      if (quiet && chosen && chosen !== id && state(chosen) === 'open') {
-        wins.get(id)!.style.zIndex = String(++z);
-        activate(chosen);
-      } else activate(id);
-    };
-    activate([...wins].find(([, win]) => win.hasAttribute('data-active'))?.[0] ?? null);
     // When the active window leaves, the next one down the stack takes over.
     const activateTop = () => {
       const open = [...wins].filter(([id]) => state(id) === 'open');
@@ -503,19 +429,160 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
         return mountSpider(root, JSON.parse(root.dataset.text ?? '{}') as SpiderText);
       }));
 
-    // A window the visitor opens is brought into view (on tall desktops it may sit far from the taskbar).
+
     const reveal = (win: HTMLElement) => {
-      const r = win.getBoundingClientRect();
+      const rect = win.getBoundingClientRect();
       const top = parseFloat(getComputedStyle(win).scrollMarginTop) || 0;
-      if (r.top < top || r.bottom > innerHeight) win.scrollIntoView({ block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
+      if (rect.top < top || rect.bottom > innerHeight) win.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
     };
 
+    const moveWindow = (window: HTMLElement, { x, y, width, height }: Rect) => {
+      window.style.setProperty('--x', x + 'px');
+      window.style.setProperty('--y', y + 'px');
+      window.style.setProperty('--w', width + 'px');
+      window.style.setProperty('--h', height + 'px');
+    };
+
+    const workspaceSize = (): Size => ({ width: workspace.clientWidth, height: workspace.clientHeight });
+    const layoutTiles = () => {
+      const layout = tileCaptures(dimensions, workspaceSize());
+      layout.forEach((rect, i) => {
+        const slot = triggers[i].closest<HTMLElement>('.slot')!;
+        moveWindow(slot, rect);
+        // Keep growth inside the smallest tile gutters, including at large desktop sizes.
+        slot.style.setProperty('--emphasis', String(1 + Math.min(0.025, 12 / Math.max(rect.width, rect.height))));
+      });
+      tiles.toggleAttribute('data-tiled', layout.length === triggers.length);
+    };
+
+    const positionOverlay = () => {
+      const space = workspaceSize();
+      const narrow = space.width < 520;
+      const pad = 6;
+      const source = dimensions[index];
+      const available = { width: space.width - 2 * pad, height: space.height - 2 * pad };
+      terminalWindow.style.removeProperty('--w');
+      terminalWindow.style.setProperty('--inspector-max', Math.min(available.width, narrow ? 258 : 264) + 'px');
+      terminalWindow.style.setProperty('--inspector-min', Math.min(available.width, narrow ? 164 : 184) + 'px');
+      let copyHeight = Math.min(156, space.height * 0.32);
+      if (narrow && source.width >= source.height) {
+        const imageHeight = (available.width - 4) * source.height / source.width + CAPTURE_CHROME;
+        copyHeight = Math.min(copyHeight, Math.max(70, available.height - imageHeight - 42));
+      }
+      terminalCopy.style.setProperty('--copy-height', copyHeight + 'px');
+      const terminal = { width: terminalWindow.offsetWidth, height: terminalWindow.offsetHeight };
+      terminalCopy.tabIndex = terminalCopy.scrollHeight > terminalCopy.clientHeight ? 0 : -1;
+
+      const pair = inspectionPair(source, terminal, available, narrow);
+      const position = placeInspection(pair, space, pad);
+      moveWindow(captureWindow, { ...pair.capture, x: pair.capture.x + position.x, y: pair.capture.y + position.y });
+      moveWindow(terminalWindow, { ...pair.terminal, x: pair.terminal.x + position.x, y: pair.terminal.y + position.y });
+    };
+
+    const adjacent = (direction: number) => {
+      for (let i = index + direction; i >= 0 && i < triggers.length; i += direction) {
+        if (state(shotIds[i]) === 'open') return i;
+      }
+      return index;
+    };
+
+    const showOverlay = (i: number) => {
+      index = i;
+      const data = triggers[i].dataset;
+      inspection.hidden = false;
+      inspection.dataset.mode = 'max';
+      const source = dimensions[i];
+      image.width = source.width;
+      image.height = source.height;
+      captureWindow.style.setProperty('--media-ratio', String(source.width / source.height));
+      image.alt = data.alt ?? '';
+      image.srcset = data.srcset ?? '';
+      image.src = data.src!;
+      file.textContent = data.file ?? '';
+      file.title = file.textContent;
+      title.textContent = data.title ?? '';
+      context.textContent = data.context ?? '';
+      description.textContent = data.description ?? '';
+      count.textContent = template.replace('{current}', String(i + 1)).replace('{total}', String(triggers.length));
+      terminalCopy.scrollTop = 0;
+      prev.disabled = adjacent(-1) === i;
+      next.disabled = adjacent(1) === i;
+      if ((document.activeElement === prev && prev.disabled) || (document.activeElement === next && next.disabled)) restore.focus({ preventScroll: true });
+      positionOverlay();
+      activate(data.shot!);
+    };
+
+    const hideOverlay = () => {
+      inspection.hidden = true;
+      delete inspection.dataset.mode;
+    };
+
+    const inspect = (i: number, from: HTMLElement) => {
+      previousActive = [...wins].find(([, win]) => win.hasAttribute('data-active'))?.[0] ?? null;
+      pageTop = window.scrollY;
+      opener = from;
+      tiles.hidden = true;
+      showOverlay(i);
+      restore.focus({ preventScroll: true });
+      reveal(restore);
+    };
+
+    const exitInspection = (returnFocus: boolean) => {
+      if (inspection.hidden) return;
+      hideOverlay();
+      tiles.hidden = false;
+      activate(previousActive);
+      if (returnFocus) {
+        window.scrollTo({ top: pageTop, behavior: 'instant' });
+        opener?.focus({ preventScroll: true });
+      }
+      opener = null;
+    };
+
+    triggers.forEach((button, i) => {
+      button.addEventListener('click', () => inspect(i, button));
+    });
+
+    const step = (direction: number) => {
+      const next = adjacent(direction);
+      if (next !== index) showOverlay(next);
+    };
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    restore.addEventListener('click', () => exitInspection(true));
+    captureWindow.querySelector('.titlebar')?.addEventListener('dblclick', (event) => {
+      if (!(event.target as Element).closest('button')) exitInspection(true);
+    });
+    close.addEventListener('click', () => {
+      const id = shotIds[index];
+      exitInspection(false);
+      void shut(id).then(() => {
+        const target = gallery.querySelector<HTMLElement>('[data-task-row][data-active] [data-task]') ?? gallery.querySelector<HTMLElement>('.icons [data-launch]');
+        target?.focus({ preventScroll: true });
+      });
+    });
+    inspection.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') exitInspection(true);
+      else if (event.key === 'ArrowLeft') step(-1);
+      else if (event.key === 'ArrowRight') step(1);
+      else return;
+      event.preventDefault();
+    });
+
+    activate(shotIds[0] ?? null);
+    layoutTiles();
+    new ResizeObserver(() => {
+      layoutTiles();
+      if (!inspection.hidden) positionOverlay();
+    }).observe(workspace);
+
     // Open from closed (out of `from`, by default its icon) or restore from the taskbar; an open window comes forward.
-    const open = async (id: string, from?: Element | null, show = true, quiet = false) => {
+    const open = async (id: string, from?: Element | null) => {
       const win = wins.get(id);
       if (!win || busy.has(id)) return;
-      if (show) reveal(win);
-      if (state(id) === 'open') return bring(id, quiet);
+      exitInspection(false);
+      reveal(win);
+      if (state(id) === 'open') return activate(id);
       busy.add(id);
       const restoring = state(id) === 'min';
       const pending = id === 'spider' ? loadGame() : null;
@@ -525,12 +592,12 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
         // Restore: the window grows back out of its taskbar button.
         const s = box(source);
         setState(id, 'open');
-        bring(id, quiet);
+        activate(id);
         await win
           .animate(
             [
-              { transform: `translate(${s.x - target.x}px, ${s.y - target.y}px) scale(${s.w / target.w}, ${s.h / target.h})`, opacity: 0.3 },
-              { transform: 'none', opacity: 1 },
+              { transform: `translate(${s.x - target.x}px, ${s.y - target.y}px) scale(${s.w / target.w}, ${s.h / target.h})`, transformOrigin: '0 0', scale: 'none', opacity: 0.3 },
+              { transform: 'none', transformOrigin: '0 0', scale: 'none', opacity: 1 },
             ],
             { duration: 260, easing: EASE_OUT },
           )
@@ -539,7 +606,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
         if (source) await outline(box(source), target, 260, EASE_OUT);
         if (pending) await pending;
         setState(id, 'open');
-        bring(id, quiet);
+        activate(id);
         // It draws in from its title bar down, as the outline lands.
         if (!reduce.matches)
           win.animate([{ clipPath: 'inset(0 -16px 100% 0)' }, { clipPath: 'inset(0 -16px -16px 0)' }], { duration: 220, easing: EASE_OUT });
@@ -559,12 +626,12 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
       const task = rows.get(id)?.querySelector('[data-task]');
       let run: Animation | null = null;
       if (task && !reduce.matches) {
-        const a = box(win);
+        const a = box(win.closest('.slot') ?? win);
         const b = box(task);
         run = win.animate(
           [
-            { transform: 'none', opacity: 1 },
-            { transform: `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${b.w / a.w}, ${b.h / a.h})`, opacity: 0.3 },
+            { transform: 'none', transformOrigin: '0 0', scale: 'none', opacity: 1 },
+            { transform: `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${b.w / a.w}, ${b.h / a.h})`, transformOrigin: '0 0', scale: 'none', opacity: 0.3 },
           ],
           { duration: 240, easing: EASE_IN, fill: 'forwards' },
         );
@@ -596,22 +663,16 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
       busy.delete(id);
     };
 
-    // Maximize fills the desktop; the slot a capture leaves keeps its height, so nothing behind moves.
+    // Folder and game windows keep their existing desktop maximize behavior.
     const setMax = (win: HTMLElement, on: boolean) => {
-      const slot = win.closest<HTMLElement>('.slot');
-      if (on && slot) slot.style.minHeight = `${slot.offsetHeight}px`;
       win.toggleAttribute('data-max', on);
-      if (!on && slot) slot.style.minHeight = '';
       const button = win.querySelector<HTMLElement>('[data-act="max"]');
       button?.setAttribute('aria-label', (on ? button.dataset.labelRestore : button.dataset.labelMax) ?? '');
     };
     const toggleMax = async (id: string) => {
       const win = wins.get(id)!;
-      // On narrow screens a capture's maximized view is the full-screen viewer.
-      if (narrow.matches && shotIds.includes(id)) {
-        const i = triggers.findIndex((trigger) => trigger.dataset.shot === id);
-        return openViewer(i, win.querySelector<HTMLElement>('[data-act="max"]')!);
-      }
+      const i = shotIds.indexOf(id);
+      if (i >= 0) return inspect(i, win.querySelector<HTMLElement>('[data-act="max"]')!);
       if (busy.has(id)) return;
       busy.add(id);
       const before = box(win);
@@ -743,10 +804,9 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
         const id = button.dataset.launch!;
         const fromMenu = menu.contains(button);
         setMenu(false);
-        chosen = id;
         open(id, fromMenu ? start : (button.querySelector('.tile') ?? button)).then(() => {
           const win = wins.get(id)!;
-          (win.querySelector<HTMLElement>('[data-shot], [data-new], .files [data-launch]') ?? win.querySelector<HTMLElement>('[data-act]'))?.focus({ preventScroll: true });
+          (win.querySelector<HTMLElement>('[data-app-focus], [data-shot], [data-new], .files [data-launch]') ?? win.querySelector<HTMLElement>('[data-act]'))?.focus({ preventScroll: true });
         });
       });
     }
@@ -755,16 +815,20 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     for (const button of gallery.querySelectorAll<HTMLButtonElement>('[data-task]')) {
       button.addEventListener('click', () => {
         const id = button.dataset.task!;
-        if (state(id) === 'min') open((chosen = id));
+        const focusApp = () => wins.get(id)?.querySelector<HTMLElement>('[data-app-focus]')?.focus({ preventScroll: true });
+        if (inspection.dataset.mode === 'max' || state(id) === 'min') void open(id).then(focusApp);
         else if (wins.get(id)!.hasAttribute('data-active')) minimize(id);
-        else activate((chosen = id));
+        else {
+          reveal(wins.get(id)!);
+          activate(id);
+          focusApp();
+        }
       });
     }
 
     for (const [id, win] of wins) {
       const pick = () => {
         if (state(id) !== 'open') return;
-        chosen = id;
         if (!win.hasAttribute('data-active')) activate(id);
       };
       win.addEventListener('pointerdown', pick);
@@ -774,7 +838,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
       win.querySelector('[data-act="close"]')?.addEventListener('click', () => shut(id));
       // A double click on the title bar maximizes or restores, as on any desktop.
       win.querySelector('.titlebar')?.addEventListener('dblclick', (event) => {
-        if (!(event.target as Element).closest('button')) toggleMax(id);
+        if (!(event.target as Element).closest('button') && win.querySelector('[data-act="max"]')) toggleMax(id);
       });
     }
 
@@ -782,77 +846,32 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     const icons = gallery.querySelector<HTMLElement>('.icons')!;
     new ResizeObserver(() => desk.style.setProperty('--icons-h', `${icons.offsetHeight}px`)).observe(icons);
 
-    // The tray clock: the visitor's local time.
-    const clock = gallery.querySelector<HTMLTimeElement>('[data-clock]')!;
-    const format = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
-    const tick = () => {
-      const now = new Date();
-      clock.textContent = format.format(now);
-      clock.dateTime = now.toISOString();
-    };
-    tick();
-    window.setInterval(tick, 15000);
-
-    /*
-     * First arrival: the captures open one after another out of the Screenshots folder, ~1.4s in
-     * all whatever their number (280ms apart for three, closer for more). The markup ships with
-     * them open (no JS = the finished desktop); the run only plays if the desktop starts off screen,
-     * and never with reduced motion. A window the visitor opens or picks meanwhile stays in front,
-     * and a capture the visitor already opened is left as it is.
-     */
-    const at = desk.getBoundingClientRect();
-    if (!reduce.matches && 'IntersectionObserver' in window && !(at.top < innerHeight && at.bottom > 0)) {
-      shotIds.forEach((id) => setState(id, 'closed'));
-      activate(null);
-      const step = Math.min(280, 1400 / Math.max(1, shotIds.length - 1));
-      const timers: number[] = [];
-      const io = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return;
-          io.disconnect();
-          shotIds.forEach((id, i) =>
-            timers.push(
-              window.setTimeout(async () => {
-                if (state(id) !== 'closed') return;
-                await open(id, null, false, true);
-                // A row ends with its lead in front; a cascade with the newest window.
-                const last = i === shotIds.length - 1;
-                if (last && !cascade && !chosen && state(shotIds[0]) === 'open') activate(shotIds[0]);
-              }, 200 + i * step),
-            ),
-          );
-        },
-        { rootMargin: '0px 0px -30% 0px' },
-      );
-      io.observe(desk);
-      window.addEventListener('pagehide', () => timers.forEach(clearTimeout));
+    // Start once per mounted desktop, including direct anchor landings.
+    if (!reduce.matches) {
+      gallery.dataset.phase = 'waiting';
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        screen.inert = true;
+        gallery.dataset.phase = 'boot';
+        window.setTimeout(() => { gallery.dataset.phase = 'loading'; }, 660);
+        window.setTimeout(() => {
+          gallery.dataset.phase = 'ready';
+          screen.inert = false;
+        }, 1250);
+      }, { threshold: 0.18 });
+      observer.observe(screen);
+    } else {
+      gallery.dataset.phase = 'ready';
     }
   }
 </script>
 
 <style>
-  /*
-   * A small desktop of our own, inside the case study: the section's title typed in the pixel
-   * face like a prompt (violet only, centred), then a violet-framed screen. On it, two folders
-   * (the case's screenshots, and the games: Spider Solitaire), one window per capture, and a
-   * taskbar with a start menu (the same two folders as submenus), one button per open window, and
-   * the tray clock. Everything comes from the case's screenshot list, whatever its length.
-   *
-   * Every capture window is complete in itself: file name in the title bar, the image (never
-   * filtered or covered; a click opens it full screen), then its context, title and description.
-   * Windows minimize into the taskbar, maximize over the desktop (double-click the title bar too),
-   * and close back into their icon; icons and start-menu entries reopen them. The active window is
-   * the site's active window: violet frame and title bar, white print. Inactive ones are dark.
-   *
-   * Up to three captures: from 1200px they sit in one row (the lead about half the width, the
-   * other two stepped down beside it) and the whole section fits the screen below the header. Four
-   * or more: a cascade (see Layouts).
-   */
   :global(section.section.gallery) {
     --pad-y: clamp(16px, 4svh - 16px, 48px);
     --u: 3px;
     --title-gap: clamp(14px, 2.4svh, 28px);
-    --rim: 6px;
     --pad: clamp(10px, min(1.4vw, 2.2svh), 20px);
     --gap: clamp(12px, min(1.4vw, 2.2svh), 22px);
     --icons-w: 110px;
@@ -920,68 +939,35 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     }
   }
 
-  /*
-   * ---------- The machine: a violet frame, a black screen ----------
-   * The frame stands on the same violet halftone print as the page's other raised windows (the
-   * pipeline console, the terminal), offset down and right and stepped at the corners like the
-   * frame, so the desktop reads as one more object of the system rather than a box drawn around it.
-   */
-  .rig {
-    --print: clamp(6px, 0.8vw, 12px);
-    position: relative;
-    isolation: isolate;
-    padding: 0 var(--print) var(--print) 0;
-  }
-
-  .rig::before {
-    content: '';
-    position: absolute;
-    inset: var(--print) 0 0 var(--print);
-    z-index: -1;
-    background: var(--screen-violet);
-    pointer-events: none;
-  }
-
-  .pc {
-    --step: 6px;
-    padding: var(--rim);
-    background: var(--violet);
-  }
-
+  .rig { padding: 0 3px 3px 0; }
+  .pc { padding: 2px; background: #635078; box-shadow: 3px 3px #21142e; }
   .screen {
-    --step: 4px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    background: #000;
+    position: relative; display: flex; flex-direction: column; overflow: hidden;
+    height: clamp(462px, min(76svh, 100svh - var(--header-height) - 124px), 820px);
+    background: #140e1d;
   }
-
-  .rig::before,
-  .pc,
-  .screen {
-    clip-path: polygon(
-      0 calc(2 * var(--step)),
-      var(--step) calc(2 * var(--step)),
-      var(--step) var(--step),
-      calc(2 * var(--step)) var(--step),
-      calc(2 * var(--step)) 0,
-      calc(100% - 2 * var(--step)) 0,
-      calc(100% - 2 * var(--step)) var(--step),
-      calc(100% - var(--step)) var(--step),
-      calc(100% - var(--step)) calc(2 * var(--step)),
-      100% calc(2 * var(--step)),
-      100% calc(100% - 2 * var(--step)),
-      calc(100% - var(--step)) calc(100% - 2 * var(--step)),
-      calc(100% - var(--step)) calc(100% - var(--step)),
-      calc(100% - 2 * var(--step)) calc(100% - var(--step)),
-      calc(100% - 2 * var(--step)) 100%,
-      calc(2 * var(--step)) 100%,
-      calc(2 * var(--step)) calc(100% - var(--step)),
-      var(--step) calc(100% - var(--step)),
-      var(--step) calc(100% - 2 * var(--step)),
-      0 calc(100% - 2 * var(--step))
-    );
+  .system-line {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px;
+    color:#b69fc8; background:#191220; border-bottom:1px solid #483351;
+    font: 10px/1.2 var(--font-mono); letter-spacing:.08em;
   }
+  .system-line b { display:flex; align-items:center; gap:8px; color:#dfc3ff; letter-spacing:.16em }
+  .system-line i { width:7px; height:7px; background:#bb91ea; box-shadow:2px 2px #694585 }
+  .desk { background: #0c0c15 url('../assets/art/capture-night.png') center bottom/cover no-repeat; image-rendering: pixelated }
+  .workspace, .files, .game { image-rendering:auto }
+  .boot { display:none; position:absolute; inset:0; z-index:30; background:#100c16; color:#e6cdff;
+    place-items:center; font: 13px/1.7 var(--font-mono); }
+  .boot strong { font-size:18px; letter-spacing:.16em }
+  .boot p { color:#b398c7 }
+  .boot i { display:block; margin-top:12px; width:100%; height:5px;
+    background:repeating-linear-gradient(90deg,#ae84d6 0 7px,transparent 7px 10px); }
+  [data-phase='waiting'] .boot, [data-phase='boot'] .boot { display:grid }
+  [data-phase='boot'] .boot i { animation:load-meter 600ms steps(12) both }
+  @keyframes load-meter { from { clip-path:inset(0 100% 0 0) } }
+  [data-phase='loading'] .icons { animation:shell-in 180ms 70ms both }
+  [data-phase='loading'] .taskbar { animation:shell-in 180ms 180ms both }
+  [data-phase='loading'] .workspace { animation:shell-in 210ms 330ms both }
+  @keyframes shell-in { from { opacity:0; translate:0 3px } }
 
   /* ---------- The desktop: icons on the left, the windows beside them ---------- */
   .desk {
@@ -989,7 +975,9 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     isolation: isolate;
     display: grid;
     flex: 1;
+    min-height: 0;
     grid-template-columns: var(--icons-w) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     align-items: start;
     gap: var(--gap);
     padding: var(--pad) calc(var(--pad) + var(--offset)) calc(var(--pad) + var(--offset)) var(--pad);
@@ -997,7 +985,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
 
   .icons {
     display: grid;
-    gap: clamp(6px, 1.4svh, 16px);
+    gap: clamp(2px, .55svh, 6px);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -1016,15 +1004,8 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
   }
 
   .tile {
-    --px: 3px;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 2px solid var(--violet);
-    background: var(--violet);
-    color: #fff;
-    box-shadow: var(--offset-sm) var(--offset-sm) 0 #fff;
+    display:grid; place-items:center; width:42px; height:38px;
+    font-size:29px; color:#e2c5ff; filter:drop-shadow(2px 2px #110b19);
     transition:
       background-color 140ms ease-out,
       border-color 140ms ease-out,
@@ -1075,35 +1056,94 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
   }
 
   /* ---------- Windows ---------- */
+
+  .workspace {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .capture-grid,
   .windows {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: var(--gap);
+    position: absolute;
+    inset: 0;
+  }
+
+  .capture-grid:not([data-tiled]) {
+    visibility: hidden;
+  }
+
+  .windows {
+    isolation: isolate;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .slot {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+    container: capture-tile / inline-size;
+  }
+
+  .slot :global(.shot) {
+    height: 100%;
+  }
+
+  /* The slot retains its layout box while its window grows inside the tile gutters. */
+  .slot :global(.shot[data-state='open']) {
+    transform-origin: center;
+  }
+
+  .slot:has(:focus-visible) {
+    z-index: 1;
+  }
+
+  .slot :global(.shot[data-state='open']:has(:focus-visible)) {
+    scale: var(--emphasis);
+    border-color: var(--violet);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .slot:hover {
+      z-index: 1;
+    }
+
+    .slot :global(.shot[data-state='open']:hover) {
+      scale: var(--emphasis);
+      border-color: var(--violet);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .slot :global(.shot[data-state='open']) {
+      transition: scale 120ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+    }
+  }
+
+  .slot :global(.shot > .body) {
+    min-height: 0;
+  }
+
+  .slot :global(.shot > .titlebar) {
+    flex: none;
+    height: 32px;
   }
 
   .desk :global(.win) {
     position: relative;
     scroll-margin-block: calc(var(--header-height) + 12px) 12px;
     transform-origin: 0 0;
-    border-color: var(--gray-700);
-    background: #000;
+    border-color: #5f4a6b;
+    background: #110d17;
     transition:
       border-color 160ms ease-out,
       box-shadow 160ms ease-out;
-  }
-
-  .slot :global(.win) {
-    flex: 1 1 auto;
   }
 
   .desk :global(.win > .titlebar) {
@@ -1111,8 +1151,8 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     min-height: 32px;
     padding: 3px 3px 3px 10px;
     border-bottom: 2px solid #000;
-    background: var(--charcoal);
-    color: var(--text-dim);
+    background: linear-gradient(90deg,#302039,#201926);
+    color: #dccce7;
     transition:
       background-color 160ms ease-out,
       color 160ms ease-out;
@@ -1121,11 +1161,11 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
 
   .desk :global(.win[data-active]) {
     border-color: var(--violet);
-    box-shadow: var(--offset) var(--offset) 0 #fff;
+    box-shadow: 3px 3px 0 #130d1b;
   }
 
   .desk :global(.win[data-active] > .titlebar) {
-    background: var(--violet);
+    background: linear-gradient(90deg,#5a3776,#35233f);
     color: #fff;
   }
 
@@ -1188,20 +1228,16 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     display: block;
   }
 
-  .pane {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
 
-  /* The image is the window's own control: it opens the capture full screen. */
+
   .open {
     display: block;
     width: 100%;
+    height: 100%;
     padding: 0;
     border: 0;
     background: #000;
-    cursor: zoom-in;
+    cursor: pointer;
   }
 
   .open:focus-visible {
@@ -1209,98 +1245,12 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     outline-offset: -3px;
   }
 
-  .media {
-    position: relative;
+  .open img {
     display: block;
-    overflow: hidden;
-    aspect-ratio: 16 / 9;
-  }
-
-  .media :global(img) {
-    width: 100%;
+    width: min(100%, calc((var(--h) - var(--capture-chrome, 32px)) * var(--media-ratio)));
+    margin-inline: auto;
     height: 100%;
     object-fit: contain;
-  }
-
-  .caption {
-    flex: 1 0 auto;
-    padding: 12px 16px 16px;
-    border-top: 2px solid var(--charcoal);
-    line-height: 1.5;
-  }
-
-  .context {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-mute);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1.3;
-  }
-
-  .context::before {
-    content: '';
-    flex: none;
-    width: 8px;
-    height: 8px;
-    background: var(--violet);
-  }
-
-  .caption h3 {
-    margin-top: 8px;
-    color: var(--text);
-    font-family: var(--font-display-stack);
-    font-size: clamp(1.25rem, 1.15rem + 0.35vw, 1.5rem);
-    font-weight: 800;
-    line-height: 1.05;
-    text-transform: uppercase;
-  }
-
-  .description {
-    margin-top: 6px;
-    color: var(--text-dim);
-    font-size: 0.875rem;
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-
-  /* Maximized: over the whole desktop, the image as large as the height allows, the caption beside it. */
-  .desk :global(.win[data-max]) {
-    position: absolute;
-    inset: var(--pad) calc(var(--pad) + var(--offset)) calc(var(--pad) + var(--offset)) var(--pad);
-  }
-
-  /* The body may not grow past the window: the image shrinks to the height left. */
-  .desk :global(.win[data-max] > .body) {
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .desk :global(.win[data-max]) .open {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-
-  .desk :global(.win[data-max]) .media {
-    height: 100%;
-    aspect-ratio: auto;
-  }
-
-  @media (min-width: 768px) {
-    .desk :global(.win[data-max]) .pane {
-      flex-direction: row;
-    }
-
-    .desk :global(.win[data-max]) .open {
-      min-width: 0;
-    }
-
-    .desk :global(.win[data-max]) .caption {
-      flex: 0 0 clamp(240px, 26%, 360px);
-      border-top: 0;
-      border-left: 2px solid var(--charcoal);
-    }
   }
 
   /* ---------- The bonus app: Spider Solitaire ---------- */
@@ -1654,7 +1604,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     padding: 22px 28px;
     border: 2px solid var(--violet);
     background: #000;
-    box-shadow: var(--offset) var(--offset) 0 #fff;
+    box-shadow: 3px 3px 0 #130d1b;
     text-align: center;
     transform: translate(-50%, -50%);
   }
@@ -1683,10 +1633,10 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: var(--task-h);
+    flex: 0 0 var(--task-h);
     padding: 6px 8px;
-    border-top: 2px solid var(--violet);
-    background: var(--surface-raised);
+    border-top: 1px solid #6e517f;
+    background: #19121f;
   }
 
   .start-wrap {
@@ -1705,7 +1655,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     color: #fff;
     font: 700 0.8125rem/1 var(--font-mono);
     cursor: pointer;
-    box-shadow: 3px 3px 0 #fff;
+    box-shadow: 2px 2px 0 #0c0811;
     transition:
       background-color 120ms ease-out,
       border-color 120ms ease-out,
@@ -1748,7 +1698,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     min-width: 268px;
     border: 2px solid var(--violet);
     background: var(--surface-raised);
-    box-shadow: var(--offset) var(--offset) 0 #fff;
+    box-shadow: 3px 3px 0 #130d1b;
   }
 
   .start-menu[hidden] {
@@ -1794,7 +1744,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     min-width: 240px;
     border: 2px solid var(--violet);
     background: var(--surface-raised);
-    box-shadow: var(--offset) var(--offset) 0 #fff;
+    box-shadow: 3px 3px 0 #130d1b;
   }
 
   .start-menu .submenu[hidden] {
@@ -1900,25 +1850,6 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     }
   }
 
-  .tray {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    margin-left: auto;
-    padding: 0 10px;
-    border: 1px solid var(--charcoal);
-    color: #fff;
-    font: 700 0.75rem/1 var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .tray :global(.tray-clock) {
-    --px: 2px;
-    color: var(--violet);
-  }
-
   /* The zoom outline (see the script): a white line over a violet one, as an old OS draws it. */
   .zoom {
     position: absolute;
@@ -1932,15 +1863,35 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     display: none;
   }
 
+  .game { background:radial-gradient(ellipse at center,#34223d,#19121f); }
+  .game-bar { background:#23192d; }
+  .board :global(.back) { background:repeating-linear-gradient(135deg,#32203e 0 3px,#503561 3px 5px); color:#dbb2ff; }
+  .tasks li[data-active] .task,.start { background:#4a325b; border-color:#9c78ad }
+  .task { background:#221a2b; border:1px solid #48374f }
+  .task :global(.glyph), .mini-tile { font-size:16px; color:#d1b6e3 }
+  .mini-tile { background:#302338 }
+  @media(max-width:639px) {
+    .desk { background-size:cover; background-position:65% bottom; }
+    .icons .icon-label { padding-inline:0; overflow-wrap:anywhere; }
+  }
   /* ---------- Layouts ---------- */
-  /* Phones: icons in a row above the windows, which stack; the taskbar keeps only icons. */
+  /* On phones the launchers share a row above the workspace. */
   @media (max-width: 639px) {
+    .pc {
+      --task-h: 66px;
+    }
+
+    .screen {
+      height: clamp(520px, 76svh, 630px);
+    }
+
     .desk {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
     }
 
     .icons {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 
     .tile {
@@ -1955,9 +1906,9 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
 
     .desk :global(.win.app) {
       left: var(--pad);
-      bottom: auto;
       width: auto;
-      height: min(560px, 100svh - var(--header-height) - 96px);
+      height: auto;
+      max-height: none;
     }
 
     .start span {
@@ -1969,7 +1920,8 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     }
 
     .task {
-      width: 40px;
+      width: 100%;
+      height: 24px;
       padding: 0;
       justify-content: center;
     }
@@ -1996,12 +1948,11 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
       box-shadow: none;
     }
 
-    /* Many windows: the taskbar's buttons scroll sideways rather than leave the screen. */
     .tasks {
-      margin-block: -4px;
-      padding-block: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
+      display: grid;
+      grid-template-columns: repeat(var(--task-cols), minmax(0, 1fr));
+      grid-template-rows: repeat(2, 24px);
+      gap: 3px;
     }
 
     /* Folders open below the row of icons (its height comes from the script), so both stay reachable. */
@@ -2019,97 +1970,6 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     }
   }
 
-  /* Tablet: the lead across the desktop, the other two side by side below it. */
-  @media (min-width: 640px) {
-    .windows {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .slot--lead {
-      grid-column: 1 / -1;
-    }
-  }
-
-  /*
-   * Desktop: one row, and the section no taller than the screen below the header. Everything above
-   * and below the lead's image is fixed (padding, title, frame, desktop padding, taskbar, the lead
-   * window's title bar and caption); the image gets the rest, so the lead's width is that height at
-   * 16:9, between 38% and 52% of the row. The other two step down beside it like windows left open.
-   */
-  @media (min-width: 1200px) {
-    .windows {
-      --lead-chrome: 176px;
-      --lead-fit: calc(
-        (100svh - var(--header-height) - 2 * var(--pad-y) - 7 * var(--u) - var(--title-gap) - 2 * var(--rim) - 2 * var(--pad) - var(--offset) -
-            var(--task-h) - var(--lead-chrome)) * 16 / 9
-      );
-      --stagger: clamp(12px, 2.6svh, 28px);
-      grid-template-columns: minmax(0, clamp(38%, var(--lead-fit), 52%)) minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .slot--lead {
-      grid-column: auto;
-    }
-
-    .slot:nth-child(2) {
-      margin-top: var(--stagger);
-    }
-
-    .slot:nth-child(3) {
-      margin-top: calc(2 * var(--stagger));
-    }
-
-    .slot--lead .caption h3 {
-      font-size: clamp(1.5rem, 1.1rem + 0.6vw, 2rem);
-    }
-
-    .windows[data-count='1'] {
-      grid-template-columns: minmax(0, clamp(38%, var(--lead-fit), 52%));
-    }
-
-    /*
-     * Two captures: an even pair, each window as wide as half the row but never wider than the lead
-     * may be (so the section still fits the screen), centred together; the second still steps down.
-     */
-    .windows[data-count='2'] {
-      grid-template-columns: repeat(2, minmax(0, min(var(--lead-fit), (100% - var(--gap)) / 2)));
-      justify-content: center;
-    }
-  }
-
-  /*
-   * Four or more captures: a cascade. Every window shares one grid cell (so the desktop grows to the
-   * stack's height), one title bar lower than the last and stepped right: each window behind keeps
-   * its name and controls in view, and the newest is in front. The right steps spread the stack
-   * over the desktop's width, 112px at most. Window width: phones as wide as the steps allow,
-   * tablets about three quarters, desktops as large as still lets the section fit the screen (the
-   * lead's fit, less the stack's height), but never under 380px.
-   */
-  .windows.windows--cascade {
-    --dy: 34px;
-    --w: max(min(260px, 100%), 100% - (var(--n) - 1) * 10px);
-    --dx: min(112px, (100% - var(--w)) / (var(--n) - 1));
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .windows.windows--cascade .slot {
-    grid-area: 1 / 1;
-    width: var(--w);
-    margin: calc(var(--i) * var(--dy)) 0 0 calc(var(--i) * var(--dx));
-  }
-
-  @media (min-width: 640px) {
-    .windows.windows--cascade {
-      --w: clamp(300px, 72%, 680px);
-    }
-  }
-
-  @media (min-width: 1200px) {
-    .windows.windows--cascade {
-      --w: clamp(380px, var(--lead-fit) - (var(--n) - 1) * var(--dy) * 16 / 9, 52%);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .term-cursor {
       animation: none;
@@ -2123,213 +1983,6 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     .desk :global(.win),
     .desk :global(.win > .titlebar),
     .board :global(.card) {
-      transition: none;
-    }
-  }
-
-  /* ---------- Viewer: the capture maximized, a window over the page ---------- */
-  .viewer {
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    margin: 0;
-    padding: clamp(12px, 2.5vw, 40px);
-    border: 0;
-    background: none;
-  }
-
-  .viewer[open] {
-    display: grid;
-  }
-
-  .viewer::backdrop {
-    background: #000000eb;
-  }
-
-  :global(html:has(.viewer[open])) {
-    overflow: hidden;
-  }
-
-  .viewer-window {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    border: 2px solid var(--violet);
-    background: #000;
-    box-shadow: var(--offset) var(--offset) 0 #fff;
-    color: var(--text-body);
-  }
-
-  .viewer-bar {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-height: 40px;
-    padding: 4px 4px 4px 12px;
-    border-bottom: 2px solid #000;
-    background: var(--violet);
-    color: #fff;
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    line-height: 1.3;
-  }
-
-  .key {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 2px solid var(--violet);
-    background: var(--violet);
-    color: #fff;
-    cursor: pointer;
-    transition:
-      background-color 120ms steps(2),
-      border-color 120ms steps(2),
-      color 120ms steps(2),
-      transform 120ms steps(2),
-      box-shadow 120ms steps(2);
-  }
-
-  @media (hover: hover) {
-    .key:hover:not(:disabled) {
-      border-color: #000;
-      background: #fff;
-      color: #000;
-    }
-  }
-
-  .key:active:not(:disabled) {
-    transform: translate(1px, 1px);
-  }
-
-  .key:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 1px;
-  }
-
-  .viewer-bar .key {
-    width: 32px;
-    height: 32px;
-    border-color: #000;
-  }
-
-  .viewer-file {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .viewer-count {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .key--lg {
-    box-shadow: var(--offset-sm) var(--offset-sm) 0 #fff;
-  }
-
-  @media (hover: hover) {
-    .key--lg:hover:not(:disabled) {
-      border-color: #fff;
-      box-shadow: var(--offset-sm) var(--offset-sm) 0 var(--violet);
-    }
-  }
-
-  .key--lg:active:not(:disabled) {
-    transform: translate(var(--offset-sm), var(--offset-sm));
-    box-shadow: 0 0 0 #fff;
-  }
-
-  .key:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
-  .key[hidden] {
-    display: none;
-  }
-
-  .viewer-body {
-    display: grid;
-    flex: 1;
-    grid-template:
-      'figure figure' minmax(0, 1fr)
-      'prev next' auto / 1fr 1fr;
-    gap: 16px;
-    min-height: 0;
-    padding: clamp(12px, 2vw, 24px);
-  }
-
-  .viewer-figure {
-    grid-area: figure;
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: 16px;
-    min-height: 0;
-  }
-
-  .viewer-image {
-    width: auto;
-    max-width: min(100%, 1600px);
-    height: auto;
-    max-height: calc(100dvh - 320px);
-  }
-
-  .viewer-caption {
-    max-width: 44em;
-    text-align: center;
-  }
-
-  .viewer-title {
-    color: #fff;
-    font-family: var(--font-display-stack);
-    font-size: 1.5rem;
-    font-weight: 800;
-    line-height: 1.1;
-    text-transform: uppercase;
-  }
-
-  .viewer-description {
-    margin-top: 4px;
-    color: var(--text-dim);
-    font-size: 0.9375rem;
-    text-wrap: pretty;
-  }
-
-  .viewer-nav--prev {
-    grid-area: prev;
-    justify-self: start;
-  }
-
-  .viewer-nav--next {
-    grid-area: next;
-    justify-self: end;
-  }
-
-  @media (min-width: 1024px) {
-    .viewer-body {
-      grid-template: 'prev figure next' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
-      column-gap: 24px;
-    }
-
-    .viewer-image {
-      max-height: calc(100dvh - 280px);
-    }
-
-    .viewer-nav {
-      align-self: center;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .key {
       transition: none;
     }
   }

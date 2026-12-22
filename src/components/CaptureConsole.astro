@@ -1,0 +1,57 @@
+---
+import type { Locale } from '../i18n';
+interface Props { locale: Locale; slug: string }
+const {locale, slug} = Astro.props;
+const pt = locale === 'pt';
+---
+<div class="console" data-console data-lenis-prevent>
+  <p>Portfolio OS [1.0]<br/>{pt ? 'Volume local' : 'Local volume'} — {slug}</p>
+  <div role="log" class="history"></div>
+  <label><span aria-hidden="true">C:\PORTFOLIO&gt;</span><textarea rows="1" data-app-focus aria-label={pt ? 'Linha de comando' : 'Command line'} maxlength="512" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+</div>
+<script>
+  for (const surface of document.querySelectorAll<HTMLElement>('[data-console]')) {
+    const input = surface.querySelector('textarea')!;
+    const history = surface.querySelector<HTMLElement>('[role="log"]')!;
+    const prefix = surface.querySelector('label span')!.textContent;
+    const resize = () => {
+      input.style.height = 'auto';
+      input.style.height = input.scrollHeight + 'px';
+      surface.scrollTop = surface.scrollHeight;
+    };
+    input.addEventListener('input', resize);
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      const line = input.value;
+      const command = line.trim().toLowerCase();
+      if (command === 'cls' || command === 'clear') history.replaceChildren();
+      else {
+        const entry = document.createElement('div');
+        const response = command === 'help' ? 'help   cls   echo   ver' :
+          command === 'ver' ? 'Portfolio OS [1.0]' : /^echo(?:\s|$)/i.test(line.trim()) ? line.trim().slice(4).trimStart() : '';
+        entry.textContent = prefix + line + (response ? '\n' + response : '');
+        history.append(entry);
+        if (history.childElementCount > 160) history.firstElementChild?.remove();
+      }
+      input.value = '';
+      resize();
+    });
+    surface.addEventListener('click', () => {
+      if (!getSelection()?.toString()) input.focus({preventScroll:true});
+    });
+  }
+</script>
+<style>
+.console { position:absolute; inset:0; overflow:auto; overscroll-behavior:contain; padding:6px 7px;
+  border:2px solid; border-color:#09080c #645d6a #645d6a #09080c; background:#09080b; color:#e2dce8;
+  font:14px/17px "Lucida Console","Courier New",monospace; cursor:text }
+.console p { margin:0 0 1em; font:inherit }
+.history { white-space:pre-wrap; overflow-wrap:anywhere }
+label { display:block; position:relative; }
+label span { position:absolute; top:0; left:0; pointer-events:none; }
+textarea { display:block; width:100%; min-height:17px; padding:0; margin:0; border:0;
+  background:transparent; color:inherit; caret-color:#f6e9ff; font:inherit; text-indent:13ch;
+  resize:none; overflow:hidden; outline:0; border-radius:0; }
+.console:focus-within { border-bottom-color:#bc88df }
+</style>

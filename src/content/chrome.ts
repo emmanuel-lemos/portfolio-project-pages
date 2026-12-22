@@ -19,6 +19,8 @@ export const chrome = {
       // The desktop's two folders: the case's captures, and the games (Spider Solitaire).
       folders: { shots: 'Capturas de Tela', games: 'Jogos' },
       openWindows: 'Janelas abertas',
+      workspace: 'Janelas de captura',
+      captureInfo: 'descricao.txt',
       minimize: 'Minimizar',
       maximize: 'Maximizar',
       restore: 'Restaurar',
@@ -68,6 +70,8 @@ export const chrome = {
       startMenu: 'Start menu',
       folders: { shots: 'Screenshots', games: 'Games' },
       openWindows: 'Open windows',
+      workspace: 'Capture windows',
+      captureInfo: 'description.txt',
       minimize: 'Minimize',
       maximize: 'Maximize',
       restore: 'Restore',
