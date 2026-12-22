@@ -1,6 +1,6 @@
 ---
 import type { PixelName } from '../art/icons';
-import PixelIcon from './art/PixelIcon.astro';
+import ExternalAction from './ExternalAction.astro';
 import type { ArchitectureContent, ProjectResource, ResourceType } from '../content/cases';
 import { resourceLabels, type Locale } from '../i18n';
 import Headline from './Headline.astro';
@@ -25,14 +25,13 @@ const cta = resource && { href: resource.url, label: resource.label?.[locale] ??
 <Section id="arquitetura" labelledby="arquitetura-title" class="architecture">
   <div class="top">
     <div class="story">
-      <Headline as="h2" id="arquitetura-title" lines={content.headline} class="title" tape />
+      <Headline as="h2" id="arquitetura-title" lines={content.headline} class="title" />
       <p class="lead">{content.lead}</p>
       {
         cta && (
-          <a class="btn btn--ghost repo" href={cta.href} rel="noopener" target="_blank" data-resource={resource.type}>
-            <PixelIcon name={cta.icon} />
+          <ExternalAction class="repo" href={cta.href} icon={cta.icon} data-resource={resource.type}>
             {cta.label}
-          </a>
+          </ExternalAction>
         )
       }
     </div>
@@ -49,12 +48,11 @@ const cta = resource && { href: resource.url, label: resource.label?.[locale] ??
    * One focused statement: the story beside the interactive pipeline console, which carries all
    * the technical detail (what each component does, plus the technologies behind it).
    *
-   * The console is mounted like a print: its own violet offset, then a violet halftone plate (the
-   * site's one dot screen, a bounded rectangle) stepped further out to the lower right, with a
-   * notched pixel corner where it leaves the window. Nothing of it ever runs behind text.
+   * The console has room on the right for its stepped halftone backing.
    */
   .top {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--stack-gap);
   }
 

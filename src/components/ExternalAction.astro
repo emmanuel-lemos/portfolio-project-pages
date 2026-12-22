@@ -1,0 +1,18 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { PixelName } from '../art/icons';
+import PixelIcon from './art/PixelIcon.astro';
+
+interface Props extends HTMLAttributes<'a'> {
+  href: string;
+  icon: PixelName;
+  primary?: boolean;
+}
+
+const { href, icon, primary = false, class: className, ...attributes } = Astro.props;
+---
+
+<a {...attributes} class:list={['btn', primary ? 'btn--primary' : 'btn--ghost', className]} href={href} target="_blank" rel="noopener noreferrer">
+  <PixelIcon name={icon} />
+  <slot />
+</a>

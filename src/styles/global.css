@@ -264,25 +264,6 @@ a {
   }
 }
 
-/*
- * Headline accent runs: a violet slab printed behind white type, not merely violet text. On the
- * violet sheet the slab prints black (`--accent-bg`).
- * `box-decoration-break: clone` keeps the slab on every line if a run wraps.
- */
-.accent {
-  padding: 0 0.12em;
-  background: var(--accent-bg, var(--violet));
-  color: #fff;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-/* Inside running text (not headlines) the accent stays plain, so paragraphs never get slabs. */
-:where(p, li) > strong.accent {
-  padding: 0;
-  background: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;

@@ -3,35 +3,34 @@
  *
  * To add a case: create `projects/<slug>.ts` exporting a `CaseStudy`, put its images in
  * `src/assets/<slug>/`, and add it to `publishedCases` below. The routes, navigation, language switch
- * and metadata follow from the definition; `validateCase` stops the build if a listed section has
- * no content in a language.
+ * and metadata follow from the definition. Validation requires the full template in both languages.
  *
  * Fixtures (fictional cases for development and tests) are added only in `astro dev` and in the
  * `fixtures` build mode (`pnpm build:fixtures`); a production build never contains them.
  */
 import { pixelSupports } from '../art/pixels';
-import { locales, type SectionId } from '../i18n';
+import { contactLabels, caseSectionIds, locales, type SectionId } from '../i18n';
 import { dashboardBling } from './projects/dashboard-bling';
-import type { CaseContent, CaseStudy } from './types';
+import type { CaseContent, CaseStudy, FixtureCase } from './types';
 
 export type * from './types';
 
 /** Builds that include the fixtures. */
 export const withFixtures = import.meta.env.DEV || import.meta.env.MODE === 'fixtures';
 
-export const publishedCases: readonly CaseStudy[] = [dashboardBling];
 // Imported only when needed, so a production build neither renders nor bundles them (nor their images).
-const fixtures: CaseStudy[] = withFixtures
-  ? await Promise.all([import('./fixtures/sample-case'), import('./fixtures/sample-galleries')]).then(([{ sampleCase }, { sampleGallery2, sampleGallery6, sampleGalleryMixed }]) => [
+const fixtures: FixtureCase[] = withFixtures
+  ? await Promise.all([import('./fixtures/sample-case'), import('./fixtures/sample-galleries')]).then(([{ sampleCase }, { sampleGallery2, sampleGallery6, sampleGallery12, sampleGalleryMixed }]) => [
       sampleCase,
       sampleGallery2,
       sampleGallery6,
+      sampleGallery12,
       sampleGalleryMixed,
     ])
   : [];
 
 /** What each section needs from the case, per language (content key) or for the whole case. */
-const needs: Record<SectionId, { content?: keyof CaseContent; check?: (study: CaseStudy) => boolean; what?: string } | null> = {
+const needs: Record<SectionId, { content?: keyof CaseContent; check?: (study: CaseStudy | FixtureCase) => boolean; what?: string } | null> = {
   'visao-geral': { content: 'hero' },
   resumo: { content: 'summary' },
   problema: { content: 'problem' },
@@ -49,19 +48,19 @@ export const RESERVED_WINDOW_IDS = ['spider', 'folder-shots', 'folder-games'];
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Throws (failing the build) when a case is not renderable as declared. */
-export function validateCase(study: CaseStudy): CaseStudy {
+function validateCase<T extends CaseStudy | FixtureCase>(study: T, sections: readonly SectionId[]): T {
   const fail = (problem: string) => {
     throw new Error(`Case study "${study.slug}": ${problem}`);
   };
   if (!ID.test(study.slug)) fail('the slug must be lowercase words joined by hyphens');
-  if (!study.sections.length) fail('it lists no sections');
-  if (new Set(study.sections).size !== study.sections.length) fail('a section is listed twice');
-  for (const id of study.sections) {
+  if (!sections.length) fail('it lists no sections');
+  if (new Set(sections).size !== sections.length) fail('a section is listed twice');
+  for (const id of sections) {
     const need = needs[id];
     if (!need) fail(`section "${id}" has no component yet`);
     if (need?.check && !need.check(study)) fail(`section "${id}" needs ${need.what}`);
     for (const locale of locales) {
-      if (need?.content && !study.content[locale][need.content]) fail(`section "${id}" needs content.${locale}.${need.content}`);
+      if (need?.content && !study.content[locale]?.[need.content]) fail(`section "${id}" needs content.${locale}.${need.content}`);
     }
   }
   const shots = study.screenshots ?? [];
@@ -74,7 +73,7 @@ export function validateCase(study: CaseStudy): CaseStudy {
   for (const locale of locales) {
     const contact = study.content[locale].contact;
     if (!contact) continue;
-    const texts = [contact.headline.flat().map((run) => run.text).join(' '), contact.primaryLabel, contact.secondaryLabel];
+    const texts = [contact.headline.flat().map((run) => run.text).join(' '), contactLabels[locale].primary, contactLabels[locale].secondary];
     const bad = texts.join('').split('').filter((char) => !pixelSupports(char));
     if (bad.length) fail(`content.${locale}.contact uses characters the pixel font does not draw: ${[...new Set(bad)].join(' ')}`);
   }
@@ -101,11 +100,41 @@ export function validateCase(study: CaseStudy): CaseStudy {
   return study;
 }
 
-function register(list: readonly CaseStudy[]): CaseStudy[] {
+export function validatePublishedCase(study: CaseStudy): CaseStudy {
+  const fail = (field: string) => {
+    throw new Error(`Case study "${study.slug}": published template requires ${field}`);
+  };
+  if (study.sections !== undefined) fail('the canonical section sequence (omit sections from the record)');
+  validateCase(study, caseSectionIds);
+  for (const locale of locales) {
+    const content = study.content[locale];
+    const prefix = `content.${locale}.`;
+    if (!content.title?.trim() || !content.description?.trim()) fail(prefix + 'title and description');
+    if (!content.hero.log?.title?.trim() || !content.hero.log.lines?.length) fail(prefix + 'hero.log with a title and lines');
+    if (!content.hero.stack?.items?.length) fail(prefix + 'hero.stack.items');
+    const pipeline = content.architecture.pipeline;
+    if (!pipeline?.items?.length || !pipeline.items.some(({ id }) => id === pipeline.defaultId)) {
+      fail(prefix + 'architecture.pipeline with stages and a valid defaultId');
+    }
+    if (new Set(pipeline.items.map(({ id }) => id)).size !== pipeline.items.length) fail(prefix + 'architecture.pipeline with unique stage IDs');
+    if (!content.problem.points?.length) fail(prefix + 'problem.points');
+    if (!content.solution.steps?.length) fail(prefix + 'solution.steps');
+    if (!content.implementation.cards?.length) fail(prefix + 'implementation.cards');
+    if (!content.results.checks?.length || !content.results.figures?.length ||
+        !content.results.terminal?.command?.trim() || !content.results.terminal.status?.length) {
+      fail(prefix + 'results with checks, a readout, and terminal display content');
+    }
+  }
+  return study;
+}
+
+export const publishedCases: readonly CaseStudy[] = [dashboardBling].map(validatePublishedCase);
+
+function register(list: readonly (CaseStudy | FixtureCase)[]): (CaseStudy | FixtureCase)[] {
   const slugs = list.map((study) => study.slug);
   const twice = slugs.find((slug, i) => slugs.indexOf(slug) !== i);
   if (twice) throw new Error(`Case study slug "${twice}" is registered twice`);
-  return list.map(validateCase);
+  return [...list];
 }
 
-export const cases: CaseStudy[] = register(withFixtures ? [...publishedCases, ...fixtures] : publishedCases);
+export const cases = register([...publishedCases, ...fixtures.map((study) => validateCase(study, study.sections))]);

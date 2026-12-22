@@ -7,6 +7,7 @@
  */
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { pixelGrid } from '../../src/art/icons.ts';
 import { launchBrowser, BASE_URL, LANGS } from './support.mjs';
 
 const SCENARIOS = [
@@ -15,23 +16,21 @@ const SCENARIOS = [
     type: 'github',
     href: 'https://github.com/emmanuel-lemos/api_bling_bot_social_media',
     label: { pt: 'Ver código no GitHub', en: 'View code on GitHub' },
-    // A glyph drawn elsewhere on the page with the same icon: the Start button's code mark.
-    sameIconAs: '[data-start] svg',
+    glyph: 'code',
   },
   {
     slug: 'sample-case',
     type: 'behance',
     href: 'https://example.com/sample-case-behance',
     label: { pt: 'Ver projeto no Behance', en: 'View project on Behance' },
-    sameIconAs: '[data-task="sample-overview"] svg', // the picture glyph
-    notIconAs: '[data-start] svg', // never the code mark
+    glyph: 'picture',
   },
   {
     slug: 'sample-gallery-6',
     type: 'documentation',
     href: 'https://example.com/sample-docs',
     label: { pt: 'Ler documentação', en: 'Read documentation' },
-    notIconAs: '[data-start] svg',
+    glyph: 'doc',
   },
   { slug: 'sample-gallery-2', type: null },
 ];
@@ -41,7 +40,7 @@ describe('Architecture: the project resource link', () => {
   before(async () => (browser = await launchBrowser()));
   after(async () => browser?.close());
 
-  for (const { slug, type, href, label, sameIconAs, notIconAs } of SCENARIOS) {
+  for (const { slug, type, href, label, glyph } of SCENARIOS) {
     for (const lang of LANGS) {
       test(`${slug} ${lang}: ${type ?? 'no link'}`, async () => {
         const context = await browser.newContext({ reducedMotion: 'reduce' });
@@ -79,8 +78,7 @@ describe('Architecture: the project resource link', () => {
           assert.equal(r.text, label[lang]);
           assert.equal(r.target, '_blank');
           assert.match(r.rel, /noopener/);
-          if (sameIconAs) assert.equal(r.icon, await page.$eval(`${sameIconAs} path`, (p) => p.getAttribute('d')), `${type} glyph`);
-          if (notIconAs) assert.notEqual(r.icon, await page.$eval(`${notIconAs} path`, (p) => p.getAttribute('d')), 'not the code (GitHub) glyph');
+          assert.equal(r.icon, pixelGrid(glyph).d, `${type} glyph`);
           assert.deepEqual(errors, []);
         } finally {
           await context.close();

@@ -1,0 +1,54 @@
+/* Purple title fragments paint their decoration independently of their inline text box. */
+.heading-highlight {
+  border-radius: 0.1em;
+  background: var(--heading-highlight-fill, var(--violet));
+  color: #fff;
+}
+
+.headline .heading-highlight {
+  margin-inline: -0.13em;
+  padding: 0.02em 0.13em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+:where(h1, h2) .heading-highlight--violet {
+  --heading-corner: clamp(2px, round(nearest, 0.07em, 1px), 5px);
+  --heading-start-step: var(--heading-corner);
+  --heading-end-step: var(--heading-corner);
+  --heading-edge: polygon(
+    0 calc(2 * var(--heading-start-step)),
+    var(--heading-start-step) calc(2 * var(--heading-start-step)),
+    var(--heading-start-step) var(--heading-start-step),
+    calc(2 * var(--heading-start-step)) var(--heading-start-step),
+    calc(2 * var(--heading-start-step)) 0,
+    calc(100% - 2 * var(--heading-end-step)) 0,
+    calc(100% - 2 * var(--heading-end-step)) var(--heading-end-step),
+    calc(100% - var(--heading-end-step)) var(--heading-end-step),
+    calc(100% - var(--heading-end-step)) calc(2 * var(--heading-end-step)),
+    100% calc(2 * var(--heading-end-step)),
+    100% calc(100% - 2 * var(--heading-end-step)),
+    calc(100% - var(--heading-end-step)) calc(100% - 2 * var(--heading-end-step)),
+    calc(100% - var(--heading-end-step)) calc(100% - var(--heading-end-step)),
+    calc(100% - 2 * var(--heading-end-step)) calc(100% - var(--heading-end-step)),
+    calc(100% - 2 * var(--heading-end-step)) 100%,
+    calc(2 * var(--heading-start-step)) 100%,
+    calc(2 * var(--heading-start-step)) calc(100% - var(--heading-start-step)),
+    var(--heading-start-step) calc(100% - var(--heading-start-step)),
+    var(--heading-start-step) calc(100% - 2 * var(--heading-start-step)),
+    0 calc(100% - 2 * var(--heading-start-step))
+  );
+  position: relative;
+  border-radius: 0;
+  background: none;
+}
+
+:where(h1, h2) .heading-highlight--violet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--heading-edge);
+  pointer-events: none;
+  background: var(--violet);
+}

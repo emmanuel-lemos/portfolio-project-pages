@@ -22,7 +22,7 @@ const total = content.checks.length;
 
   <div class="layout">
     <div class="intro">
-      <Headline as="h2" id="resultados-title" lines={content.headline} class="title" tape />
+      <Headline as="h2" id="resultados-title" lines={content.headline} class="title" />
       <p class="lead">{content.lead}</p>
     </div>
 
@@ -233,7 +233,7 @@ const total = content.checks.length;
     gap: clamp(18px, 1.8vw, 26px);
   }
 
-  /* The same cap as the other one-column titles, so the tape never outsizes theirs on tablets. */
+  /* The same cap as the other one-column titles, for a consistent scale on tablets. */
   .intro :global(.title) {
     --headline-max: 4.5rem;
   }

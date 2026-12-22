@@ -1,11 +1,10 @@
 ---
 import { Picture } from 'astro:assets';
+import blackCat from '../assets/dashboard-bling/black-cat-4k.jpg';
 import tearBottomFibre from '../assets/art/sheet-tear-bottom-fibre.svg?url';
 import tearBottom from '../assets/art/sheet-tear-bottom.svg?url';
 import tearTopFibre from '../assets/art/sheet-tear-top-fibre.svg?url';
 import tearTop from '../assets/art/sheet-tear-top.svg?url';
-import breakInkLeft from '../assets/art/tape-break-left-ink.svg?url';
-import breakInk from '../assets/art/tape-break-ink.svg?url';
 import type { ProblemContent } from '../content/cases';
 import PixelIcon from './art/PixelIcon.astro';
 import Headline from './Headline.astro';
@@ -22,11 +21,10 @@ const masks = [
   `--tear-bottom: url("${tearBottom}")`,
   `--tear-bottom-fibre: url("${tearBottomFibre}")`,
 ].join('; ');
-const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${breakInk}")`;
 ---
 
 <Section id="problema" labelledby="problema-title" tone="violet" class="problem">
-  <div class="sheet" slot="art" aria-hidden="true" style={masks}>
+  <div class="sheet" slot="art" aria-hidden="true" style={masks} data-problem-poster>
     <span class="fibre"></span>
     <div class="paper">
       {
@@ -38,7 +36,7 @@ const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${bre
       }
       <Picture
         class="cat"
-        src={content.poster}
+        src={blackCat}
         alt=""
         formats={['avif']}
         fallbackFormat="webp"
@@ -51,8 +49,8 @@ const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${bre
     </div>
   </div>
 
-  <div class="intro" style={slabs}>
-    <Headline as="h2" id="problema-title" lines={content.headline} class="title" tapedLines />
+  <div class="intro">
+    <Headline as="h2" id="problema-title" lines={content.headline} class="title" linePanels />
     <p class="lead">{content.intro}</p>
   </div>
 
@@ -81,18 +79,19 @@ const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${bre
    * - Below: a deliberate crop of the head at the image's native size heads the sheet, fading into
    *   the artwork's own flat violet (the brand violet) behind the text and cards.
    *
-   * Type sits on black: a slab behind each headline line and strips behind the lead, so the artwork
-   * needs no dimming. The three white panels keep their ink and halftone shadows.
+   * The title and lead sit away from the artwork focal point.
    */
   :global(#problema) {
     /* Depth of each torn edge: the 2400×48 tear tiles, a little flatter on phones. */
     --tear: 36px;
+    --section-entry: calc(var(--header-height) + var(--tear));
     /* Where the eyes land, from the section's top-left corner. */
     --eye-x: 55%;
     --eye-y: 260px;
     isolation: isolate;
     padding-top: calc(var(--eye-y) + 150px);
     background: none;
+    box-shadow: none;
   }
 
   /* ---------- The sheet: paper face, white fibre, both torn top and bottom ---------- */
@@ -146,7 +145,15 @@ const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${bre
     mask-image: linear-gradient(#000 70%, #0000 86%);
   }
 
-  /* ---------- Intro: left-aligned, every line on black ---------- */
+  .paper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgb(0 0 0 / 0.55), transparent 55%);
+    pointer-events: none;
+  }
+
+  /* ---------- Intro: left-aligned on the artwork ---------- */
   .intro {
     display: grid;
     justify-items: start;
@@ -155,58 +162,10 @@ const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${bre
 
   .intro :global(.title) {
     --headline-max: 5rem;
+    --heading-highlight-fill: var(--ink);
   }
 
-  /*
-   * The section-title tape, in this section's black: every headline line is one black tape built
-   * exactly like the violet ones (Headline's `tape`): the same padding, both ends breaking into the
-   * same square pixel blocks (the break art printed in ink), the solid black between them, the same
-   * 0.12em step between lines. The last line carries the same violet halftone print as the violet
-   * tapes (ink would vanish into the cat's fur behind it). Lines never wrap, so every tape keeps
-   * both of its ends.
-   */
-  .intro :global(.title .line) {
-    position: relative;
-    width: fit-content;
-    padding: 0.08em 0.58em 0.04em;
-    background:
-      var(--break-ink-left) left / auto 100% no-repeat,
-      var(--break-ink) right / auto 100% no-repeat,
-      linear-gradient(#000, #000) center / calc(100% - 1em) 100% no-repeat;
-    white-space: nowrap;
-  }
-
-  .intro :global(.title .accent) {
-    padding: 0;
-    background: none;
-  }
-
-  .intro :global(.title .line + .line) {
-    margin-top: 0.12em;
-  }
-
-  /*
-   * The last line stays out of any stacking context of its own, so its print (z-index -1) goes
-   * under its black, not over it; the first stays above it, so its comma is never cut.
-   */
-  .intro :global(.title .line:last-child) {
-    z-index: auto;
-  }
-
-  .intro :global(.title .line:first-child) {
-    z-index: 1;
-  }
-
-  .intro :global(.title .line:last-child::before) {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0.16em 0.5em -0.16em 0.66em;
-    background: var(--screen-violet);
-    pointer-events: none;
-  }
-
-  /* The lead: one black panel on the slabs' left edge, with the violet rule every lead carries. */
+  /* The black lead panel follows the heading over the artwork. */
   .lead {
     max-width: 34em;
     padding: 0.7em 1.05em 0.75em 0.95em;
@@ -216,13 +175,6 @@ const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${bre
     font-size: var(--text-lead);
     line-height: 1.6;
     text-wrap: pretty;
-  }
-
-  /* Phones: like the violet tapes, the headline may go a little smaller so no tape ever wraps. */
-  @media (max-width: 639px) {
-    .intro :global(.title) {
-      --headline-min: 1.5rem;
-    }
   }
 
   /* ---------- The three panels (unchanged) ---------- */
@@ -348,7 +300,17 @@ const slabs = `--break-ink-left: url("${breakInkLeft}"); --break-ink: url("${bre
       padding: 22px 24px;
     }
 
-    .point :global(.icon) {
+    /* Halftone shadow: the flat ink screen, offset like a misregistered second print. */
+  .point::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    background: var(--screen-ink);
+    transform: translate(12px, 12px);
+  }
+
+  .point :global(.icon) {
       margin-bottom: 14px;
     }
   }

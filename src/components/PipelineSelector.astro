@@ -1,6 +1,7 @@
 ---
-import type { ArchitectureContent } from '../content/cases';
+import type { ArchitecturePipeline } from '../content/cases';
 import PixelIcon from './art/PixelIcon.astro';
+import PixelLogo from './art/PixelLogo.astro';
 import Window from './Window.astro';
 
 /**
@@ -10,7 +11,7 @@ import Window from './Window.astro';
  * All panels are rendered and stacked in one grid cell, so switching never changes the height.
  */
 interface Props {
-  pipeline: ArchitectureContent['pipeline'];
+  pipeline: ArchitecturePipeline;
   summary: string;
   idPrefix: string;
   /** Window title. */
@@ -42,7 +43,14 @@ const summaryId = `${idPrefix}-pipeline-summary`;
                 aria-selected={selected ? 'true' : 'false'}
                 tabindex={selected ? 0 : -1}
               >
-                <PixelIcon name={item.icon} />
+                <span class:list={['stage-icon', { 'stage-icon--pair': typeof item.icon !== 'string' && item.icon.companion }]}>
+                  {typeof item.icon === 'string' ? <PixelIcon name={item.icon} /> : (
+                    <>
+                      <PixelLogo name={item.icon.technology} variant="brand" />
+                      {item.icon.companion && <PixelLogo name={item.icon.companion} variant="brand" />}
+                    </>
+                  )}
+                </span>
                 <span translate="no">{item.tab}</span>
               </button>
               {item.next && (
@@ -69,8 +77,11 @@ const summaryId = `${idPrefix}-pipeline-summary`;
           data-state={item.id === pipeline.defaultId ? 'active' : 'inactive'}
         >
           <div class="panel-head">
-            <h3 class="name" translate="no">{item.name}</h3>
-            <p class="role">{item.role}</p>
+            <PixelIcon name={typeof item.icon === 'string' ? item.icon : item.icon.context} />
+            <div>
+              <h3 class="name" translate="no">{item.name}</h3>
+              <p class="role">{item.role}</p>
+            </div>
           </div>
           <p class="text">{item.text}</p>
           <ul class="points">
@@ -139,6 +150,7 @@ const summaryId = `${idPrefix}-pipeline-summary`;
   }
 
   .tab {
+    container: pipeline-stage / inline-size;
     position: relative;
     display: flex;
     flex: 1 1 0;
@@ -164,7 +176,34 @@ const summaryId = `${idPrefix}-pipeline-summary`;
   }
 
 
-  .tab span {
+  .stage-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+  }
+
+  .stage-icon--pair {
+    --px: 1px;
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    width: auto;
+  }
+
+  @container pipeline-stage (min-width: 50px) {
+    .stage-icon--pair :global(svg:first-child) {
+      --px: 2px;
+    }
+  }
+
+  @container pipeline-stage (min-width: 66px) {
+    .stage-icon--pair {
+      --px: 2px;
+    }
+  }
+
+  .tab > span:last-child {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -220,8 +259,14 @@ const summaryId = `${idPrefix}-pipeline-summary`;
 
   /* Name on its own line, the role always beneath it. */
   .panel-head {
-    display: grid;
-    gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+  }
+
+  .panel-head .role {
+    margin-top: 8px;
   }
 
   .name {

@@ -48,11 +48,6 @@ for (const [side, seed] of [['top', 71], ['bottom', 73]] as const) {
   write(`pixel-dissolve-${side}.svg`, svg(DISSOLVE.cols, DISSOLVE.rows, `<path fill="${VIOLET}" d="${d}"/>`, crisp));
 }
 
-// Tape end (the hero headline's violet tape): the tape breaking into blocks where it stops. Six
-// blocks tall, so at the tape's height a block is about the size of the horizon's blocks.
-const TAPE_END = ['#.#.', '##..', '#..#', '###.', '#.#.', '##..'];
-write('tape-end.svg', svg(TAPE_END[0].length, TAPE_END.length, `<path fill="${VIOLET}" d="${gridPath(TAPE_END)}"/>`, crisp + ' preserveAspectRatio="none"'));
-
 // Torn edges for section transitions: white fibre + violet face; and the matching masks.
 for (const [name, seed] of [['tear-a', 11], ['tear-b', 29]] as const) {
   const { face, fibre } = tornEdge(1600, 40, 22, seed);
@@ -74,18 +69,6 @@ for (const [edge, seed] of [['top', 47], ['bottom', 83]] as const) {
 // only the tear stretches, the pattern fill inside stays in pixels.
 const ripH = tornStrip(1600, 120, 14, 21);
 write('rip-h.svg', svg(1600, 120, `<path fill="#fff" d="${ripH}"/>`, ' preserveAspectRatio="none"'));
-// Tape break (the Implementation heading highlight): the ends of a violet slab breaking into
-// blocks, the same idea as the hero's tape end but finer (ten rows), so at headline size each block
-// is about 8px. Column 0 is solid: it continues the slab; mass thins out to the right.
-const TAPE_BREAK = ['##.#.', '###..', '##...', '####.', '###..', '#.##.', '###.#', '##...', '####.', '##.#.'];
-write('tape-break.svg', svg(TAPE_BREAK[0].length, TAPE_BREAK.length, `<path fill="${VIOLET}" d="${gridPath(TAPE_BREAK)}"/>`, crisp + ' preserveAspectRatio="none"'));
-// Its left end: the same break mirrored, with the rows rotated by three so the two ends never read
-// as a reflection.
-const TAPE_BREAK_LEFT = TAPE_BREAK.map((_, y) => [...TAPE_BREAK[(y + 3) % TAPE_BREAK.length]].reverse().join(''));
-write('tape-break-left.svg', svg(TAPE_BREAK_LEFT[0].length, TAPE_BREAK_LEFT.length, `<path fill="${VIOLET}" d="${gridPath(TAPE_BREAK_LEFT)}"/>`, crisp + ' preserveAspectRatio="none"'));
-// The same two ends in ink: the Problem headline's black slabs (they print on the violet artwork).
-write('tape-break-ink.svg', svg(TAPE_BREAK[0].length, TAPE_BREAK.length, `<path fill="#000" d="${gridPath(TAPE_BREAK)}"/>`, crisp + ' preserveAspectRatio="none"'));
-write('tape-break-left-ink.svg', svg(TAPE_BREAK_LEFT[0].length, TAPE_BREAK_LEFT.length, `<path fill="#000" d="${gridPath(TAPE_BREAK_LEFT)}"/>`, crisp + ' preserveAspectRatio="none"'));
 write('rip-v.svg', svg(120, 1600, `<path fill="#fff" d="${tornStrip(1600, 120, 14, 22)}" transform="rotate(90) translate(0 -120)"/>`, ' preserveAspectRatio="none"'));
 write('rip-slash.svg', svg(1000, 60, `<path fill="#fff" d="${tornStrip(1000, 60, 9, 33)}"/>`, ' preserveAspectRatio="none"'));
 

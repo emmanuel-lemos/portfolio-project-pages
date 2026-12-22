@@ -1,8 +1,8 @@
 ---
 import CaseLayout from '../layouts/CaseLayout.astro';
-import type { CaseStudy } from '../content/cases';
+import type { CaseStudy, FixtureCase } from '../content/cases';
 import { catRoom } from '../content/contact-scene';
-import type { Locale } from '../i18n';
+import { caseSectionIds, type Locale } from '../i18n';
 import Architecture from './Architecture.astro';
 import Contact from './Contact.astro';
 import Gallery from './Gallery.astro';
@@ -14,21 +14,22 @@ import Solution from './Solution.astro';
 import Summary from './Summary.astro';
 
 interface Props {
-  study: CaseStudy;
+  study: CaseStudy | FixtureCase;
   locale: Locale;
 }
 
 const { study, locale } = Astro.props;
 const content = study.content[locale];
+const sections = study.sections ?? caseSectionIds;
 ---
 
-<CaseLayout locale={locale} slug={study.slug} title={content.title} description={content.description} sections={study.sections}>
+<CaseLayout locale={locale} slug={study.slug} title={content.title} description={content.description} sections={sections}>
   {
-    /* Each listed section has its content (checked by `validateCase` in content/cases.ts). */
-    study.sections.map((id) => {
+    /* The registry checks the full published contract and the fixture-only section lists. */
+    sections.map((id) => {
       switch (id) {
         case 'visao-geral':
-          return content.hero && <Hero content={content.hero} slug={study.slug} />;
+          return content.hero && <Hero content={content.hero} slug={study.slug} locale={locale} />;
         case 'resumo':
           return content.summary && <Summary content={content.summary} />;
         case 'problema':

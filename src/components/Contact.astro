@@ -3,7 +3,7 @@ import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import { pixelText } from '../art/pixels';
 import type { ContactContent, ContactScene } from '../content/cases';
-import { portfolio, ui, type Locale } from '../i18n';
+import { contactLabels, portfolio, ui, type Locale } from '../i18n';
 import PixelIcon from './art/PixelIcon.astro';
 import Section from './Section.astro';
 import Window from './Window.astro';
@@ -67,8 +67,8 @@ const title = ui[locale].contactApp;
 const titleArt = pixelText(title);
 
 const choices = [
-  { href: portfolio.contact, label: content.primaryLabel, primary: true },
-  { href: portfolio.home, label: content.secondaryLabel, primary: false },
+  { href: portfolio.contact, label: contactLabels[locale].primary, primary: true },
+  { href: portfolio.home, label: contactLabels[locale].secondary, primary: false },
 ];
 ---
 
@@ -117,7 +117,7 @@ const choices = [
                     <span class="line">
                       {words.map(({ d, width, height, word, hl, first, last }, i) => [
                         i > 0 && ' ',
-                        <span class:list={['word', { hl, first, last }]} data-word={word}>
+                        <span class:list={['word', hl && 'heading-highlight heading-highlight--violet', { hl, first, last }]} data-word={word}>
                           <svg class="px" viewBox={`0 0 ${width} ${height}`} style={`--w: ${width}; --h: ${height}`} focusable="false" shape-rendering="crispEdges">
                             <path fill="currentColor" d={d} />
                           </svg>
@@ -307,7 +307,7 @@ const choices = [
       min(100cqi - 4px, var(--room-w)),
       min(round(down, 100cqi - 4px, var(--room-w)), max(2 * var(--room-w), round(down, (100svh - var(--header-height) - var(--chrome-h)) * var(--room-ratio), var(--room-w))), 3 * var(--room-w))
     );
-    /* The pixel type's second print (the Screenshots title's) and the secondary choice's light violet. */
+    /* The pixel type's second print and the secondary action's icon color. */
     --print-deep: #3c015b;
     --violet-hi: color-mix(in srgb, var(--violet) 65%, #fff);
     container: app / inline-size;
@@ -524,13 +524,14 @@ const choices = [
   /*
    * The question: the main line of dialogue, in the pixel font. White, with a one-pixel second print
    * in deep violet (the Screenshots title's); the accent run is the reply highlighted on a violet
-   * slab with stepped ends. Each word is one drawing, so the line wraps between words: the spaces
+   * highlight with softly rounded ends. Each word is one drawing, so the line wraps between words: the spaces
    * between them are wrap points with no width (the font size is 0), and the word gap is a margin
    * of one glyph (6 units). The cap sits between 3 rows of accent room and 3 of cedilla room, so
    * consecutive lines overlap by one empty row.
    */
   .question {
     grid-area: speech;
+    isolation: isolate;
     align-self: center;
     min-width: 0;
     padding-top: 4px;
@@ -550,46 +551,27 @@ const choices = [
     filter: drop-shadow(var(--u) var(--u) 0 var(--print-deep));
   }
 
-  /*
-   * The slab: each word of the run carries a piece, three units wider on each side, so the pieces
-   * meet across the word gap; only the run's ends step in (two layers, no clip).
-   */
+  /* Adjacent pixel words share the shape across the six-unit word gap. */
   .question .hl {
-    --s: var(--u);
-    --slab: linear-gradient(var(--violet) 0 0);
-    margin-right: 0;
+    --heading-corner: var(--u);
+    margin-inline: calc(-3 * var(--u)) calc(3 * var(--u));
     padding-inline: calc(3 * var(--u));
-    background: var(--violet);
     filter: none;
   }
 
-  .question .hl .px {
-    filter: drop-shadow(var(--u) var(--u) 0 #000);
+  .question .hl:not(.first) {
+    --heading-start-step: 0px;
   }
 
-  .question .hl.last {
-    margin-right: calc(6 * var(--u));
+  .question .hl:not(.last) {
+    --heading-end-step: 0px;
   }
 
-  .question .hl.first {
-    background:
-      var(--slab) right / calc(100% - var(--s)) 100% no-repeat,
-      var(--slab) center / 100% calc(100% - 2 * var(--s)) no-repeat;
+  /* Overlap the painted word edges by one pixel to avoid clipping seams. */
+  .question .hl:not(.first)::after {
+    inset-inline-start: -1px;
   }
 
-  .question .hl.last {
-    background:
-      var(--slab) left / calc(100% - var(--s)) 100% no-repeat,
-      var(--slab) center / 100% calc(100% - 2 * var(--s)) no-repeat;
-  }
-
-  .question .hl.first.last {
-    background:
-      var(--slab) center / calc(100% - 2 * var(--s)) 100% no-repeat,
-      var(--slab) center / 100% calc(100% - 2 * var(--s)) no-repeat;
-  }
-
-  /* The line under it: set apart by a short violet pixel rule, like a system message. */
   .lead {
     grid-area: lead;
     max-width: 68ch;
@@ -609,16 +591,7 @@ const choices = [
     background: linear-gradient(90deg, var(--violet) 0 4px, #0000 0) 0 0 / 8px 4px repeat-x;
   }
 
-  /*
-   * The choices: the page's call-to-action language (the hero's), as the visitor's two moves, each
-   * one piece: the label in the pixel font and its glyph inline after it, no box inside the button.
-   * The primary is the hero CTA, a violet face with pixel corners on a white print. The secondary is
-   * its quieter sibling: the box's dark face in a light violet frame, on a deep violet print (the
-   * pixel type's), its glyph light violet. Hover and focus select either one the same way, a white
-   * face on a violet print, and pressing sinks it onto its print. The RPG cursor stands beside the
-   * selected one: the primary until the visitor points at or tabs to a choice, then the pointer's,
-   * then the focused.
-   */
+  /* The original dialogue choices use stepped faces and solid offset prints. */
   .choices {
     grid-area: choices;
     display: grid;
@@ -629,10 +602,10 @@ const choices = [
   }
 
   .choice {
-    --face: var(--surface-raised);
-    --edge: var(--violet-hi);
-    --print-color: var(--print-deep);
-    --glyph: var(--violet-hi);
+    --face: var(--paper);
+    --edge: var(--paper);
+    --print-color: var(--violet);
+    --glyph: var(--violet);
     --press: 0px;
     --pixel-step: 3px;
     --cut: polygon(
@@ -648,7 +621,7 @@ const choices = [
     gap: 12px;
     min-height: 52px;
     padding: 0 20px 0 22px;
-    color: #fff;
+    color: #000;
     text-decoration: none;
     white-space: nowrap;
     transform: translate(var(--press), var(--press));
@@ -683,6 +656,7 @@ const choices = [
     --edge: var(--violet);
     --print-color: var(--paper);
     --glyph: #fff;
+    color: #fff;
   }
 
   .choice .label {
@@ -759,6 +733,36 @@ const choices = [
     .choice::before,
     .choice::after {
       transition: none;
+    }
+  }
+
+  @container app (width < 560px) {
+    .choices {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Match the desktop padding and gap, with room to shrink them on narrow phones. */
+    .choice {
+      display: grid;
+      grid-template-columns: minmax(0, 22px) max-content minmax(8px, 12px) max-content minmax(0, 20px);
+      inline-size: max-content;
+      max-inline-size: 100%;
+      gap: 0;
+      padding-inline: 0;
+    }
+
+    .choice .label {
+      grid-area: 1 / 2;
+    }
+
+    .choice :global(.glyph) {
+      grid-area: 1 / 4;
+    }
+  }
+
+  @container app (max-width: 359px) {
+    .choices {
+      padding-inline-start: 0;
     }
   }
 

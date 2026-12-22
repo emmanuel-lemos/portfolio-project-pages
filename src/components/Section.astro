@@ -3,7 +3,7 @@ import type { SectionId } from '../i18n';
 
 /**
  * Every page section. `tone` picks the surface: ink (black, default), paper (black on a light sheet)
- * or violet (the brand sheet: white type, black accent slabs). Children own their layout; this
+ * or violet (the brand sheet: white type). Children own their layout; this
  * only sets surface, rhythm and anchors. The `art` slot sits outside the container, for full-bleed
  * decoration.
  */
@@ -30,10 +30,23 @@ const { id, labelledby, tone = 'ink', class: className } = Astro.props;
    * vertically it may still cross into the neighbouring section (clip leaves y visible).
    */
   .section {
+    --section-entry: var(--header-height);
     position: relative;
     overflow-x: clip;
-    scroll-margin-top: var(--header-height);
+    scroll-margin-top: var(--section-entry);
     padding-block: var(--section-pad);
+  }
+
+  /* Short scenes fill the reading area. Long ones keep their natural height. */
+  .section:where(:not(.hero, .contact)) {
+    min-height: calc(100svh - var(--section-entry));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+
+  .section:where(.summary, .problem) {
+    align-content: start;
   }
 
   .container {
@@ -57,7 +70,6 @@ const { id, labelledby, tone = 'ink', class: className } = Astro.props;
     --text: #fff;
     --text-body: #fff;
     --text-dim: #fff;
-    --accent-bg: #000;
     background: var(--violet);
     color: #fff;
   }

@@ -1,14 +1,12 @@
 /**
  * The case-study content model, shared by every project.
  *
- * A project is one `CaseStudy`: a slug, the sections it implements (in page order), and its PT and
- * EN content. Every section's content is optional; a case provides content for exactly the
- * sections it lists, which `validateCase` checks at build time. Project-specific words and art
- * (window titles, log lines, poster images) live in the project's content, never in components.
+ * A published case supplies data for the full template in PT and EN. The template owns its
+ * section order and decorative art. Test fixtures can render isolated sections.
  */
 import type { ImageMetadata } from 'astro';
 import type { LogoName } from '../art/logos';
-import type { PixelName } from '../art/icons';
+import type { PixelIconName, PixelName } from '../art/icons';
 import type { Locale, SectionId } from '../i18n';
 
 /** A run of text. `accent` paints it in the brand accent; `strong` makes it bold. */
@@ -26,9 +24,9 @@ export interface HeroContent {
   cta: { label: string; href: string };
   image: { src: ImageMetadata; alt: string };
   /** The band at the hero's foot: what the project is built with, in flow order. */
-  stack: { label: string; items: { logo: LogoName; name: string }[] };
-  /** Optional decorative terminal window hanging over the image (hidden from assistive technology). */
-  log?: { title: string; lines: { text: string; tone: 'cmd' | 'ok' | 'dim' }[] };
+  stack: { label: string; items: LogoName[] };
+  /** The overlapping terminal is required for published content. Isolated hero fixtures may omit it. */
+  log?: { title: string; lines: { text: string; tone: 'cmd' | 'ok' | 'info' | 'dim' }[] };
 }
 
 export interface SummaryContent {
@@ -39,7 +37,7 @@ export interface SummaryContent {
     eyebrow: string;
     name: string;
     facts: { label: string; value: string }[];
-    links: { kind: 'repository' | 'readme'; label: string; href: string }[];
+    links: { kind: 'repository' | 'readme' | 'live'; label: string; href: string }[];
   };
 }
 
@@ -48,11 +46,6 @@ export interface ProblemContent {
   intro: string;
   /** Distinct difficulties caused by the problem. `icon` picks one of the Problem section's glyphs. */
   points: { icon: 'platforms' | 'targets' | 'messages'; title: string; text: string }[];
-  /**
-   * The poster the section is printed on: decorative, at least 3840×2160. Its crop and the tear
-   * positions are tuned for Dashboard Bling's black-cat artwork; another image needs a check.
-   */
-  poster: ImageMetadata;
 }
 
 /** Glyphs for the Solution process; deliberately separate from the Architecture icon set. */
@@ -66,7 +59,7 @@ export interface SolutionContent {
   steps: { icon: SolutionIcon; title: string; text: string }[];
 }
 
-export type ArchitectureIcon = 'erp' | 'pipeline' | 'messages' | 'sheet' | 'dashboard';
+export type ArchitectureIcon = PixelIconName | { context: PixelIconName; technology: LogoName; companion?: LogoName };
 
 /**
  * One selectable component of the pipeline. `tab` is the short label in the selector; `name`, `role`,
@@ -86,24 +79,24 @@ export interface PipelineItem {
   next?: 'and' | 'then';
 }
 
+export interface ArchitecturePipeline {
+  /** Accessible name and decorative file title for the selector. */
+  label: string;
+  file: string;
+  defaultId: string;
+  items: PipelineItem[];
+}
+
 export interface ArchitectureContent {
   headline: Headline;
   lead: string;
-  /** How the components connect, for assistive technology; the selector shows it visually. */
+  /** How the components connect, for assistive technology. */
   summary: string;
-  pipeline: {
-    /** Accessible name of the selector. */
-    label: string;
-    /** Decorative window title of the console (a file name). */
-    file: string;
-    /** Selected on load. */
-    defaultId: string;
-    items: PipelineItem[];
-  };
+  pipeline: ArchitecturePipeline;
 }
 
 /** Glyphs for the Implementation blocks. */
-export type ImplementationIcon = 'integration' | 'processing' | 'automation' | 'dashboard';
+export type ImplementationIcon = PixelIconName;
 
 export interface ImplementationContent {
   headline: Headline;
@@ -139,8 +132,6 @@ export interface ResultsContent {
 export interface ContactContent {
   headline: Headline;
   lead: string;
-  primaryLabel: string;
-  secondaryLabel: string;
   /**
    * What the monitor in the scene shows, as a small in-world image: the hero image unless set here;
    * `false` leaves the screen blank. Never a made-up screenshot.
@@ -174,18 +165,18 @@ export interface ContactScene {
   backdrop?: { image: ImageMetadata; scale: number };
 }
 
-/** One language's content: page metadata, then one entry per implemented section. */
+/** One language's content for the complete case template. */
 export interface CaseContent {
   title: string;
   description: string;
-  hero?: HeroContent;
-  summary?: SummaryContent;
-  problem?: ProblemContent;
-  solution?: SolutionContent;
-  architecture?: ArchitectureContent;
-  implementation?: ImplementationContent;
-  results?: ResultsContent;
-  contact?: ContactContent;
+  hero: HeroContent & Required<Pick<HeroContent, 'log'>>;
+  summary: SummaryContent;
+  problem: ProblemContent;
+  solution: SolutionContent;
+  architecture: ArchitectureContent;
+  implementation: ImplementationContent;
+  results: ResultsContent;
+  contact: ContactContent;
 }
 
 type Localized = Record<Locale, string>;
@@ -208,8 +199,8 @@ export interface ProjectResource {
 
 /**
  * One capture on the screenshot desktop. Each becomes a window, a file in the Screenshots folder
- * and Start submenu, a taskbar entry and a viewer slide; array order is display order. Up to three
- * sit in a row (the first one leads); four or more open as a cascade.
+ * and Start submenu, a taskbar entry and a contextual preview and a terminal in the maximized view. The desktop
+ * keeps stable identities and emphasizes the first capture.
  */
 export interface Screenshot {
   /** Stable identifier and file name stem ("sales-ranking" → sales-ranking.webp): lowercase words joined by hyphens. */
@@ -225,13 +216,19 @@ export interface Screenshot {
 export interface CaseStudy {
   /** URL segment: /projects/{slug} and /en/projects/{slug}. Lowercase words joined by hyphens. */
   slug: string;
-  /** Implemented sections, in page order. Navigation is built from this list only. */
-  sections: SectionId[];
+  sections?: never;
   content: Record<Locale, CaseContent>;
-  /** The screenshot desktop's captures (section `capturas`), any number. */
-  screenshots?: Screenshot[];
+  /** The screenshot desktop's captures, in desktop order. */
+  screenshots: Screenshot[];
   /** The Architecture section's external link (GitHub, Behance, documentation…), if the project has one. */
   resource?: ProjectResource;
-  /** The Contact section's artwork, when a project needs other than the default cat's room. */
+  contactScene?: never;
+}
+
+/** Used only by dev/fixture routes that exercise parts of the template in isolation. */
+export interface FixtureCase extends Pick<CaseStudy, 'slug' | 'resource'> {
+  sections: SectionId[];
+  content: Record<Locale, Pick<CaseContent, 'title' | 'description'> & Partial<Omit<CaseContent, 'hero'>> & { hero?: HeroContent }>;
+  screenshots?: Screenshot[];
   contactScene?: ContactScene;
 }

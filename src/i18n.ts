@@ -9,7 +9,7 @@ export function casePath(locale: Locale, slug: string): string {
   return locale === 'pt' ? `/projects/${slug}` : `/en/projects/${slug}`;
 }
 
-/** Every section a case study can have, in page order. A case only renders the ones it implements. */
+/** Known section IDs, including the reserved learnings anchor. */
 export const sectionIds = [
   'visao-geral',
   'resumo',
@@ -23,6 +23,7 @@ export const sectionIds = [
   'contato',
 ] as const;
 export type SectionId = (typeof sectionIds)[number];
+export const caseSectionIds: readonly SectionId[] = sectionIds.filter((id) => id !== 'aprendizados');
 
 export const sectionLabels: Record<Locale, Record<SectionId, string>> = {
   pt: {
@@ -131,6 +132,11 @@ export const notFound = {
     touchPrompt: 'TAP TO CONTINUE',
   },
 } satisfies Record<Locale, Record<string, string>>;
+
+export const contactLabels = {
+  pt: { primary: 'Entre em contato', secondary: 'Ver portf\u00f3lio' },
+  en: { primary: 'Get in touch', secondary: 'View portfolio' },
+} as const;
 
 export const portfolio = {
   owner: 'Emmanuel Lemos',

@@ -2,7 +2,6 @@
  * Dashboard Bling: the first case study. Source of truth for the facts:
  * https://github.com/emmanuel-lemos/api_bling_bot_social_media (deprecated, but authoritative).
  */
-import blackCat from '../../assets/dashboard-bling/black-cat-4k.jpg';
 import dashboardBlingScreen from '../../assets/dashboard-bling/dashboard-screen.webp';
 import shotPendingMessages from '../../assets/dashboard-bling/screenshot-pending-messages.webp';
 import shotSalesDashboard from '../../assets/dashboard-bling/screenshot-sales-dashboard.webp';
@@ -17,7 +16,6 @@ const period = '2026';
 export const dashboardBling: CaseStudy = {
   slug: 'dashboard-bling',
   resource: { type: 'github', url: repository },
-  sections: ['visao-geral', 'resumo', 'problema', 'solucao', 'capturas', 'arquitetura', 'implementacao', 'resultados', 'contato'],
   screenshots: [
     {
       id: 'sales-dashboard',
@@ -86,18 +84,7 @@ export const dashboardBling: CaseStudy = {
         },
         stack: {
           label: 'Tecnologias e canais do projeto',
-          items: [
-            { logo: 'bling', name: 'ERP Bling' },
-            { logo: 'python', name: 'Python' },
-            { logo: 'playwright', name: 'Playwright' },
-            { logo: 'chromium', name: 'Chromium' },
-            { logo: 'whatsapp', name: 'WhatsApp' },
-            { logo: 'instagram', name: 'Instagram' },
-            { logo: 'tiktok', name: 'TikTok Shop' },
-            { logo: 'sheets', name: 'Google Sheets' },
-            { logo: 'looker', name: 'Looker Studio' },
-            { logo: 'gmail', name: 'Gmail SMTP' },
-          ],
+          items: ['bling', 'python', 'playwright', 'chromium', 'whatsapp', 'instagram', 'tiktok', 'sheets', 'looker', 'gmail'],
         },
         image: {
           src: dashboardBlingScreen,
@@ -133,7 +120,6 @@ export const dashboardBling: CaseStudy = {
         },
       },
       problem: {
-        poster: blackCat,
         headline: [[{ text: 'Os números existiam,' }], [{ text: 'mas não estavam juntos.', accent: true }]],
         intro:
           'Para decidir ao longo do dia, a operação precisava ver vendas, metas e atendimento juntos e atualizados.',
@@ -197,7 +183,7 @@ export const dashboardBling: CaseStudy = {
           items: [
             {
               id: 'bling',
-              icon: 'erp',
+              icon: { context: 'erp', technology: 'bling' },
               tab: 'Bling',
               name: 'ERP Bling',
               role: 'Fonte dos dados de venda',
@@ -213,7 +199,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'canais',
-              icon: 'messages',
+              icon: { context: 'messages', technology: 'playwright' },
               tab: 'Canais',
               name: 'Canais de atendimento',
               role: 'Fonte das mensagens pendentes',
@@ -228,7 +214,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'python',
-              icon: 'pipeline',
+              icon: { context: 'pipeline', technology: 'python' },
               tab: 'Python',
               name: 'Pipeline Python',
               role: 'Extração e processamento',
@@ -243,7 +229,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'sheets',
-              icon: 'sheet',
+              icon: { context: 'sheet', technology: 'sheets' },
               tab: 'Sheets',
               name: 'Google Sheets',
               role: 'Organização dos dados',
@@ -258,7 +244,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'looker',
-              icon: 'dashboard',
+              icon: { context: 'dashboard', technology: 'looker' },
               tab: 'Looker',
               name: 'Looker Studio',
               role: 'Dashboard e análise',
@@ -276,7 +262,7 @@ export const dashboardBling: CaseStudy = {
         sequenceLabel: 'Etapas',
         cards: [
           {
-            icon: 'integration',
+            icon: 'access-key',
             title: 'Token e limites',
             text: 'Autorizado uma vez por OAuth2, o token é renovado 60 s antes de expirar; consultas barradas pelo limite (429) são repetidas.',
             sequence: ['Autorização única', 'Renovação antecipada', 'Nova tentativa no 429'],
@@ -288,7 +274,7 @@ export const dashboardBling: CaseStudy = {
             sequence: ['Janela recente', 'Comparação por ID', 'Envio em lote'],
           },
           {
-            icon: 'automation',
+            icon: 'mail-inbox',
             title: 'Caixas de entrada',
             text: 'Uma sessão salva do Chromium mantém o login entre os ciclos, e o Playwright conta as não lidas de cada canal.',
             sequence: ['Sessão salva', 'Filtro de não lidas', 'Contagem por canal'],
@@ -324,8 +310,6 @@ export const dashboardBling: CaseStudy = {
       contact: {
         headline: [[{ text: 'Precisa dos seus números' }], [{ text: 'em um só lugar?', accent: true }]],
         lead: 'APIs, automações e dashboards que juntam tudo sem relatórios manuais. Vamos conversar sobre o seu caso.',
-        primaryLabel: 'Enviar mensagem',
-        secondaryLabel: 'Ver portfólio',
       },
     },
     en: {
@@ -349,18 +333,7 @@ export const dashboardBling: CaseStudy = {
         },
         stack: {
           label: 'Project technologies and channels',
-          items: [
-            { logo: 'bling', name: 'Bling ERP' },
-            { logo: 'python', name: 'Python' },
-            { logo: 'playwright', name: 'Playwright' },
-            { logo: 'chromium', name: 'Chromium' },
-            { logo: 'whatsapp', name: 'WhatsApp' },
-            { logo: 'instagram', name: 'Instagram' },
-            { logo: 'tiktok', name: 'TikTok Shop' },
-            { logo: 'sheets', name: 'Google Sheets' },
-            { logo: 'looker', name: 'Looker Studio' },
-            { logo: 'gmail', name: 'Gmail SMTP' },
-          ],
+          items: ['bling', 'python', 'playwright', 'chromium', 'whatsapp', 'instagram', 'tiktok', 'sheets', 'looker', 'gmail'],
         },
         image: {
           src: dashboardBlingScreen,
@@ -396,7 +369,6 @@ export const dashboardBling: CaseStudy = {
         },
       },
       problem: {
-        poster: blackCat,
         headline: [[{ text: 'The numbers existed,' }], [{ text: 'just not in one place.', accent: true }]],
         intro:
           'To make decisions during the day, the team needed sales, targets, and customer messages together and up to date.',
@@ -460,7 +432,7 @@ export const dashboardBling: CaseStudy = {
           items: [
             {
               id: 'bling',
-              icon: 'erp',
+              icon: { context: 'erp', technology: 'bling' },
               tab: 'Bling',
               name: 'Bling ERP',
               role: 'Sales data source',
@@ -476,7 +448,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'canais',
-              icon: 'messages',
+              icon: { context: 'messages', technology: 'playwright' },
               tab: 'Inbox',
               name: 'Support channels',
               role: 'Pending-messages source',
@@ -491,7 +463,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'python',
-              icon: 'pipeline',
+              icon: { context: 'pipeline', technology: 'python' },
               tab: 'Python',
               name: 'Python pipeline',
               role: 'Extraction and processing',
@@ -506,7 +478,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'sheets',
-              icon: 'sheet',
+              icon: { context: 'sheet', technology: 'sheets' },
               tab: 'Sheets',
               name: 'Google Sheets',
               role: 'Data organization',
@@ -521,7 +493,7 @@ export const dashboardBling: CaseStudy = {
             },
             {
               id: 'looker',
-              icon: 'dashboard',
+              icon: { context: 'dashboard', technology: 'looker' },
               tab: 'Looker',
               name: 'Looker Studio',
               role: 'Dashboard and analytics',
@@ -539,7 +511,7 @@ export const dashboardBling: CaseStudy = {
         sequenceLabel: 'Steps',
         cards: [
           {
-            icon: 'integration',
+            icon: 'access-key',
             title: 'Tokens and limits',
             text: 'Authorized once with OAuth2, the token is refreshed 60 s before it expires; lookups rejected by the rate limit (429) are retried.',
             sequence: ['One-time consent', 'Early refresh', 'Retry on 429'],
@@ -551,7 +523,7 @@ export const dashboardBling: CaseStudy = {
             sequence: ['Recent window', 'ID matching', 'Batch append'],
           },
           {
-            icon: 'automation',
+            icon: 'mail-inbox',
             title: 'Browser inboxes',
             text: 'A saved Chromium session stays signed in between cycles, and Playwright counts each channel’s unread chats.',
             sequence: ['Saved session', 'Unread filter', 'Count per channel'],
@@ -586,8 +558,6 @@ export const dashboardBling: CaseStudy = {
       contact: {
         headline: [[{ text: 'Need all your numbers' }], [{ text: 'in one place?', accent: true }]],
         lead: 'APIs, automations, and dashboards that bring it all together without manual reports. Let’s talk about your case.',
-        primaryLabel: 'Send message',
-        secondaryLabel: 'View portfolio',
       },
     },
   },

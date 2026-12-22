@@ -1,35 +1,24 @@
 ---
 import { Image } from 'astro:assets';
 import type { HeroContent } from '../content/cases';
-import tapeEnd from '../assets/art/tape-end.svg?url';
+import { technologyName } from '../art/logos';
+import type { Locale } from '../i18n';
 import PixelIcon from './art/PixelIcon.astro';
 import PixelLogo from './art/PixelLogo.astro';
-import RichText from './RichText.astro';
+import Headline from './Headline.astro';
 import Section from './Section.astro';
 import Window from './Window.astro';
 
 interface Props {
   content: HeroContent;
+  locale: Locale;
   /** The case's slug; with the image's format it titles the image window ("dashboard-bling.webp"). */
   slug: string;
 }
 
-const { content, slug } = Astro.props;
+const { content, slug, locale } = Astro.props;
 const { log } = content;
 const fileName = `${slug}.${content.image.src.format}`;
-
-/*
- * The headline is set as a poster stack: plain lines are the big words, each as wide as the copy
- * column allows; the line holding the accent run is the tape, a smaller line on a violet band.
- * Each group is fitted on its own longest line (≈0.45em per capital: a little tighter than
- * Headline.astro's 0.47, measured on these words); the
- * tape also counts its slab padding and the pixel end of the band.
- */
-const EM_PER_CHAR = 0.45;
-const isTape = (runs: (typeof content.headline)[number]) => runs.some((run) => run.accent);
-const length = (runs: (typeof content.headline)[number]) => runs.reduce((sum, run) => sum + run.text.length, 0);
-const bigFit = Math.max(...content.headline.filter((runs) => !isTape(runs)).map(length)) * EM_PER_CHAR;
-const tapeFit = Math.max(...content.headline.filter(isTape).map(length)) * EM_PER_CHAR + 1.3;
 
 /*
  * The stack band loops one list of logos; two hidden copies follow it, so the track is always wider
@@ -42,23 +31,7 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
 <Section id="visao-geral" labelledby="visao-geral-title" class="hero">
   <div class="layout">
     <div class="copy">
-      <h1
-        id="visao-geral-title"
-        class="title"
-        style={`--big-fit: ${bigFit.toFixed(2)}; --tape-fit: ${tapeFit.toFixed(2)}; --tape-end: url("${tapeEnd}")`}
-      >
-        {
-          content.headline.map((runs) => (
-            <Fragment>
-              <span class:list={['line', isTape(runs) ? 'tape' : 'big']}>
-                <span class="ink">
-                  <RichText runs={runs} />
-                </span>
-              </span>{' '}
-            </Fragment>
-          ))
-        }
-      </h1>
+      <Headline as="h1" id="visao-geral-title" lines={content.headline} variant="hero" class="title" />
       <p class="description">{content.description}</p>
       <a class="cta" href={content.cta.href}>
         <span class="cta-label">{content.cta.label}</span>
@@ -67,7 +40,7 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
     </div>
 
     <div class="media">
-      <div class="desk">
+      <div class="desk" data-hero-media>
         <Window as="figure" class="viewer" title={fileName} tone="bare" decorativeTitle>
           <Image
             class="screen"
@@ -82,7 +55,7 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
       </div>
       {
         log && (
-          <Window class="log" title={log.title} raised="white" aria-hidden="true">
+          <Window class="log" title={log.title} raised="white" aria-hidden="true" data-hero-terminal>
             <ol class="log-lines">
               {log.lines.map(({ text, tone }) => <li class={tone}>{text}</li>)}
             </ol>
@@ -92,17 +65,17 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
     </div>
   </div>
 
-  <div class="tech-band" style={`--loop: ${loop}`}>
+  <div class="tech-band" style={`--loop: ${loop}`} data-technology-marquee>
     <div class="marquee">
       {
         [0, 1, 2].map((copy) => (
           <ul class="track" aria-label={copy === 0 ? stack.label : undefined} aria-hidden={copy > 0 ? 'true' : undefined}>
-            {stack.items.map(({ logo, name: techName }) => (
-              <li class="tech logo-host">
+            {stack.items.map((technology) => (
+              <li class="tech logo-host" data-technology={technology} tabindex={copy === 0 ? 0 : undefined}>
                 <span class="key">
-                  <PixelLogo name={logo} />
+                  <PixelLogo name={technology} />
                 </span>
-                <span class="tech-name">{techName}</span>
+                <span class="tech-name">{technologyName(technology, locale)}</span>
               </li>
             ))}
           </ul>
@@ -114,9 +87,9 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
 
 <style>
   /*
-   * The signature: a poster headline on the left (two big lines and a violet tape) and, on the
+   * The signature: a poster headline on the left (large lines and a violet highlight) and, on the
    * right, an opened image file (the dashboard, in the page's retro window chrome) with the live
-   * pipeline log hanging over its lower corner. The violet lives in the composition: the tape,
+   * pipeline log hanging over its lower corner. The violet lives in the composition: the highlight,
    * the dashboard's print, the active log window, and the stack band the hero ends on. Pixel
    * corners (stepped notches) are the one shape detail, shared by the CTA, the dashboard's print
    * and the logo keys. The screenshot itself is never filtered or covered, and the log only
@@ -194,72 +167,6 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
     flex: 1;
     align-content: center;
     gap: clamp(48px, 7vw, 72px);
-  }
-
-  .copy {
-    position: relative;
-    container-type: inline-size;
-  }
-
-  /* ---------- Headline: two big lines and the tape ---------- */
-  .title {
-    --big-max: 7.5rem;
-    isolation: isolate;
-    color: var(--text);
-    font-family: var(--font-display-stack);
-    font-weight: 900;
-    letter-spacing: -0.005em;
-    line-height: 1;
-    text-transform: uppercase;
-  }
-
-  .line {
-    display: block;
-  }
-
-  .big {
-    font-size: clamp(3.25rem, 100cqi / var(--big-fit), var(--big-max));
-    line-height: 0.86;
-  }
-
-  /*
-   * The tape: a violet band from the page's left edge to just past the words, where it breaks into
-   * blocks (tape-end.svg). It climbs behind the foot of the big line above it, so the white capitals
-   * stand on violet without anything covering them. Inside it, the accent run prints on a black
-   * slab, the way accents do on the violet sheet.
-   */
-  .tape {
-    --accent-bg: #000;
-    --rise: 0.42em;
-    margin-top: 0.1em;
-    font-size: clamp(1.5rem, 100cqi / var(--tape-fit), 4.5rem);
-  }
-
-  .tape .ink {
-    position: relative;
-    display: inline-block;
-    padding: 0.12em 0.16em 0.12em 0;
-  }
-
-  .tape .ink::before,
-  .tape .ink::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    top: calc(-1 * var(--rise));
-    bottom: 0;
-  }
-
-  .tape .ink::before {
-    right: 0;
-    left: -100vw;
-    background: var(--violet);
-  }
-
-  .tape .ink::after {
-    left: 100%;
-    aspect-ratio: 4 / 6;
-    background: var(--tape-end) 0 0 / 100% 100%;
   }
 
   /* ---------- Description ---------- */
@@ -448,6 +355,10 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
     font-weight: 700;
   }
 
+  .log-lines .info {
+    color: var(--text-body);
+  }
+
   .log-lines .ok {
     color: #d9d9d9;
   }
@@ -550,6 +461,15 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
     }
   }
 
+  .tech:focus-visible {
+    outline: 2px solid var(--paper);
+    outline-offset: -2px;
+  }
+
+  .tech:focus-visible .key {
+    background: #000;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .track {
       animation: marquee var(--loop) linear infinite;
@@ -574,40 +494,30 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
     }
   }
 
+  /* Keyboard focus freezes the real track in place and permits native scrolling to its items. */
+  .marquee:focus-within {
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: none;
+  }
+
+  .marquee:focus-within .track {
+    animation: none;
+  }
+
+  .marquee:focus-within .track[aria-hidden] {
+    display: none;
+  }
+
   @keyframes marquee {
     to {
       transform: translateX(-100%);
     }
   }
 
-  /* ---------- One orchestrated moment: the black slab slips twice on load, then holds. ---------- */
   @media (prefers-reduced-motion: no-preference) {
-    .title :global(.accent) {
-      animation: slip 560ms steps(1, end) 280ms both;
-    }
-
     .log-lines .dim::after {
       animation: blink 1.1s steps(1, end) 1.4s 6;
-    }
-  }
-
-  @keyframes slip {
-    0% {
-      clip-path: inset(0 0 58% 0);
-      transform: translateX(-0.12em);
-    }
-    22% {
-      clip-path: inset(46% 0 0 0);
-      transform: translateX(0.08em);
-    }
-    44% {
-      clip-path: inset(0 0 0 0);
-      transform: translateX(-0.04em);
-    }
-    62%,
-    100% {
-      clip-path: inset(0 0 0 0);
-      transform: none;
     }
   }
 
@@ -645,8 +555,8 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
       column-gap: clamp(32px, 4.5vw, 80px);
     }
 
-    .title {
-      --big-max: 10rem;
+    .copy :global(.title) {
+      --headline-max: 10rem;
     }
   }
 
@@ -658,8 +568,8 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
 
   /* Short desktop screens: the copy column gives way by height (see the hero's min-height above). */
   @media (min-width: 1024px) and (min-height: 720px) {
-    .title {
-      --big-max: min(10rem, 15svh);
+    .copy :global(.title) {
+      --headline-max: min(10rem, 15svh);
     }
 
     .description {
@@ -684,8 +594,8 @@ const loop = `${(stack.items.length * 4.5).toFixed(1)}s`;
       padding-top: 28px;
     }
 
-    .title {
-      --big-max: min(10rem, 13.5svh);
+    .copy :global(.title) {
+      --headline-max: min(10rem, 13.5svh);
     }
 
     .media {

@@ -5,7 +5,7 @@ import { casePath, locales, portfolio, sectionLabels, ui, type Locale, type Sect
 interface Props {
   locale: Locale;
   slug: string;
-  sections: SectionId[];
+  sections: readonly SectionId[];
 }
 
 const { locale, slug, sections } = Astro.props;

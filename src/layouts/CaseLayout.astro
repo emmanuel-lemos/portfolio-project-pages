@@ -5,13 +5,14 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SiteIcons from '../components/SiteIcons.astro';
 import { casePath, htmlLang, locales, ui, type Locale, type SectionId } from '../i18n';
 import '../styles/global.css';
+import '../styles/heading-highlight.css';
 
 interface Props {
   locale: Locale;
   slug: string;
   title: string;
   description: string;
-  sections: SectionId[];
+  sections: readonly SectionId[];
 }
 
 const { locale, slug, title, description, sections } = Astro.props;

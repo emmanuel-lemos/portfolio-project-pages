@@ -1,5 +1,5 @@
 ---
-import PixelIcon from './art/PixelIcon.astro';
+import ExternalAction from './ExternalAction.astro';
 import type { SummaryContent } from '../content/cases';
 import Headline from './Headline.astro';
 import RichText from './RichText.astro';
@@ -12,6 +12,7 @@ interface Props {
 
 const { content } = Astro.props;
 const { panel } = content;
+const linkIcons = { repository: 'code', readme: 'doc', live: 'display' } as const;
 ---
 
 <Section id="resumo" labelledby="resumo-title" class="summary">
@@ -41,14 +42,9 @@ const { panel } = content;
         <div class="links">
           {
             panel.links.map(({ kind, label, href }) => (
-              <a class:list={['btn', kind === 'repository' ? 'btn--primary' : 'btn--ghost']} href={href} rel="noopener" target="_blank">
-                {kind === 'repository' ? (
-                  <PixelIcon name="code" />
-                ) : (
-                  <PixelIcon name="doc" />
-                )}
+              <ExternalAction href={href} icon={linkIcons[kind]} primary={kind === 'repository' || kind === 'live'}>
                 {label}
-              </a>
+              </ExternalAction>
             ))
           }
         </div>
@@ -67,8 +63,9 @@ const { panel } = content;
    * view, 24px under the header's rule, so the band reads as the seam between the two screens.
    */
   :global(section.section.summary) {
-    scroll-margin-top: calc(var(--header-height) + 24px + var(--stack-band));
+    --section-entry: calc(var(--header-height) + 24px + var(--stack-band));
     padding-top: var(--seam-gap);
+    padding-bottom: calc(var(--section-pad) + var(--seam-gap) / 2);
   }
 
   .layout {
@@ -78,21 +75,6 @@ const { panel } = content;
 
   .story :global(.title) {
     --headline-max: 5rem;
-  }
-
-  /*
-   * The violet band: one box at the line's own height (line-height 1) with equal room above the
-   * accented capitals and below the baseline, a small step under the first line so its comma never
-   * meets the band. It hangs left by its own padding, so both lines' capitals share one left edge.
-   */
-  .story :global(.title .line:has(.accent)) {
-    margin-top: 0.1em;
-  }
-
-  .story :global(.title .accent) {
-    display: inline-block;
-    margin-left: -0.14em;
-    padding: 0.06em 0.14em;
   }
 
   .lead {
@@ -170,7 +152,7 @@ const { panel } = content;
     line-height: 1.35;
   }
 
-  /* 12px apart: the EN pair ("View repository", "Read README") then still shares one row at 1366px. */
+  /* Wrap complete buttons as units. Each label keeps its natural single-line width. */
   .links {
     display: flex;
     flex-wrap: wrap;
@@ -178,21 +160,29 @@ const { panel } = content;
     margin-top: 24px;
   }
 
+  .links :global(.btn) {
+    flex: 0 0 auto;
+    gap: clamp(7px, 0.7vw, 10px);
+    padding-inline: clamp(10px, 0.85vw, 14px);
+    font-size: clamp(0.8125rem, 1.15vw, 0.9375rem);
+    white-space: nowrap;
+  }
+
   @media (max-width: 479px) {
     .fact {
       grid-template-columns: 1fr;
     }
 
-    .links .btn {
-      flex: 1 1 100%;
+    .links :global(.btn) {
+      flex-basis: 100%;
     }
   }
 
   @media (min-width: 1024px) {
     .layout {
-      grid-template-columns: minmax(0, 1fr) minmax(360px, 38%);
+      grid-template-columns: minmax(0, 1fr) minmax(440px, 43%);
       align-items: center;
-      column-gap: clamp(48px, 6vw, 112px);
+      column-gap: clamp(36px, 5vw, 96px);
     }
   }
 </style>

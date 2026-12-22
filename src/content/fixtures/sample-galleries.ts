@@ -7,10 +7,10 @@
 import phone from '../../assets/fixtures/sample-case/mixed-phone.png';
 import square from '../../assets/fixtures/sample-case/mixed-square.jpg';
 import ultrawide from '../../assets/fixtures/sample-case/mixed-ultrawide.webp';
-import type { CaseStudy, Screenshot } from '../types';
+import type { FixtureCase, Screenshot } from '../types';
 import { sampleArchitecture, sampleScreenshots } from './shared';
 
-const galleryCase = (count: number, resource?: CaseStudy['resource']): CaseStudy => ({
+const galleryCase = (count: number, resource?: FixtureCase['resource']): FixtureCase => ({
   slug: `sample-gallery-${count}`,
   sections: ['capturas', 'arquitetura'],
   screenshots: sampleScreenshots(count),
@@ -41,7 +41,7 @@ const mixedShot = (id: string, image: Screenshot['image'], pt: string, en: strin
 const mixedCase = galleryCase(3);
 
 // It also closes with Contact, whose monitor shows the phone capture (no hero here; a tall image, shown whole).
-export const sampleGalleryMixed: CaseStudy = {
+export const sampleGalleryMixed = {
   ...mixedCase,
   slug: 'sample-gallery-mixed',
   sections: [...mixedCase.sections, 'contato'],
@@ -51,8 +51,6 @@ export const sampleGalleryMixed: CaseStudy = {
       contact: {
         headline: [[{ text: 'Fim da galeria' }], [{ text: 'de exemplo?', accent: true }]],
         lead: 'Conteúdo fictício: a tela mostra uma captura escolhida pelo caso.',
-        primaryLabel: 'Enviar mensagem',
-        secondaryLabel: 'Ver portfólio',
         monitor: phone,
       },
     },
@@ -61,8 +59,6 @@ export const sampleGalleryMixed: CaseStudy = {
       contact: {
         headline: [[{ text: 'End of the' }], [{ text: 'sample gallery?', accent: true }]],
         lead: 'Fictional content: the screen shows a capture the case picked.',
-        primaryLabel: 'Send message',
-        secondaryLabel: 'View portfolio',
         monitor: phone,
       },
     },
@@ -72,7 +68,16 @@ export const sampleGalleryMixed: CaseStudy = {
     mixedShot('mixed-square', square, 'Imagem quadrada', 'Square image'),
     mixedShot('mixed-ultrawide', ultrawide, 'Painel ultrawide', 'Ultrawide dashboard'),
   ],
-};
+} satisfies FixtureCase;
 
 export const sampleGallery2 = galleryCase(2);
 export const sampleGallery6 = galleryCase(6, { type: 'documentation', url: 'https://example.com/sample-docs' });
+
+export const sampleGallery12: FixtureCase = {
+  ...galleryCase(12),
+  screenshots: [
+    ...sampleScreenshots(8),
+    ...sampleGalleryMixed.screenshots,
+    mixedShot('mixed-square-alternate', square, 'Outra captura quadrada', 'Another square capture'),
+  ],
+};

@@ -22,14 +22,14 @@ const DIALOGUE = {
     app: 'contato.exe',
     question: 'Precisa dos seus números em um só lugar?',
     lead: 'APIs, automações e dashboards que juntam tudo sem relatórios manuais. Vamos conversar sobre o seu caso.',
-    choices: ['Enviar mensagem', 'Ver portfólio'],
+    choices: ['Entre em contato', 'Ver portfólio'],
     portfolio: 'Portfólio',
   },
   en: {
     app: 'contact.exe',
     question: 'Need all your numbers in one place?',
     lead: 'APIs, automations, and dashboards that bring it all together without manual reports. Let’s talk about your case.',
-    choices: ['Send message', 'View portfolio'],
+    choices: ['Get in touch', 'View portfolio'],
     portfolio: 'Portfolio',
   },
 };
@@ -138,7 +138,7 @@ const readSprites = (page, f = 0) =>
     }),
   f);
 
-/** The two choices: label, href, whether selected (violet), cursor shown, outline. */
+/** The two choices and their visible interaction states. */
 const readChoices = (page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('#contato [data-choices] a')].map((a) => {
@@ -147,7 +147,7 @@ const readChoices = (page) =>
       return {
         label: a.textContent.trim(),
         href: a.href,
-        selected: getComputedStyle(a.querySelector('.cursor')).visibility === 'visible',
+        whiteFace: getComputedStyle(a, '::before').backgroundColor === 'rgb(255, 255, 255)',
         cursor: getComputedStyle(a.querySelector('.cursor')).visibility === 'visible',
         outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2,
         focused: document.activeElement === a,
@@ -211,7 +211,7 @@ for (const lang of ['pt', 'en']) {
         assert.deepEqual(r.glyphs, [1, 1], 'each choice carries its glyph inline');
         const choices = await readChoices(page);
         assert.deepEqual(choices.map(({ label, href }) => [label, href]), [[t.choices[0], PORTFOLIO.contact], [t.choices[1], `${PORTFOLIO.home}/`]]);
-        assert.deepEqual(choices.map((c) => [c.selected, c.cursor]), [[true, true], [false, false]], 'the primary is selected at first');
+        assert.deepEqual(choices.map((c) => [c.whiteFace, c.cursor]), [[false, true], [true, false]], 'Contact opens with a purple primary and white Portfolio choice');
         assert.notEqual(await page.evaluate(() => document.activeElement?.closest('#contato')), true, 'nothing takes focus on arrival');
         assert.deepEqual(errors, []);
       } finally {
@@ -234,13 +234,13 @@ for (const lang of ['pt', 'en']) {
         await page.evaluate(() => document.getElementById('probe').remove());
         let c = await readChoices(page);
         assert.ok(c[0].focused, 'Tab lands on the primary choice');
-        assert.ok(c[0].outline && c[0].selected && c[0].cursor, 'focused: visible outline, selected, cursor');
+        assert.ok(c[0].outline && c[0].whiteFace && c[0].cursor, 'the focused action has a visible outline and face');
 
         await page.keyboard.press('ArrowDown');
         c = await readChoices(page);
         assert.ok(c[1].focused, 'ArrowDown moves to the second choice');
-        assert.ok(c[1].outline && c[1].selected && c[1].cursor, 'the selection follows the focus');
-        assert.ok(!c[0].selected && !c[0].cursor, 'the primary gives the selection up');
+        assert.ok(c[1].outline && c[1].whiteFace && c[1].cursor, 'the selection follows the focus');
+        assert.ok(!c[0].whiteFace && !c[0].cursor, 'the primary returns to its resting face');
 
         await page.keyboard.press('ArrowDown');
         assert.ok((await readChoices(page))[0].focused, 'ArrowDown wraps to the first');
@@ -280,7 +280,7 @@ for (const lang of ['pt', 'en']) {
         await showContact(page);
         await page.hover('#contato [data-choices] li:nth-child(2) a');
         const c = await readChoices(page);
-        assert.deepEqual(c.map((x) => [x.selected, x.cursor]), [[false, false], [true, true]], 'the hovered choice is selected');
+        assert.deepEqual(c.map((x) => [x.whiteFace, x.cursor]), [[false, false], [true, true]], 'the hover cursor follows the white Portfolio choice');
         await Promise.all([page.waitForURL(`${PORTFOLIO.home}/`), page.click('#contato [data-choices] li:nth-child(2) a')]);
       } finally {
         await close();
@@ -432,6 +432,8 @@ describe('Contact layout', () => {
           assert.ok(c.every((x) => x.height >= 44), 'touch-sized choices');
           if (width < 640) {
             assert.ok(c[1].top > c[0].top && c[1].left === c[0].left, 'phones: the choices stack');
+            const right = await page.locator('#contato .choices').evaluate((choices) => choices.getBoundingClientRect().right);
+            assert.ok(c.every((choice) => choice.left + choice.width <= right + 0.5), 'stacked choices fit inside the dialogue');
           }
           const footer = await page.evaluate(() =>
             [...document.querySelectorAll('.site-footer nav a')].map((a) => [a.textContent.trim(), a.href]),

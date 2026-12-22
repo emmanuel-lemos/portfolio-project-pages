@@ -6,12 +6,12 @@
  * portfolio content.
  */
 import cover from '../../assets/fixtures/sample-case/cover.svg';
-import type { CaseStudy } from '../types';
+import type { FixtureCase } from '../types';
 import { sampleArchitecture, sampleScreenshots } from './shared';
 
 const repository = 'https://example.com/sample-case';
 
-export const sampleCase: CaseStudy = {
+export const sampleCase: FixtureCase = {
   slug: 'sample-case',
   sections: ['visao-geral', 'implementacao', 'capturas', 'arquitetura', 'resumo', 'contato'],
   screenshots: sampleScreenshots(8),
@@ -28,10 +28,7 @@ export const sampleCase: CaseStudy = {
         image: { src: cover, alt: 'Imagem de exemplo com blocos violeta e branco sobre uma grade.' },
         stack: {
           label: 'Tecnologias do exemplo',
-          items: [
-            { logo: 'python', name: 'Python' },
-            { logo: 'sheets', name: 'Google Sheets' },
-          ],
+          items: ['python', 'sheets'],
         },
       },
       implementation: {
@@ -62,8 +59,6 @@ export const sampleCase: CaseStudy = {
       contact: {
         headline: [[{ text: 'Fim do' }], [{ text: 'caso de exemplo.', accent: true }]],
         lead: 'As ações levam ao portfólio, como em qualquer estudo de caso.',
-        primaryLabel: 'Enviar mensagem',
-        secondaryLabel: 'Ver portfólio',
         // A placeholder hero (an SVG of blocks) is no screen content: the monitor stays blank.
         monitor: false,
       },
@@ -78,10 +73,7 @@ export const sampleCase: CaseStudy = {
         image: { src: cover, alt: 'Sample image with violet and white blocks over a grid.' },
         stack: {
           label: 'Sample technologies',
-          items: [
-            { logo: 'python', name: 'Python' },
-            { logo: 'sheets', name: 'Google Sheets' },
-          ],
+          items: ['python', 'sheets'],
         },
       },
       implementation: {
@@ -112,8 +104,6 @@ export const sampleCase: CaseStudy = {
       contact: {
         headline: [[{ text: 'End of the' }], [{ text: 'sample case.', accent: true }]],
         lead: 'The actions lead to the portfolio, as on any case study.',
-        primaryLabel: 'Send message',
-        secondaryLabel: 'View portfolio',
         monitor: false,
       },
     },

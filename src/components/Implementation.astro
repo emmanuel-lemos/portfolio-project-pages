@@ -14,7 +14,7 @@ const { content } = Astro.props;
 
 <Section id="implementacao" labelledby="implementacao-title" class="implementation">
   <div class="intro">
-    <Headline as="h2" id="implementacao-title" lines={content.headline} class="title" tape />
+    <Headline as="h2" id="implementacao-title" lines={content.headline} class="title" />
     <p class="lead">{content.lead}</p>
   </div>
 
@@ -66,7 +66,6 @@ const { content } = Astro.props;
 
   .intro :global(.title) {
     --headline-max: 4.75rem;
-    --headline-min: 1.375rem;
   }
 
   .lead {
@@ -99,7 +98,6 @@ const { content } = Astro.props;
     z-index: 1;
   }
 
-  /* The popup, with a second frame stacked behind it (the references' cascading dialogs), in violet. */
   .step :global(.popup) {
     flex: 1;
     box-shadow:
@@ -212,7 +210,7 @@ const { content } = Astro.props;
       pointer-events: none;
     }
 
-    /* One line under the headline: the lead runs as wide as the tape. */
+    /* One line under the headline: the lead balances under the heading. */
     .lead {
       max-width: 48em;
     }
@@ -276,12 +274,6 @@ const { content } = Astro.props;
 
     .pane {
       padding: 14px 16px 16px;
-    }
-
-    .socket {
-      --px: 2px;
-      width: 40px;
-      height: 40px;
     }
 
     h3 {
