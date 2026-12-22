@@ -1,4 +1,5 @@
 import { gridPath } from './pixels.ts';
+import type { Locale } from '../i18n';
 
 /**
  * The stack in pixel art: the technologies and channels of the case, redrawn on 16×16 grids in the
@@ -18,6 +19,8 @@ interface Layer {
 }
 
 interface Logo {
+  name: string;
+  label?: Partial<Record<Locale, string>>;
   rows: readonly string[];
   layers: Record<string, Layer>;
 }
@@ -127,6 +130,8 @@ function playwrightRows() {
 
 const LOGOS = {
   bling: {
+    name: 'Bling ERP',
+    label: { pt: 'ERP Bling' },
     rows: [
       '................',
       '...####.........',
@@ -148,6 +153,7 @@ const LOGOS = {
     layers: { '#': { brand: '#3fb54a', mono: '#d9d9d9' } },
   },
   python: {
+    name: 'Python',
     rows: [
       '.....bbbbbb.....',
       '....b.bbbbbb....',
@@ -172,6 +178,7 @@ const LOGOS = {
     },
   },
   playwright: {
+    name: 'Playwright',
     rows: playwrightRows(),
     layers: {
       r: { brand: '#e2574c', mono: '#8c8c8c' },
@@ -179,6 +186,7 @@ const LOGOS = {
     },
   },
   chromium: {
+    name: 'Chromium',
     rows: chromiumRows(),
     layers: {
       a: { brand: '#8ab4f8', mono: '#bfbfbf' },
@@ -189,6 +197,7 @@ const LOGOS = {
     },
   },
   whatsapp: {
+    name: 'WhatsApp',
     rows: [
       '.....gggggg.....',
       '...gggggggggg...',
@@ -213,6 +222,7 @@ const LOGOS = {
     },
   },
   instagram: {
+    name: 'Instagram',
     rows: instagramRows(),
     layers: {
       '1': { brand: '#feda75', mono: '#d9d9d9' },
@@ -223,6 +233,7 @@ const LOGOS = {
     },
   },
   tiktok: {
+    name: 'TikTok Shop',
     // The note three times: cyan one pixel up-left, red one pixel down-right, white on top.
     rows: [
       '........cc......',
@@ -249,6 +260,7 @@ const LOGOS = {
     },
   },
   sheets: {
+    name: 'Google Sheets',
     rows: [
       '..ggggggggg.....',
       '..gggggggggd....',
@@ -274,6 +286,7 @@ const LOGOS = {
     },
   },
   looker: {
+    name: 'Looker Studio',
     // Stylized: a report card with a rising line over three bars.
     rows: [
       '................',
@@ -301,6 +314,7 @@ const LOGOS = {
     },
   },
   gmail: {
+    name: 'Gmail SMTP',
     rows: [
       '................',
       '................',
@@ -327,10 +341,174 @@ const LOGOS = {
       y: { brand: '#fbbc04', mono: '#bfbfbf' },
     },
   },
+  javascript: {
+    name: 'JavaScript',
+    rows: [
+      '................',
+      '................',
+      '.yyyyyyyyyyyyyy.',
+      '.yyyyyyyyyyyyyy.',
+      '.yyyyyyyyyyyyyy.',
+      '.yyyyyyyyyyyyyy.',
+      '.yyyyyykyykkkyy.',
+      '.yyyyyykykyyyyy.',
+      '.yyyyyykykyyyyy.',
+      '.yyyyyykyykkkyy.',
+      '.yyyyyykyyyyyky.',
+      '.yyyykykyyyyyky.',
+      '.yyyyykkykkkkyy.',
+      '.yyyyyyyyyyyyyy.',
+      '................',
+      '................',
+    ],
+    layers: {
+      y: { brand: '#f7df1e', mono: '#d9d9d9' },
+      k: { brand: '#111111', mono: '#191919' },
+    },
+  },
+  tray: {
+    name: 'Tray',
+    rows: [
+      '................',
+      '................',
+      '..nnnnnnnnnnnn..',
+      '.nnnnnnnnnnnnnn.',
+      '.nwwccwccccccnn.',
+      '.nnwccwccccccnn.',
+      '.nnwwcwccccccnn.',
+      '.nnnwwwcccccnnn.',
+      '.nnnwwnnnnnnnnn.',
+      '.nnwwnnnnnnnnnn.',
+      '.nnwnnnnnnnnnnn.',
+      '.nnnnnnnnnnnnnn.',
+      '.nnwwnnnnwwnnnn.',
+      '..nnnnnnnnnnnn..',
+      '................',
+      '................',
+    ],
+    layers: {
+      n: { brand: '#002f68', mono: '#4a4a4a' },
+      c: { brand: '#46a1db', mono: '#a6a6a6' },
+      w: { brand: '#ffffff', mono: '#f2f2f2' },
+    },
+  },
+  storefront: {
+    name: 'Storefront',
+    label: { pt: 'Loja', en: 'Storefront' },
+    rows: [
+      '................',
+      '................',
+      '...rrrwwrrrrr...',
+      '..rrrrwwrrrrrr..',
+      '.wrrwwwrrrwwwrr.',
+      '.wrrwwwrrrwwwrr.',
+      '..rr.w...r..w...',
+      '..y..........y..',
+      '..y.wwww.ww..y..',
+      '..y.wbbw.wb..y..',
+      '..y.wwww.wb..y..',
+      '..y......wb..y..',
+      '..y......ww..y..',
+      '..yyyyyyyyyyyy..',
+      '................',
+      '................',
+    ],
+    layers: {
+      r: { brand: '#f75b68', mono: '#a6a6a6' },
+      w: { brand: '#ffffff', mono: '#f2f2f2' },
+      y: { brand: '#ffce65', mono: '#bfbfbf' },
+      b: { brand: '#48d5e7', mono: '#737373' },
+    },
+  },
+  figma: {
+    name: 'Figma',
+    rows: [
+      '................',
+      '.....rrrooo.....',
+      '....rrrroooo....',
+      '...rrrrrooooo...',
+      '...rrrrrooooo...',
+      '....rrrroooo....',
+      '.....pppbbb.....',
+      '....ppppbbbb....',
+      '...pppppbbbbb...',
+      '...pppppbbbbb...',
+      '....ppppbbbb....',
+      '.....ggg........',
+      '....gggg........',
+      '...ggggg........',
+      '....ggg.........',
+      '.....g..........',
+    ],
+    layers: {
+      r: { brand: '#f24e1e', mono: '#bfbfbf' },
+      o: { brand: '#ff7262', mono: '#e6e6e6' },
+      p: { brand: '#a259ff', mono: '#8c8c8c' },
+      b: { brand: '#1abcfe', mono: '#d9d9d9' },
+      g: { brand: '#0acf83', mono: '#bfbfbf' },
+    },
+  },
+  html: {
+    name: 'HTML5',
+    rows: [
+      '................',
+      '..ddddddssssss..',
+      '..ddddddssssss..',
+      '..dwwwwwwwwwss..',
+      '..dwwddddsssss..',
+      '..dwwddddsssss..',
+      '...wwwwwwwwss...',
+      '...ddddddwwss...',
+      '...ddddddwwss...',
+      '...dwwdddwwss...',
+      '...dwwwdwwwss...',
+      '...ddwwwwwsss...',
+      '....dddwwsss....',
+      '......dwss......',
+      '.......ds.......',
+      '................',
+    ],
+    layers: {
+      d: { brand: '#e34f26', mono: '#8c8c8c' },
+      s: { brand: '#f06529', mono: '#bfbfbf' },
+      w: { brand: '#ffffff', mono: '#f2f2f2' },
+    },
+  },
+  css: {
+    name: 'CSS3',
+    rows: [
+      '................',
+      '..ddddddssssss..',
+      '..ddddddssssss..',
+      '..dwwwwwwwwwss..',
+      '..dddddddwwwss..',
+      '..ddddddwwwsss..',
+      '...wwwwwwwsss...',
+      '...dddddwwwss...',
+      '...ddddddwwss...',
+      '...dwwdddwwss...',
+      '...dwwwdwwwss...',
+      '...ddwwwwwsss...',
+      '....dddwwsss....',
+      '......dwss......',
+      '.......ds.......',
+      '................',
+    ],
+    layers: {
+      d: { brand: '#1572b6', mono: '#8c8c8c' },
+      s: { brand: '#33a9dc', mono: '#bfbfbf' },
+      w: { brand: '#ffffff', mono: '#f2f2f2' },
+    },
+  },
 } as const satisfies Record<string, Logo>;
 
 export type LogoName = keyof typeof LOGOS;
 export const logoNames = Object.keys(LOGOS) as LogoName[];
+
+export function technologyName(id: LogoName, locale: Locale): string {
+  const technology: Logo = LOGOS[id];
+  return technology.label?.[locale] ?? technology.name;
+}
 
 /** A logo's layers as paths on its 16×16 grid, in paint order. */
 export function logoLayers(name: LogoName): { d: string; brand: string; mono: string }[] {

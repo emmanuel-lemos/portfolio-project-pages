@@ -3,26 +3,29 @@ import { LOGO_SIZE, logoLayers, type LogoName } from '../../art/logos';
 
 /**
  * A stack logo in pixel art (see logos.ts), 16×16 at the pixel unit `--px` like every PixelIcon.
- * It shows its neutral grey version; hovering its host (the nearest ancestor with the class
- * `logo-host`) swaps every layer to its brand colour in three palette steps. Decorative: the name
- * is always written next to it.
+ * Its host swaps the neutral palette to brand colors on hover or visible keyboard focus.
+ * The adjacent technology name labels this decorative graphic.
  */
 interface Props {
   name: LogoName;
   class?: string;
+  variant?: 'marquee' | 'brand';
 }
 
-const { name, class: className } = Astro.props;
+const { name, class: className, variant = 'marquee' } = Astro.props;
+const layers = logoLayers(name);
 ---
 
 <svg
   class:list={['pixel-logo', className]}
   viewBox={`0 0 ${LOGO_SIZE} ${LOGO_SIZE}`}
+  data-technology-icon={name}
+  data-palette={variant}
   aria-hidden="true"
   focusable="false"
   shape-rendering="crispEdges"
 >
-  {logoLayers(name).map(({ d, brand, mono }) => <path d={d} style={`--brand: ${brand}; --mono: ${mono}`} />)}
+  {layers.map(({ d, brand, mono }) => <path d={d} style={`--brand: ${brand}; --mono: ${mono}`} />)}
 </svg>
 
 <style>
@@ -32,14 +35,26 @@ const { name, class: className } = Astro.props;
     height: calc(16 * var(--px, 2px));
   }
 
-  path {
+  .pixel-logo[data-palette='brand'] path {
+    fill: var(--brand);
+  }
+
+  [data-palette='marquee'] path {
     fill: var(--mono);
     transition: fill 240ms steps(3);
   }
 
+  :global(.logo-host:focus-visible) [data-palette='marquee'] path {
+    fill: var(--brand);
+  }
+
   @media (hover: hover) {
-    :global(.logo-host:hover) .pixel-logo path {
+    :global(.logo-host:hover) [data-palette='marquee'] path {
       fill: var(--brand);
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-palette='marquee'] path { transition: none; }
   }
 </style>

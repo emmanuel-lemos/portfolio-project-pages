@@ -20,6 +20,7 @@ const { d, cols, rows } = pixelGrid(name);
   class:list={['pixel-icon', className]}
   viewBox={`0 0 ${cols} ${rows}`}
   style={`--cols: ${cols}; --rows: ${rows}`}
+  data-pixel-icon={name}
   aria-hidden="true"
   focusable="false"
   shape-rendering="crispEdges"
