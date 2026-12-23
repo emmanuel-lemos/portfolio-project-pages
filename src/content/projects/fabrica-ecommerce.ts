@@ -171,9 +171,9 @@ export const fabricaEcommerce: CaseStudy = {
         headline: [[{ text: 'O desafio' }], [{ text: 'do catálogo.', accent: true }]],
         intro: 'O cadastro no ERP carecia de um padrão comum. Isso dificultava a expansão do catálogo para a loja virtual e para novos canais de venda.',
         points: [
-          { icon: 'platforms', title: 'Dados de produto', text: 'Definir regras para códigos, categorias e variações antes de ampliar o catálogo.' },
-          { icon: 'targets', title: 'Tema da plataforma', text: 'Adaptar a interface e a navegação dentro das limitações do tema existente da Tray.' },
-          { icon: 'messages', title: 'Cadastro e manutenção', text: 'Documentar as regras para que novos produtos pudessem seguir o mesmo padrão.' },
+          { icon: 'product-record', title: 'Dados de produto', text: 'Definir regras para códigos, categorias e variações antes de ampliar o catálogo.' },
+          { icon: 'theme-brush', title: 'Tema da plataforma', text: 'Adaptar a interface e a navegação dentro das limitações do tema existente da Tray.' },
+          { icon: 'manual', title: 'Cadastro e manutenção', text: 'Documentar as regras para que novos produtos pudessem seguir o mesmo padrão.' },
         ],
       },
       solution: {
@@ -181,10 +181,10 @@ export const fabricaEcommerce: CaseStudy = {
         lead: 'O projeto manteve a Tray e estendeu o tema nativo com HTML, CSS e JavaScript.',
         detail: 'As regras de cadastro do Bling ERP orientam a apresentação dos produtos. A loja ganhou páginas institucionais, galerias e uma central para os canais oficiais da marca.',
         steps: [
-          { icon: 'extract', title: 'Definir regras', text: 'Estruturar códigos, categorias e variações no Bling ERP.' },
-          { icon: 'process', title: 'Adaptar o tema', text: 'Ajustar a estrutura e a aparência da loja na Tray.' },
-          { icon: 'display', title: 'Adicionar páginas', text: 'Criar galerias e uma central de links integrada à marca.' },
-          { icon: 'metrics', title: 'Documentar', text: 'Reunir em um manual os padrões do cadastro.' },
+          { icon: 'product-record', title: 'Definir regras', text: 'Estruturar códigos, categorias e variações no Bling ERP.' },
+          { icon: 'theme-brush', title: 'Adaptar o tema', text: 'Ajustar a estrutura e a aparência da loja na Tray.' },
+          { icon: 'storefront', title: 'Adicionar páginas', text: 'Criar galerias e uma central de links integrada à marca.' },
+          { icon: 'manual', title: 'Documentar', text: 'Reunir em um manual os padrões do cadastro.' },
         ],
       },
       architecture: {
@@ -283,9 +283,9 @@ export const fabricaEcommerce: CaseStudy = {
         headline: [[{ text: 'The catalog' }], [{ text: 'challenge.', accent: true }]],
         intro: 'Product records in the ERP lacked a common standard. That made it difficult to expand the catalog to an online store and new sales channels.',
         points: [
-          { icon: 'platforms', title: 'Product data', text: 'Define rules for product codes, categories, and variants before expanding the catalog.' },
-          { icon: 'targets', title: 'Platform theme', text: 'Adapt the interface and navigation within the constraints of the existing Tray theme.' },
-          { icon: 'messages', title: 'Catalog maintenance', text: 'Document the rules so new products can follow the same standard.' },
+          { icon: 'product-record', title: 'Product data', text: 'Define rules for product codes, categories, and variants before expanding the catalog.' },
+          { icon: 'theme-brush', title: 'Platform theme', text: 'Adapt the interface and navigation within the constraints of the existing Tray theme.' },
+          { icon: 'manual', title: 'Catalog maintenance', text: 'Document the rules so new products can follow the same standard.' },
         ],
       },
       solution: {
@@ -293,10 +293,10 @@ export const fabricaEcommerce: CaseStudy = {
         lead: 'The project kept Tray and extended its native theme with HTML, CSS, and JavaScript.',
         detail: 'Bling ERP catalog rules guide how the store presents products. The storefront gained brand pages, galleries, and a hub for the official sales and contact channels.',
         steps: [
-          { icon: 'extract', title: 'Define standards', text: 'Structure codes, categories, and variants in Bling ERP.' },
-          { icon: 'process', title: 'Adapt the theme', text: 'Customize the store’s structure and styling in Tray.' },
-          { icon: 'display', title: 'Add pages', text: 'Build galleries and a link hub within the brand’s site.' },
-          { icon: 'metrics', title: 'Document the workflow', text: 'Collect the product registration standards in a manual.' },
+          { icon: 'product-record', title: 'Define standards', text: 'Structure codes, categories, and variants in Bling ERP.' },
+          { icon: 'theme-brush', title: 'Adapt the theme', text: 'Customize the store’s structure and styling in Tray.' },
+          { icon: 'storefront', title: 'Add pages', text: 'Build galleries and a link hub within the brand’s site.' },
+          { icon: 'manual', title: 'Document the workflow', text: 'Collect the product registration standards in a manual.' },
         ],
       },
       architecture: {

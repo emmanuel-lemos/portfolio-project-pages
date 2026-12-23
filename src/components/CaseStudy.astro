@@ -23,7 +23,7 @@ const content = study.content[locale];
 const sections = study.sections ?? caseSectionIds;
 ---
 
-<CaseLayout locale={locale} slug={study.slug} title={content.title} description={content.description} sections={sections}>
+<CaseLayout locale={locale} slug={study.slug} title={content.title} description={content.description} sections={sections} social={content.hero?.image}>
   {
     /* The registry checks the full published contract and the fixture-only section lists. */
     sections.map((id) => {

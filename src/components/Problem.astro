@@ -1,6 +1,7 @@
 ---
 import { Picture } from 'astro:assets';
-import blackCat from '../assets/dashboard-bling/black-cat-4k.jpg';
+// Template art shared by every case (the Problem poster), not any one project's asset.
+import blackCat from '../assets/art/black-cat-4k.jpg';
 import tearBottomFibre from '../assets/art/sheet-tear-bottom-fibre.svg?url';
 import tearBottom from '../assets/art/sheet-tear-bottom.svg?url';
 import tearTopFibre from '../assets/art/sheet-tear-top-fibre.svg?url';
@@ -335,17 +336,7 @@ const masks = [
       padding: 22px 24px;
     }
 
-    /* Halftone shadow: the flat ink screen, offset like a misregistered second print. */
-  .point::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    z-index: -1;
-    background: var(--screen-ink);
-    transform: translate(12px, 12px);
-  }
-
-  .point :global(.icon) {
+    .point :global(.icon) {
       margin-bottom: 14px;
     }
   }
