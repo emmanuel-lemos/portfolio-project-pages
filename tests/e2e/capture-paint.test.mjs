@@ -146,6 +146,52 @@ describe('Retro desktop document tools', () => {
     await pressAt(p, SPOTS, (x, y) => p.touchscreen.tap(x, y));
   }, {viewport:{width:390,height:844},hasTouch:true}));
 
+  test('the command prompt: Up/Down history, unknown commands, help, keyboard focus and labels', () => visit(async p => {
+    await launch(p, 'terminal');
+    const input = p.locator('[data-console] textarea');
+    const log = p.locator('[data-console] [role="log"]');
+    const run = async (line) => { await input.fill(line); await input.press('Enter'); };
+    await run('echo one');
+    await run('ver');
+    await input.fill('draft');
+    await input.press('ArrowUp');
+    assert.equal(await input.inputValue(), 'ver');
+    await input.press('ArrowUp');
+    assert.equal(await input.inputValue(), 'echo one');
+    await input.press('ArrowUp');
+    assert.equal(await input.inputValue(), 'echo one', 'the oldest command stays put');
+    await input.press('ArrowDown');
+    assert.equal(await input.inputValue(), 'ver');
+    await input.press('ArrowDown');
+    assert.equal(await input.inputValue(), 'draft', 'Down past the newest command returns the unfinished line');
+    await run('format c:');
+    assert.match(await log.innerText(), /'format' is not recognized as an internal or external command,\s+operable program or batch file\./);
+    await run('help');
+    assert.match(await log.innerText(), /HELP\s+lists the commands[\s\S]*CLS\s+clears the screen[\s\S]*ECHO\s+repeats the text[\s\S]*VER\s+shows the version/);
+    await run('cls');
+    assert.equal(await log.innerText(), '');
+    // A visible focus rectangle while the command line has keyboard focus.
+    await input.focus();
+    assert.equal(await p.locator('[data-console]').evaluate((c) => getComputedStyle(c).outlineStyle), 'dotted');
+    assert.equal(await p.locator('[data-window="terminal"] [data-act="close"]').getAttribute('aria-label'), 'Close: Command Prompt');
+    assert.equal(await p.locator('[data-window="paint"] [data-act="min"]').getAttribute('aria-label'), 'Minimize: Untitled - Paint');
+  }));
+
+  test('the command prompt speaks Portuguese on the Portuguese page', async () => {
+    const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+    const watch = watchErrors(page);
+    try {
+      await page.goto(BASE_URL + '/projects/dashboard-bling#capturas');
+      await launch(page, 'terminal');
+      assert.equal(await page.locator('[data-window="terminal"]').getAttribute('aria-label'), 'Prompt de comando');
+      const input = page.locator('[data-console] textarea');
+      assert.equal(await input.getAttribute('aria-label'), 'Linha de comando');
+      await input.fill('dir'); await input.press('Enter');
+      assert.match(await page.locator('[data-console] [role="log"]').innerText(), /'dir' não é reconhecido como um comando interno\s+ou externo/);
+      assert.deepEqual(watch.errors, []);
+    } finally { await page.close(); }
+  });
+
   test('navigation boots the desktop once and preserves the console session on return', async () => {
     const page = await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'no-preference'});
     const watch = watchErrors(page);

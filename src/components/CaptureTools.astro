@@ -1,4 +1,4 @@
-﻿---
+---
 import type { Locale } from '../i18n';
 import { chrome } from '../content/chrome';
 import Window from './Window.astro';
@@ -10,21 +10,20 @@ import CaptureConsole from './CaptureConsole.astro';
 interface Props { locale: Locale; slug: string }
 const { locale, slug } = Astro.props;
 const os = chrome[locale].gallery;
-const pt = locale === 'pt';
 const apps = [
-  { id: 'terminal', title: pt ? 'Prompt de comando' : 'Command Prompt' },
-  { id: 'paint', title: pt ? 'Sem título - Paint' : 'Untitled - Paint' },
+  { id: 'terminal', title: os.terminal.title },
+  { id: 'paint', title: os.paint.title },
 ] as const;
 ---
 {apps.map(({id, title}) => (
   <Window class="win utility" {title} role="group" aria-label={title} data-window={id} data-state="closed">
     <span slot="title" class="caption"><CaptureIcon name={id}/>{title}</span>
     <span slot="controls" class="actions">
-      <button class="ctl" type="button" data-act="min" aria-label={os.minimize}><PixelIcon name="minimize"/></button>
-      <button class="ctl" type="button" data-act="max" aria-label={os.maximize} data-label-max={os.maximize} data-label-restore={os.restore}>
+      <button class="ctl" type="button" data-act="min" aria-label={`${os.minimize}: ${title}`}><PixelIcon name="minimize"/></button>
+      <button class="ctl" type="button" data-act="max" aria-label={`${os.maximize}: ${title}`} data-label-max={`${os.maximize}: ${title}`} data-label-restore={`${os.restore}: ${title}`}>
         <PixelIcon name="maximize" class="when-normal"/><PixelIcon name="restore" class="when-max"/>
       </button>
-      <button class="ctl" type="button" data-act="close" aria-label={os.closeWindow}><PixelIcon name="close-sm"/></button>
+      <button class="ctl" type="button" data-act="close" aria-label={`${os.closeWindow}: ${title}`}><PixelIcon name="close-sm"/></button>
     </span>
     {id === 'terminal' ? <CaptureConsole {locale} {slug}/> : <CapturePaint {locale}/>}
   </Window>

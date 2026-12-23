@@ -1,38 +1,91 @@
 ---
+import { chrome } from '../content/chrome';
 import type { Locale } from '../i18n';
 interface Props { locale: Locale; slug: string }
 const {locale, slug} = Astro.props;
-const pt = locale === 'pt';
+const t = chrome[locale].gallery.terminal;
+// The help screen, aligned like the classic prompt's: command, then what it does.
+const help = Object.entries(t.help).map(([command, text]) => command.toUpperCase().padEnd(7) + text).join('\n');
 ---
-<div class="console" data-console data-lenis-prevent>
-  <p>Portfolio OS [1.0]<br/>{pt ? 'Volume local' : 'Local volume'} — {slug}</p>
+<div class="console" data-console data-lenis-prevent data-help={help} data-unknown={t.unknown}>
+  <p>Portfolio OS [1.0]<br/>{t.volume} — {slug}</p>
   <div role="log" class="history"></div>
-  <label><span aria-hidden="true">C:\PORTFOLIO&gt;</span><textarea rows="1" data-app-focus aria-label={pt ? 'Linha de comando' : 'Command line'} maxlength="512" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+  <label><span aria-hidden="true">C:\PORTFOLIO&gt;</span><textarea rows="1" data-app-focus aria-label={t.commandLine} maxlength="512" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
 </div>
 <script>
+  /*
+   * A simulated prompt: it only knows HELP, CLS (or CLEAR), ECHO and VER. Every line is written with
+   * textContent, so input is never parsed as markup or run; nothing reaches a shell, the file
+   * system or the network. Up and Down walk back through the commands typed in this session.
+   */
+  const HISTORY_SIZE = 50;
   for (const surface of document.querySelectorAll<HTMLElement>('[data-console]')) {
     const input = surface.querySelector('textarea')!;
-    const history = surface.querySelector<HTMLElement>('[role="log"]')!;
+    const log = surface.querySelector<HTMLElement>('[role="log"]')!;
     const prefix = surface.querySelector('label span')!.textContent;
+    const help = surface.dataset.help ?? '';
+    const unknown = surface.dataset.unknown ?? '';
+    const commands: string[] = [];
+    let recall = -1; // -1: editing a new line; otherwise an index into `commands`
+    let draft = '';
     const resize = () => {
       input.style.height = 'auto';
       input.style.height = input.scrollHeight + 'px';
       surface.scrollTop = surface.scrollHeight;
     };
-    input.addEventListener('input', resize);
+    const respond = (line: string) => {
+      const trimmed = line.trim();
+      const [name = ''] = trimmed.split(/\s+/, 1);
+      switch (name.toLowerCase()) {
+        case '': return '';
+        case 'help': return help;
+        case 'ver': return 'Portfolio OS [1.0]';
+        case 'echo': return trimmed.slice(4).trimStart();
+        default: return unknown.replace('{command}', name);
+      }
+    };
+    const show = (value: string) => {
+      input.value = value;
+      resize();
+      input.setSelectionRange(value.length, value.length);
+    };
+    input.addEventListener('input', () => {
+      recall = -1;
+      resize();
+    });
     input.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' || event.isComposing) return;
+      if (event.isComposing) return;
+      if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !input.value.includes('\n')) {
+        if (!commands.length) return;
+        event.preventDefault();
+        if (event.key === 'ArrowUp') {
+          if (recall === -1) { draft = input.value; recall = commands.length; }
+          recall = Math.max(0, recall - 1);
+          show(commands[recall]);
+        } else if (recall !== -1) {
+          recall += 1;
+          if (recall >= commands.length) { recall = -1; show(draft); }
+          else show(commands[recall]);
+        }
+        return;
+      }
+      if (event.key !== 'Enter') return;
       event.preventDefault();
       const line = input.value;
+      if (line.trim() && commands.at(-1) !== line) {
+        commands.push(line);
+        if (commands.length > HISTORY_SIZE) commands.shift();
+      }
+      recall = -1;
+      draft = '';
       const command = line.trim().toLowerCase();
-      if (command === 'cls' || command === 'clear') history.replaceChildren();
+      if (command === 'cls' || command === 'clear') log.replaceChildren();
       else {
         const entry = document.createElement('div');
-        const response = command === 'help' ? 'help   cls   echo   ver' :
-          command === 'ver' ? 'Portfolio OS [1.0]' : /^echo(?:\s|$)/i.test(line.trim()) ? line.trim().slice(4).trimStart() : '';
+        const response = respond(line);
         entry.textContent = prefix + line + (response ? '\n' + response : '');
-        history.append(entry);
-        if (history.childElementCount > 160) history.firstElementChild?.remove();
+        log.append(entry);
+        if (log.childElementCount > 160) log.firstElementChild?.remove();
       }
       input.value = '';
       resize();
@@ -54,4 +107,6 @@ textarea { display:block; width:100%; min-height:17px; padding:0; margin:0; bord
   background:transparent; color:inherit; caret-color:#f6e9ff; font:inherit; text-indent:13ch;
   resize:none; overflow:hidden; outline:0; border-radius:0; }
 .console:focus-within { border-bottom-color:#bc88df }
+/* Keyboard focus: a dotted inner frame on the console, the classic focus rectangle. */
+.console:has(textarea:focus-visible) { outline:1px dotted #bc88df; outline-offset:-4px }
 </style>

@@ -89,7 +89,7 @@ const breakable = (name: string) => name.split(/(?<=-)|(?=\.)/);
     <div class="screen" data-screen>
       <div class="system-line"><b><i aria-hidden="true"></i> PORTFOLIO OS</b><span>vol / {slug}</span></div>
       <div class="boot" aria-hidden="true">
-        <div><strong>PORTFOLIO BIOS</strong><p>{locale === 'pt' ? 'Inicializando sistema' : 'Initializing system'}<span> ▪</span></p><i></i></div>
+        <div><strong>PORTFOLIO BIOS</strong><p>{os.boot}<span> ▪</span></p><i></i></div>
       </div>
       <div class="desk" role="region" aria-label={os.desktop} data-desk>
         <ul class="icons">
