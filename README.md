@@ -3,7 +3,8 @@
 Project Pages renders the portfolio's case studies at `https://projects.emmanuellemos.dev`
 (`/projects/{slug}` in Portuguese, `/en/projects/{slug}` in English). It is its own application
 and deployment: the main portfolio (`https://emmanuellemos.dev`) is a separate app that only links
-here. Dashboard Bling and Fábrica Ecommerce are registered cases (see "Adding a case study").
+here. Five cases are published: Dashboard Bling, Fábrica Ecommerce, API de Pedidos, CRM Bling and
+the first portfolio (see "Adding a case study").
 
 Stack: Astro 7 (static output), TypeScript, plain CSS, Lenis (smooth anchor scrolling), sharp
 (images); tests with Node's test runner and `playwright-core`. The identity is hacker-zine /
@@ -27,6 +28,9 @@ pnpm dev              # http://localhost:4323/projects/dashboard-bling
 | http://localhost:4323/en/projects/dashboard-bling | English |
 | http://localhost:4323/ | redirects to the PT case study (temporary: there is no project index yet) |
 
+Published cases (each at `/projects/<slug>` and `/en/projects/<slug>`): `dashboard-bling`,
+`fabrica-ecommerce`, `api-pedidos`, `crm-bling` and `emmanuel-portfolio`.
+
 Other scripts:
 
 ```sh
@@ -47,23 +51,27 @@ Port 4323 is fixed (`astro.config.mjs`); the tests expect it unless `BASE_URL` s
 
 ```
 src/
-  art/            Pure TS generators: pixel font, pixel icon system, torn paper, dither, PRNG
+  art/            Pure TS generators and registries: pixel font, contextual pixel icons (icons.ts),
+                  technology logos (logos.ts), desktop launcher sprites (desktop-sprites.ts), torn paper
   assets/art/     Exported artwork (SVG) — output of `pnpm art`; bit field, screen tile, icons, marks
   assets/fonts/   Big Shoulders Display (opsz 72), self-hosted, OFL
-  assets/<slug>/  One folder of images per case (dashboard-bling/); fixtures/<slug>/ for test fixtures
+  assets/<slug>/  One folder of images per published case; fixtures/<slug>/ for test fixtures
+  assets/art/     Also the shared template art, such as the Problem poster (black-cat-4k.jpg)
   assets/contact/ The shared Contact art (Contact Art v2 runtime PNGs: room and portrait, sheets + stills)
   components/     One component per section + Window chrome, Headline, Section, header/footer
   components/art/ Inline artwork components (PixelText, PixelIcon, PixelLogo, TornEdge, TornStrip, RipBand)
   content/
     types.ts      The case-study content model (published case and fixture contracts)
     cases.ts      The registry: published cases (+ fixtures in dev/fixture builds) and build-time validation
-    projects/     One module per published case (dashboard-bling.ts)
-    fixtures/     Fictional cases for development and tests only (sample-case.ts)
-    chrome.ts     Interface labels shared by every case (desktop, Spider, terminal)
+    validation.ts Structural checks run at build time (icons, PT/EN Architecture IDs, Results)
+    projects/     One module per published case
+    fixtures/     Fictional cases for development and tests only (sample case, galleries, 1–6 item cardinality)
+    chrome.ts     Interface labels shared by every case (desktop, Paint, Terminal, Spider, Results terminal)
     contact-scene.ts  The default Contact scene (the cat's room): sprites, loop, monitor rectangle
   i18n.ts         Locales, routes (casePath), section ids and labels, UI strings, portfolio links
   pages/          projects/[slug].astro (PT) and en/projects/[slug].astro (EN): one page per case
-  scripts/        Client scripts: smooth-scroll.ts (Lenis + in-page links), spider.ts (Spider Solitaire)
+  scripts/        Client scripts: smooth-scroll.ts (Lenis, in-page links, scroll settle), gallery-layout.ts
+                  (capture tiling and inspection), capture-paint.ts (Paint), spider.ts (Spider Solitaire)
 tests/e2e/      Browser tests (node:test + Playwright), see tests/README.md
 astro.fixtures.config.mjs  The fixtures build (dist-fixtures/), for development and tests
 scripts/export-art.ts   Writes src/assets/art/ from src/art/ generators (Node ≥22.6 strips types)
@@ -93,8 +101,17 @@ docs/MIGRATION.md       Astro migration: legacy routes, Vercel routing/SEO, rele
 - **The mini desktop** (`Gallery.astro`) tiles proportional captures inside a viewport-sized
   workspace. An edge-aware preview appears on hover or keyboard focus. Focused images meet a
   compact dark context terminal at the frame edge on desktop. Narrow layouts stack the
-  context below the image. The folders, Start, taskbar and Spider Solitaire share the window
-  controller.
+  context below the image. The folders, Start, taskbar and the three applications share the window
+  controller: Spider Solitaire, Paint (a fixed 480×272 bitmap with eight tools, undo, colours and local
+  PNG export) and a simulated command prompt (HELP, CLS, ECHO, VER, Up/Down history; text only, no
+  shell). The desktop boots once, behind a boot screen; keyboard focus arriving on it ends the boot at
+  once instead of being lost, and reduced motion skips it.
+- **Content contract.** Contextual icons come from the shared pixel registry; Problem and
+  Implementation arrange any number of items; Results figures are optional (qualitative results need
+  no numbers); PT and EN must share the same Architecture stage IDs, order, links and default.
+  Details in [docs/ADDING_PROJECT.md](docs/ADDING_PROJECT.md).
+- **Metadata.** Each page has its canonical URL, PT/EN alternates and Open Graph tags, with the case's
+  hero image as the social preview (a 1200px JPEG, `og:image:alt` from its localized alt text).
 - **Technology icons.** Hero stack entries reference IDs from `src/art/logos.ts`. The marquee
   renders the registry's neutral pixel art and swaps each layer to its brand palette on hover
   and keyboard focus.
@@ -110,8 +127,9 @@ docs/MIGRATION.md       Astro migration: legacy routes, Vercel routing/SEO, rele
   The type picks the default label (`resourceLabels` in `i18n.ts`, PT and EN) and glyph (code,
   picture, page, screen, arrow); `label`/`icon` override them. No `resource`, no link.
 - **Validation.** The published schema requires every section in both languages. Registry
-  validation checks missing content, mandatory Hero and Results elements, pipeline stages,
-  malformed or duplicate slugs, reserved screenshot IDs, and invalid resource URLs.
+  validation checks missing content, mandatory Hero and Results elements, contextual icon and logo
+  names, PT/EN Architecture structure, Results checks and figures, malformed or duplicate slugs,
+  reserved screenshot IDs, and invalid resource URLs; the build fails with the exact field.
 
 ## Adding a case study
 
@@ -134,9 +152,11 @@ otherwise measured by hand-run scripts). The site is **not** cross-browser valid
 
 ### Verified
 
-- **Scrolling.** Lenis eases wheel and trackpad scrolling (lerp 0.08, ×0.9); it does not snap
-  section by section, and there is no CSS scroll-snap: scrolling stops wherever the input ends.
-  Touch and keyboard scroll natively; with reduced motion Lenis is off. In-page links land each
+- **Scrolling.** Lenis eases wheel and trackpad scrolling (lerp 0.08, ×0.9). There is no CSS
+  scroll-snap; instead a vertical wheel or one-finger touch gesture that ends within
+  min(14% of the viewport, 120px) of a section entry it was heading towards settles on that entry,
+  and the next small gesture can leave it (keyboard, pointer, dialogs and anchor jumps are left
+  alone). Touch and keyboard scroll natively; with reduced motion Lenis is off. In-page links land each
   section below the sticky header and go into history, and back/forward return to the previous
   positions (tests: navigation).
 - **One view per screen.** The Hero and the Summary each fit below the header at 1280×800,
@@ -174,7 +194,8 @@ otherwise measured by hand-run scripts). The site is **not** cross-browser valid
   covered per mode (tests: spider). Closing and reopening its window resumes the game in progress
   (cards, moves, score, mode and undo history); only "New game" starts over. Deals count as moves
   and cost no score.
-- **Content.** The project period is 2026 in both languages, from one constant in `cases.ts`. The
+- **Content.** Dashboard Bling's period is 2026 in both languages, from one constant in
+  `projects/dashboard-bling.ts`. The
   Google Sheets sync (every 5 minutes, per the source repository) and the Looker Studio dashboard
   that reads the sheet are described as separate steps; the page claims no real-time behaviour and
   no automatic Looker refresh. PT and EN carry the same facts (tests: routes, for the period).

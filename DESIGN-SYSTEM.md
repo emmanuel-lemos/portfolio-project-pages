@@ -162,7 +162,7 @@ Contact V3: the plate behind the Contact dialog (the pixel-art room carries that
   sheet's edges. Three scales (long swells, uneven notches, occasional bites and tongues), a white
   fibre that is a hairline most of the way and widens where the paper peeled. Used as CSS masks at
   natural size (cropped, never stretched; 36px deep on phones), so it never reads as a zigzag.
-- **Problem artwork** (`src/assets/banners/black-cat-4k.jpg`, a copy of the 3840×2160 `/banners/2.jpg`):
+- **Problem artwork** (`src/assets/art/black-cat-4k.jpg`, shared template art for every case; a copy of the 3840×2160 `/banners/2.jpg`):
   a `<Picture>` with AVIF (4:4:4 colour, q70) and a WebP fallback at 1920/2880/3840w, never enlarged;
   1× screens get 1920 or 2880, dense screens the full 3840. The eyes' centre is at 76.02% × 48.56%
   of the image, and the image is translated by those fractions so the eyes land exactly on

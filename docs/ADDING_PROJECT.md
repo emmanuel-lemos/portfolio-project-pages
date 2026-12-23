@@ -132,7 +132,9 @@ screenshots: [
 Ids must be unique and not `spider`, `folder-shots` or `folder-games` (the desktop's own windows).
 Captures tile automatically in a fixed desktop. The first capture gets a larger size budget when
 space permits. The preview and inspection terminal use the localized title, context, and description.
-The shared desktop handles placement and interaction for every case.
+The shared desktop handles placement and interaction for every case, including its three
+applications (Paint, the simulated command prompt and Spider Solitaire), whose labels live in
+`src/content/chrome.ts`: a case never adds desktop strings or components of its own.
 
 Architecture stages accept a contextual pixel icon ID, or `{ context: iconId, technology: logoId }`
 to pair it with a logo from the shared logo registry. The selector draws these logos in brand colors.
@@ -206,4 +208,4 @@ content type in `types.ts`, an entry in `validateCase`'s `needs`, and a `case` i
 
 ## 12. Working examples
 
-See `src/content/projects/dashboard-bling.ts` and `src/content/projects/fabrica-ecommerce.ts` for complete bilingual records.
+Every file in `src/content/projects/` is a complete bilingual record. `dashboard-bling.ts` and `fabrica-ecommerce.ts` carry verified figures; `api-pedidos.ts` is qualitative only (no figures); `crm-bling.ts` and `emmanuel-portfolio.ts` show how a migrated case records, in its header comment, what was checked against the source and what was left out.
