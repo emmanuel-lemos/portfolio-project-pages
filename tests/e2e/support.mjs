@@ -19,6 +19,10 @@ export const LANGS = ['pt', 'en'];
 export const ROUTES = { pt: '/projects/dashboard-bling', en: '/en/projects/dashboard-bling' };
 export const pageUrl = (lang) => BASE_URL + ROUTES[lang];
 
+/** The published cases, in registry order (src/content/cases.ts): the production build and the 404 pool. */
+export const PUBLISHED_SLUGS = ['dashboard-bling', 'fabrica-ecommerce', 'api-pedidos', 'crm-bling', 'emmanuel-portfolio'];
+export const casePathOf = (lang, slug) => (lang === 'en' ? '/en' : '') + '/projects/' + slug;
+
 /** Dashboard Bling's section ids, in page order. They are the same in both languages. */
 export const SECTION_IDS = ['visao-geral', 'resumo', 'problema', 'solucao', 'capturas', 'arquitetura', 'implementacao', 'resultados', 'contato'];
 

@@ -16,18 +16,16 @@ was a toggle on the same path. The main portfolio links all five as
 | Legacy route | Previous behaviour | Available content | Treatment | Release status |
 | --- | --- | --- | --- | --- |
 | `/projects/dashboard-bling` | case study (200) | ported: the Astro case | **Preserve** (same URL) + new `/en/projects/dashboard-bling` | ready |
-| `/projects/api-pedidos` | case study (200) | old PT/EN content (`src/data/projects/api-pedidos/`, 35 files) and 5 images, in git history only | **Port** (owner review of facts and art, then a `CaseStudy`) | **blocker**: 404 if released today |
-| `/projects/crm-bling` | case study (200) | old PT/EN content and 5 images, history only | **Port** | **blocker** |
-| `/projects/emmanuel-portfolio` | case study (200) | old PT/EN content and 12 images, history only | **Port** | **blocker** |
+| `/projects/api-pedidos` | case study (200) | old PT/EN copy and 5 images from `c424702`, facts checked against the source repository | ported at the original path and `/en/projects/api-pedidos` | owner review |
+| `/projects/crm-bling` | case study (200) | old PT/EN copy and 4 images from `c424702`; the old "FastAPI middleware" is not in the source and was dropped | ported at the original path and `/en/projects/crm-bling` | owner review |
+| `/projects/emmanuel-portfolio` | case study (200) | old PT/EN copy and 10 of its 12 images from `c424702` (the architecture card and a near-duplicate skills capture left out) | ported at the original path and `/en/projects/emmanuel-portfolio` | owner review |
 | `/projects/fabrica-ecommerce` | case study (200) | bilingual copy and original artwork recovered from `c424702` | ported at the original path and `/en/projects/fabrica-ecommerce` | local owner review |
 | `/projects/example` | not registered (not-found screen) | template data only | **Retire** (never public) | ready |
 | any other path | not-found screen, 200, random redirect | — | custom HTTP 404, continuation to a random published case upon activation | ready (verify on Preview) |
 
-No other destination exists for the three unported cases, so there is no legitimate redirect target:
-redirecting them to Dashboard Bling or to the portfolio would hide a missing page behind an
-unrelated one. Each needs a real port (`docs/ADDING_PROJECT.md`) with its facts checked against
-its source (the old Dashboard Bling copy, for one, claimed a FastAPI middleware the code never had).
-The alternative is an owner decision to retire them, with the portfolio's links updated first.
+All five cases the portfolio links to are now ported at their original paths, each with an English
+route. Their facts were checked against the source repositories; anything the code does not show
+was left out instead of repeated (see the header comment of each `src/content/projects/<slug>.ts`).
 The content can be recovered with `git show c424702:src/data/projects/<slug>/...` and
 `git show c424702:public/projects/<slug>/...`.
 
@@ -61,8 +59,7 @@ favicon.
 
 ## Release blockers (before merging into `main`)
 
-1. The three unported legacy cases linked from the portfolio (port them, or retire them after the
-   portfolio links change).
+1. Owner review of the three newly ported cases (API de Pedidos, CRM Bling, first portfolio).
 2. The Preview's HTTP checks (`pnpm test:preview`) passing: 307 on `/`, 404 on unknown paths,
    trailing-slash redirect, and 200 on each published case in both languages.
 3. Visual acceptance of the Preview by the owner.

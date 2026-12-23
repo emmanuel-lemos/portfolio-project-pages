@@ -20,10 +20,12 @@ const headers = process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { 'x-vercel-protec
 const get = (path) => fetch(base + path, { redirect: 'manual', headers });
 
 const CASE = { pt: '/projects/dashboard-bling', en: '/en/projects/dashboard-bling' };
-const PUBLISHED = [...Object.values(CASE), '/projects/fabrica-ecommerce', '/en/projects/fabrica-ecommerce'];
+// Every case the main portfolio links to, all ported (docs/MIGRATION.md), in both languages.
+const SLUGS = ['dashboard-bling', 'fabrica-ecommerce', 'api-pedidos', 'crm-bling', 'emmanuel-portfolio'];
+const PUBLISHED = SLUGS.flatMap((slug) => [`/projects/${slug}`, `/en/projects/${slug}`]);
 const UNKNOWN = ['/caminho-qualquer', '/projects/nao-existe', '/en/projects/does-not-exist', '/projects/a/b/c/d'];
-// Linked from the main portfolio and served by the old app; not in the Astro registry yet (docs/MIGRATION.md).
-const LEGACY = ['/projects/api-pedidos', '/projects/crm-bling', '/projects/emmanuel-portfolio'];
+// The old app's template route, retired (never public).
+const RETIRED = ['/projects/example', '/en/projects/example'];
 
 test('the deployment is reachable (not behind the login wall)', { skip }, async () => {
   const response = await get(CASE.pt);
@@ -60,11 +62,8 @@ test('unknown paths answer 404 with the custom page (no SPA fallback, no redirec
   }
 });
 
-test('legacy case routes not yet ported answer 404, not a 200 fallback (release blocker until treated)', { skip }, async () => {
-  for (const path of LEGACY) {
-    assert.equal((await get(path)).status, 404, path);
-    assert.equal((await get('/en' + path)).status, 404, '/en' + path);
-  }
+test('the retired template route answers 404, not a 200 fallback', { skip }, async () => {
+  for (const path of RETIRED) assert.equal((await get(path)).status, 404, path);
 });
 
 test('the brand icons are served', { skip }, async () => {

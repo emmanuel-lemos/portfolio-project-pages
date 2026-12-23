@@ -12,7 +12,10 @@ import { pixelIconNames } from '../art/icons';
 import { logoNames } from '../art/logos';
 import { pixelSupports } from '../art/pixels';
 import { contactLabels, caseSectionIds, locales, type SectionId } from '../i18n';
+import { apiPedidos } from './projects/api-pedidos';
+import { crmBling } from './projects/crm-bling';
 import { dashboardBling } from './projects/dashboard-bling';
+import { emmanuelPortfolio } from './projects/emmanuel-portfolio';
 import { fabricaEcommerce } from './projects/fabrica-ecommerce';
 import type { CaseContent, CaseStudy, FixtureCase } from './types';
 import { iconIssues, pipelineIssues, resultsIssues } from './validation';
@@ -131,7 +134,7 @@ export function validatePublishedCase(study: CaseStudy): CaseStudy {
   return study;
 }
 
-export const publishedCases: readonly CaseStudy[] = [dashboardBling, fabricaEcommerce].map(validatePublishedCase);
+export const publishedCases: readonly CaseStudy[] = [dashboardBling, fabricaEcommerce, apiPedidos, crmBling, emmanuelPortfolio].map(validatePublishedCase);
 
 function register(list: readonly (CaseStudy | FixtureCase)[]): (CaseStudy | FixtureCase)[] {
   const slugs = list.map((study) => study.slug);

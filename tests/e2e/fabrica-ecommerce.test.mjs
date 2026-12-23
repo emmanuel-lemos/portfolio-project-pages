@@ -1,7 +1,7 @@
 import { assertTiles, galleryGeometry } from './gallery-geometry.mjs';
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_URL, LANGS, ROUTES, SECTION_IDS, launchBrowser, overflowX } from './support.mjs';
+import { BASE_URL, LANGS, PUBLISHED_SLUGS, ROUTES, SECTION_IDS, casePathOf, launchBrowser, overflowX } from './support.mjs';
 
 const ROUTE = { pt: '/projects/fabrica-ecommerce', en: '/en/projects/fabrica-ecommerce' };
 const LANG = { pt: 'pt-BR', en: 'en' };
@@ -239,14 +239,15 @@ describe('Fábrica Ecommerce', () => {
       }
     });
 
-    for (const [random, target] of [[0, ROUTES[locale]], [0.999, ROUTE[locale]]]) {
+    const pool = PUBLISHED_SLUGS.map((slug) => casePathOf(locale, slug));
+    for (const [random, target] of [[0, pool[0]], [0.999, pool.at(-1)]]) {
       test(`${locale}: 404 V5 routes to ${target} from the published pool`, async () => {
         const path = (locale === 'en' ? '/en' : '') + '/projects/not-published';
         const { page, response, errors, close } = await open(browser, path, { missing: true, random });
         try {
           assert.equal(response.status(), 404);
-          const pool = await page.getByRole('button').evaluate((button, locale) => JSON.parse(button.dataset.destinations)[locale], locale);
-          assert.deepEqual(pool, [ROUTES[locale], ROUTE[locale]]);
+          const offered = await page.getByRole('button').evaluate((button, locale) => JSON.parse(button.dataset.destinations)[locale], locale);
+          assert.deepEqual(offered, pool, 'the pool is every published case, in registry order');
           const arrived = page.waitForResponse((response) => response.url() === BASE_URL + target && response.request().isNavigationRequest());
           await page.keyboard.press('Space');
           assert.equal((await arrived).status(), 200);
