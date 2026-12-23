@@ -5,13 +5,24 @@ import appsScript from '../../assets/crm-bling/apps-script.webp';
 import type { CaseStudy, HeroContent } from '../types';
 
 /*
- * Content and original WebPs from the bilingual legacy case at c424702 (src/data/projects/crm-bling).
- * Checked against the source repository (github.com/emmanuel-lemos/api-crm-bling): the pipeline is
- * Python (Bling OAuth2, incremental and historical sync, JSON cache, gspread); there is no FastAPI
- * server in the code or its requirements, so the legacy "FastAPI middleware" is not repeated. The
- * daily queue and the VIP / follow-up rules run in Google Apps Script inside the spreadsheet (the
- * capture shows gerarFilaCRM with LIMITE_DIARIO = 20). The 120+ and 10k+ figures are the legacy
- * case's own outcome statements about the client's data; the repository cannot show them.
+ * Content and original WebPs from the bilingual legacy case at c424702 (src/data/projects/crm-bling),
+ * rewritten against the source repository (github.com/emmanuel-lemos/api-crm-bling, one commit,
+ * 2026-08). The repository starts from the Dashboard Bling codebase (api_bling_bot_social_media: same
+ * layout, OAuth2, Sheets writer, tray app and bots) and extends it: bling_api.py, sync.py, sheets.py
+ * and main.py were rewritten and grown (paged requests with retries, the historical mode, contact
+ * lookup with a JSON cache, phone cleaning), and historico.py, reconciliar_cache.py, rebuild_crm.py
+ * and cache.py were added. Customer aggregation runs in the spreadsheet (a QUERY builds
+ * CLIENTES_BASE_RAW; rebuild_crm.py copies it to CLIENTES_BASE as values, main.py says so too);
+ * clientes.py holds a Python aggregation that no entry point calls, so the case does not present it.
+ * There is no FastAPI in the code or its requirements. The Apps Script is not in the repository: the
+ * queue is described only as far as the capture shows (gerarFilaCRM, finalizarAtendimentoCRM, the
+ * CRM_HOJE / CRM_CONTROLE / CRM_HISTORICO sheets, LIMITE_DIARIO = 20, a configured limit).
+ *
+ * Unverified outcome statements, kept here for provenance and not shown as figures: the legacy case
+ * (c424702) claimed "120+" new valid registrations and "10k+" consolidated sales, and the live legacy
+ * page also showed "650+" valid customers. The repository has no data that backs or refutes them; its
+ * only log is one incremental run that collected 338 orders. They can return once the owner provides a
+ * source.
  */
 const repository = 'https://github.com/emmanuel-lemos/api-crm-bling';
 const technologies: HeroContent['stack']['items'] = ['bling', 'python', 'json', 'sheets', 'apps-script'];
@@ -48,43 +59,43 @@ export const crmBling: CaseStudy = {
       title: { pt: 'Scripts de automação', en: 'Automation scripts' },
       context: { pt: 'Google Apps Script', en: 'Google Apps Script' },
       description: {
-        pt: 'Os scripts gerarFilaCRM e finalizarAtendimentoCRM montam a fila diária e encerram o atendimento atualizando histórico, retornos e controles.',
-        en: 'The gerarFilaCRM and finalizarAtendimentoCRM scripts build the daily queue and close each day by updating history, follow-ups, and controls.',
+        pt: 'gerarFilaCRM lê a CLIENTES_BASE e monta a fila em CRM_HOJE, com LIMITE_DIARIO = 20; finalizarAtendimentoCRM fecha o dia sobre CRM_HOJE, CRM_CONTROLE e CRM_HISTORICO.',
+        en: 'gerarFilaCRM reads CLIENTES_BASE and builds the queue in CRM_HOJE, with LIMITE_DIARIO = 20; finalizarAtendimentoCRM closes the day over CRM_HOJE, CRM_CONTROLE, and CRM_HISTORICO.',
       },
       alt: { pt: 'Editor do Apps Script com as funções gerarFilaCRM e finalizarAtendimentoCRM.', en: 'Apps Script editor showing the gerarFilaCRM and finalizarAtendimentoCRM functions.' },
     },
   ],
   content: {
     pt: {
-      title: 'CRM Inteligente de Clientes — Emmanuel Lemos',
-      description: 'Estudo de caso de um CRM que transforma as vendas do ERP Bling em uma fila diária priorizada, com Python, Google Sheets e Google Apps Script.',
+      title: 'CRM de Clientes sobre o ERP Bling — Emmanuel Lemos',
+      description: 'Estudo de caso de um CRM que estende o pipeline do Dashboard Bling: os pedidos do ERP viram uma base de clientes no Google Sheets e uma fila diária de atendimento no Google Apps Script.',
       hero: {
-        headline: [[{ text: 'CRM Inteligente' }], [{ text: 'de Clientes', accent: true }]],
-        description: 'Uma plataforma de relacionamento que transforma dados de vendas do ERP em um fluxo automatizado de CRM, com sincronização incremental, reconstrução histórica, cache inteligente e priorização automática de clientes.',
+        headline: [[{ text: 'CRM de clientes' }], [{ text: 'sobre o ERP Bling', accent: true }]],
+        description: 'Uma extensão do pipeline do Dashboard Bling que importa o histórico de pedidos do ERP, padroniza os contatos e alimenta uma base de clientes no Google Sheets. No Apps Script, uma fila diária, configurada para até 20 clientes, organiza o atendimento.',
         cta: { label: 'Ver projeto', href: '#resumo' },
         image: { src: crmLaptop, alt: 'Notebook exibindo a planilha da fila diária do CRM.' },
         stack: { label: 'Tecnologias do projeto', items: technologies },
         log: {
           title: 'crm.log',
           lines: [
-            { text: '# fluxo diário do CRM', tone: 'cmd' },
-            { text: 'sincronização incremental', tone: 'info' },
-            { text: 'clientes consolidados', tone: 'info' },
+            { text: '# fluxo do CRM', tone: 'cmd' },
+            { text: 'pedidos → PEDIDOS_RAW', tone: 'info' },
+            { text: 'rebuild CLIENTES_BASE', tone: 'info' },
             { text: 'gerarFilaCRM()', tone: 'info' },
             { text: 'finalizarAtendimentoCRM()', tone: 'dim' },
           ],
         },
       },
       summary: {
-        headline: [[{ text: 'Visão geral' }], [{ text: 'do projeto.', accent: true }]],
-        lead: 'O projeto centraliza os clientes do ERP Bling em um CRM estruturado: uma base única com histórico de compras, perfil, ticket médio, valor gasto e informações para relacionamento, no lugar de dados dispersos.',
+        headline: [[{ text: 'Dos pedidos' }], [{ text: 'à base de clientes.', accent: true }]],
+        lead: 'O CRM parte do código do Dashboard Bling (autenticação OAuth2 no Bling, sincronização de pedidos e gravação no Google Sheets) e o amplia para outro objetivo: reunir os clientes que aparecem nos pedidos e organizar quem a equipe deve contatar a cada dia.',
         role: {
           label: 'Meu papel',
-          body: [{ text: 'Desenvolvimento solo: importação histórica, sincronização incremental, ranqueamento de clientes, follow-ups, segmentação VIP e regras que geram a fila diária de atendimento.' }],
+          body: [{ text: 'Desenvolvimento solo. Ampliei o pipeline com a importação histórica retomável, a busca e a padronização dos contatos, a reconciliação do cache e a reconstrução da base de clientes, e escrevi os scripts do Apps Script que montam a fila diária.' }],
         },
         panel: {
           eyebrow: 'Ficha do projeto',
-          name: 'CRM Inteligente de Clientes',
+          name: 'CRM de Clientes · Bling',
           facts: [
             { label: 'Cliente', value: 'Empresa do varejo' },
             { label: 'Categoria', value: 'CRM · Automação de dados' },
@@ -98,105 +109,104 @@ export const crmBling: CaseStudy = {
         },
       },
       problem: {
-        headline: [[{ text: 'O desafio' }], [{ text: 'do relacionamento.', accent: true }]],
-        intro: 'Sem uma base única, a equipe comercial não sabia com clareza quem atender primeiro.',
+        headline: [[{ text: 'Clientes espalhados' }], [{ text: 'pelos pedidos.', accent: true }]],
+        intro: 'O Dashboard Bling já levava os pedidos ao Google Sheets, mas cada linha era uma venda, não um cliente. Organizar o atendimento exigia partir desses pedidos.',
         points: [
-          { icon: 'platforms', title: 'Contexto', text: 'As informações dos clientes estavam distribuídas no ERP, dificultando acompanhamento, segmentação e relacionamento.' },
-          { icon: 'pipeline', title: 'Desafios', text: 'Sincronização incremental, importação histórica, remoção de duplicidades, cache e priorização por regras de negócio.' },
-          { icon: 'targets', title: 'Objetivo', text: 'Um CRM que gere todos os dias uma fila priorizada, preservando histórico, follow-ups e indicadores comerciais.' },
+          { icon: 'platforms', title: 'Histórico fora da base', text: 'A sincronização recorrente cobre uma janela recente de dias; os pedidos mais antigos não chegavam à base.' },
+          { icon: 'sheet', title: 'Contatos inconsistentes', text: 'Telefones com DDI, pontuação ou dígitos faltando dificultavam reconhecer o mesmo cliente e entrar em contato.' },
+          { icon: 'targets', title: 'Sem ordem de atendimento', text: 'Sem uma fila definida, a equipe não tinha como saber quem contatar primeiro nem registrar o retorno.' },
         ],
       },
       solution: {
-        headline: [[{ text: 'Uma solução' }], [{ text: 'para o fluxo comercial.', accent: true }]],
-        lead: 'Um pipeline em Python, o Google Sheets e o Google Apps Script automatizam a extração, a consolidação e a priorização dos clientes.',
-        detail: 'Sincronização incremental, reconstrução histórica, cache, validação de dados e regras de negócio mantêm o CRM atualizado com o ERP, evitam requisições desnecessárias e geram a fila diária da equipe comercial.',
+        headline: [[{ text: 'Um CRM sobre' }], [{ text: 'o pipeline existente.', accent: true }]],
+        lead: 'Em vez de um sistema novo, o CRM reaproveita o pipeline Python do Dashboard e acrescenta duas camadas: a base de clientes no Google Sheets e a fila de atendimento no Google Apps Script.',
+        detail: 'O Python cuida do que depende da API do Bling: importar o histórico, buscar os contatos e padronizar os pedidos. A consolidação por cliente fica em consultas da planilha, e as regras de atendimento ficam no Apps Script, junto de quem usa a fila.',
         steps: [
-          { icon: 'extract', title: 'Extração', text: 'Obtém as vendas do ERP em modo incremental ou histórico.' },
-          { icon: 'processing', title: 'Processamento', text: 'Consolida clientes, valida dados e calcula métricas comerciais.' },
-          { icon: 'metrics', title: 'Priorização', text: 'Classifica clientes por follow-up, histórico e regras de negócio.' },
-          { icon: 'messages', title: 'Fluxo do CRM', text: 'Gera a fila diária, mantém o histórico e controla os clientes VIP.' },
+          { icon: 'extract', title: 'Importar', text: 'Trazer os pedidos aprovados do ERP, inclusive os antigos.' },
+          { icon: 'processing', title: 'Padronizar', text: 'Limpar os telefones e completar os dados de contato de cada pedido.' },
+          { icon: 'sheet', title: 'Consolidar', text: 'Agrupar os pedidos por cliente em uma base de valores.' },
+          { icon: 'targets', title: 'Priorizar', text: 'Montar a fila do dia e registrar cada atendimento.' },
         ],
       },
       architecture: {
-        headline: [[{ text: 'Automação e' }], [{ text: 'integridade dos dados.', accent: true }]],
-        lead: 'Um pipeline em Python leva as vendas do ERP Bling ao Google Sheets; no Apps Script, regras de negócio e priorização geram o fluxo diário do CRM.',
-        summary: 'O pipeline Python autentica no Bling por OAuth2, sincroniza os pedidos com um cache JSON e grava as bases no Google Sheets. Scripts do Apps Script aplicam as regras e montam a fila diária do CRM.',
+        headline: [[{ text: 'Python, planilha' }], [{ text: 'e Apps Script.', accent: true }]],
+        lead: 'O pipeline Python, herdado do Dashboard Bling e ampliado, grava os pedidos no Google Sheets; consultas da planilha consolidam os clientes e o Apps Script monta a fila diária.',
+        summary: 'O pipeline Python autentica no Bling por OAuth2, busca pedidos e contatos, padroniza os dados e grava a base bruta de pedidos no Google Sheets, com caches JSON locais. Uma consulta da planilha agrupa os pedidos por cliente e um script copia o resultado para uma base de valores, que o Apps Script usa para montar a fila diária.',
         pipeline: {
           label: 'Etapas do fluxo do CRM',
           file: 'pipeline.py',
           defaultId: 'sync',
           items: [
-            { id: 'bling', icon: { context: 'erp', technology: 'bling' }, tab: 'Bling', name: 'ERP Bling', role: 'Fonte das vendas', text: 'A API do Bling, acessada por OAuth2, fornece os pedidos e o detalhe de cada venda.', points: ['Autenticação OAuth2', 'Paginação oficial da API'], tags: ['Bling API'], next: 'then' },
-            { id: 'sync', icon: { context: 'pipeline', technology: 'python', companion: 'json' }, tab: 'Python', name: 'Pipeline Python', role: 'Sincronização e cache', text: 'O pipeline enriquece e normaliza cada pedido; um cache JSON guarda os IDs já sincronizados e o progresso do modo histórico.', points: ['Modo incremental e histórico', 'Retomada a partir do último checkpoint'], tags: ['Python', 'JSON'], next: 'then' },
-            { id: 'sheets', icon: { context: 'sheet', technology: 'sheets' }, tab: 'Sheets', name: 'Google Sheets', role: 'Bases de pedidos e clientes', text: 'Os pedidos chegam a uma base bruta; consultas e a reconstrução da base geram a base consolidada de clientes.', points: ['Base bruta de pedidos', 'Base consolidada de clientes'], tags: ['Google Sheets'], next: 'then' },
-            { id: 'apps-script', icon: { context: 'automation', technology: 'apps-script' }, tab: 'Script', name: 'Google Apps Script', role: 'Regras e automação', text: 'Os scripts montam a fila do dia e, no fim do atendimento, atualizam histórico, retornos e controles.', points: ['Limite diário da fila', 'Histórico e grupo VIP'], tags: ['Apps Script'], next: 'then' },
-            { id: 'crm', icon: 'targets', tab: 'CRM', name: 'Fila do CRM', role: 'Atendimento priorizado', text: 'A equipe comercial trabalha a fila priorizada, com status, interesse e próximos contatos.', points: ['Prioridades e follow-ups', 'Próximo contato registrado'], tags: ['CRM'] },
+            { id: 'bling', icon: { context: 'erp', technology: 'bling' }, tab: 'Bling', name: 'ERP Bling', role: 'Fonte das vendas', text: 'A API do Bling, acessada por OAuth2, fornece os pedidos, o detalhe de cada venda e os dados de contato dos clientes.', points: ['Autenticação OAuth2', 'Pedidos, detalhes e contatos'], tags: ['Bling API'], next: 'then' },
+            { id: 'sync', icon: { context: 'pipeline', technology: 'python', companion: 'json' }, tab: 'Python', name: 'Pipeline Python', role: 'Importação e padronização', text: 'O código do Dashboard, ampliado: modos incremental e histórico, busca de contatos e limpeza de telefones. Caches JSON guardam os IDs já gravados, os contatos e o progresso da importação.', points: ['Modos incremental e histórico', 'Checkpoint por página'], tags: ['Python', 'JSON'], next: 'then' },
+            { id: 'sheets', icon: { context: 'sheet', technology: 'sheets' }, tab: 'Sheets', name: 'Google Sheets', role: 'Pedidos e clientes', text: 'Os pedidos chegam à aba PEDIDOS_RAW; uma consulta agrupa os pedidos por cliente e um script reconstrói a CLIENTES_BASE como valores, pronta para filtros e ordenação.', points: ['PEDIDOS_RAW: um pedido por linha', 'CLIENTES_BASE: um cliente por linha'], tags: ['Google Sheets'], next: 'then' },
+            { id: 'apps-script', icon: { context: 'automation', technology: 'apps-script' }, tab: 'Script', name: 'Google Apps Script', role: 'Fila e fechamento do dia', text: 'gerarFilaCRM lê a CLIENTES_BASE e monta a fila do dia em CRM_HOJE; finalizarAtendimentoCRM fecha o dia sobre CRM_HOJE, CRM_CONTROLE e CRM_HISTORICO.', points: ['Limite diário configurado: 20', 'Abas de fila, controle e histórico'], tags: ['Apps Script'], next: 'then' },
+            { id: 'crm', icon: 'targets', tab: 'CRM', name: 'Fila do CRM', role: 'Atendimento', text: 'A equipe trabalha a fila na planilha e registra status, interesse, último e próximo contato, responsável e resultado.', points: ['Status e resultado de cada contato', 'Próximo contato agendado'], tags: ['CRM'] },
           ],
         },
       },
       implementation: {
-        headline: [[{ text: 'Da extração' }], [{ text: 'ao relacionamento.', accent: true }]],
-        lead: 'Quatro frentes levam a venda do ERP até o próximo contato com o cliente.',
-        timelineLabel: 'Frentes da implementação',
+        headline: [[{ text: 'Do histórico' }], [{ text: 'à base de clientes.', accent: true }]],
+        lead: 'Quatro mecanismos adaptam o pipeline do Dashboard ao CRM.',
+        timelineLabel: 'Mecanismos da implementação',
         sequenceLabel: 'Etapas',
         cards: [
-          { icon: 'pipeline', title: 'Sincronização', text: 'Importação de vendas em modo incremental ou histórico.', sequence: ['ERP', 'Cache', 'Base bruta'] },
-          { icon: 'sheet', title: 'Processamento', text: 'Consolidação de clientes e cálculo das métricas comerciais.', sequence: ['Base bruta', 'Fórmulas', 'CRM'] },
-          { icon: 'targets', title: 'Priorização', text: 'Fila diária baseada em regras de negócio e follow-ups.', sequence: ['Ranking', 'Fila'] },
-          { icon: 'automation', title: 'Fluxo do CRM', text: 'Atualização do histórico, do grupo VIP e dos próximos contatos.', sequence: ['CRM', 'Histórico', 'Retorno'] },
+          { icon: 'pipeline', title: 'Importação retomável', text: 'O modo histórico salva um checkpoint a cada página; ao retomar, pula as páginas concluídas e os IDs já gravados.', sequence: ['Página', 'Pedidos novos', 'Checkpoint'] },
+          { icon: 'product-record', title: 'Contatos padronizados', text: 'Contatos vêm da API com cache local; o telefone perde pontuação e o prefixo 55, e números com menos de 10 dígitos são descartados.', sequence: ['Contato', 'Telefone', 'Pedido'] },
+          { icon: 'sheet', title: 'Base em valores', text: 'Uma consulta agrupa os pedidos por cliente; um script copia o resultado para a CLIENTES_BASE como valores.', sequence: ['PEDIDOS_RAW', 'Consulta', 'CLIENTES_BASE'] },
+          { icon: 'processing', title: 'Cache reconciliado', text: 'Se o cache local se perde, os IDs gravados na PEDIDOS_RAW o reconstroem, sem reimportar tudo da API.', sequence: ['PEDIDOS_RAW', 'IDs', 'Cache'] },
         ],
       },
       results: {
-        headline: [[{ text: 'Resultados' }], [{ text: 'no relacionamento.', accent: true }]],
-        lead: 'O CRM reuniu a base de clientes e passou a indicar todos os dias quem atender primeiro.',
+        headline: [[{ text: 'Uma base de clientes' }], [{ text: 'e uma fila diária.', accent: true }]],
+        lead: 'O CRM transforma os pedidos do ERP em uma base de clientes e em uma fila de atendimento com limite diário configurado.',
         checks: [
-          { title: 'Novos cadastros', detail: 'O CRM evidenciou falhas no cadastro e contribuiu para mais de 120 novos registros válidos.' },
-          { title: 'Vendas consolidadas', detail: 'As vendas foram reunidas em uma base única, com histórico e indicadores comerciais.' },
-          { title: 'Prioridades diárias', detail: 'As regras de negócio geram uma fila priorizada de clientes a cada dia.' },
-          { title: 'CRM centralizado', detail: 'Histórico, follow-ups, grupo VIP e próximos contatos em um único fluxo.' },
+          { title: 'Importação histórica', detail: 'Por páginas, com checkpoint e retomada após interrupções.' },
+          { title: 'Base de clientes', detail: 'Pedidos agrupados por cliente em uma base de valores, pronta para filtros.' },
+          { title: 'Telefones padronizados', detail: 'Números limpos no pipeline e incompletos destacados na planilha.' },
+          { title: 'Fila diária', detail: 'O Apps Script monta a fila do dia, com limite configurado de 20 clientes.' },
         ],
         figures: [
-          { value: '120+', label: 'novos cadastros válidos' },
-          { value: '10k+', label: 'vendas consolidadas' },
-          { value: '20', label: 'clientes na fila diária' },
+          { value: '20', label: 'limite configurado da fila diária' },
+          { value: '2', label: 'modos de importação: incremental e histórico' },
         ],
-        terminal: { command: '# fluxo diário do CRM', status: ['vendas sincronizadas', 'clientes consolidados', 'fila diária gerada', 'histórico atualizado'] },
+        terminal: { command: '# fluxo diário do CRM', status: ['pedidos sincronizados', 'base de clientes reconstruída', 'fila diária gerada', 'dia finalizado'] },
       },
       contact: {
         headline: [[{ text: 'Quer organizar' }], [{ text: 'seus clientes?', accent: true }]],
-        lead: 'Automação de CRM, integrações com ERP e fluxos comerciais inteligentes. Vamos transformar seus processos em soluções escaláveis.',
+        lead: 'Automação de CRM, integrações com ERP e planilhas que organizam o atendimento. Vamos conversar sobre o seu processo.',
       },
     },
     en: {
-      title: 'Smart Customer CRM — Emmanuel Lemos',
-      description: 'Case study of a CRM that turns Bling ERP sales into a prioritized daily queue, built with Python, Google Sheets, and Google Apps Script.',
+      title: 'Customer CRM on Bling ERP — Emmanuel Lemos',
+      description: 'Case study of a CRM that extends the Dashboard Bling pipeline: ERP orders become a customer base in Google Sheets and a daily contact queue in Google Apps Script.',
       hero: {
-        headline: [[{ text: 'Smart Customer' }], [{ text: 'CRM Automation', accent: true }]],
-        description: 'A customer relationship platform that turns ERP sales data into an automated CRM workflow, with incremental synchronization, historical rebuilds, intelligent caching, and customer prioritization.',
+        headline: [[{ text: 'Customer CRM' }], [{ text: 'on Bling ERP', accent: true }]],
+        description: 'An extension of the Dashboard Bling pipeline that imports the ERP’s order history, standardizes contact data, and feeds a customer base in Google Sheets. In Apps Script, a daily queue configured for up to 20 customers organizes follow-ups.',
         cta: { label: 'View project', href: '#resumo' },
         image: { src: crmLaptop, alt: 'Laptop showing the daily CRM queue spreadsheet.' },
         stack: { label: 'Project technologies', items: technologies },
         log: {
           title: 'crm.log',
           lines: [
-            { text: '# daily CRM flow', tone: 'cmd' },
-            { text: 'incremental sync', tone: 'info' },
-            { text: 'customers consolidated', tone: 'info' },
+            { text: '# CRM flow', tone: 'cmd' },
+            { text: 'orders → PEDIDOS_RAW', tone: 'info' },
+            { text: 'rebuild CLIENTES_BASE', tone: 'info' },
             { text: 'gerarFilaCRM()', tone: 'info' },
             { text: 'finalizarAtendimentoCRM()', tone: 'dim' },
           ],
         },
       },
       summary: {
-        headline: [[{ text: 'Project' }], [{ text: 'overview.', accent: true }]],
-        lead: 'The project brings Bling ERP customers into a structured CRM: one base with purchase history, profile, average ticket, total spent, and relationship notes, replacing scattered data.',
+        headline: [[{ text: 'From orders' }], [{ text: 'to a customer base.', accent: true }]],
+        lead: 'The CRM starts from the Dashboard Bling codebase (Bling OAuth2 authentication, order sync, and writing to Google Sheets) and extends it toward a different goal: gathering the customers behind the orders and organizing whom the team should contact each day.',
         role: {
           label: 'My role',
-          body: [{ text: 'Solo developer: historical import, incremental synchronization, customer ranking, follow-ups, VIP segmentation, and the rules that build the daily contact queue.' }],
+          body: [{ text: 'Solo developer. I extended the pipeline with the resumable historical import, contact lookup and cleanup, cache reconciliation, and the customer base rebuild, and wrote the Apps Script functions that build the daily queue.' }],
         },
         panel: {
           eyebrow: 'Project information',
-          name: 'Smart Customer CRM',
+          name: 'Customer CRM · Bling',
           facts: [
             { label: 'Client', value: 'Retail company' },
             { label: 'Category', value: 'CRM · Data automation' },
@@ -210,73 +220,72 @@ export const crmBling: CaseStudy = {
         },
       },
       problem: {
-        headline: [[{ text: 'The relationship' }], [{ text: 'challenge.', accent: true }]],
-        intro: 'Without a single customer base, the sales team had no clear view of whom to contact first.',
+        headline: [[{ text: 'Customers scattered' }], [{ text: 'across orders.', accent: true }]],
+        intro: 'Dashboard Bling already carried orders into Google Sheets, but each row was a sale, not a customer. Organizing follow-ups meant starting from those orders.',
         points: [
-          { icon: 'platforms', title: 'Context', text: 'Customer information was scattered across ERP records, slowing follow-ups, segmentation, and relationship management.' },
-          { icon: 'pipeline', title: 'Challenges', text: 'Incremental updates, historical imports, deduplication, caching, and customer prioritization driven by business rules.' },
-          { icon: 'targets', title: 'Goal', text: 'A CRM that builds a prioritized daily contact list while keeping history, follow-ups, and sales insights together.' },
+          { icon: 'platforms', title: 'History left out', text: 'The recurring sync covers a recent window of days; older orders never reached the base.' },
+          { icon: 'sheet', title: 'Inconsistent contacts', text: 'Phone numbers with country codes, punctuation, or missing digits made it hard to match a customer and reach them.' },
+          { icon: 'targets', title: 'No contact order', text: 'Without a defined queue, the team could not tell whom to contact first or record the follow-up.' },
         ],
       },
       solution: {
-        headline: [[{ text: 'A solution built' }], [{ text: 'around sales workflows.', accent: true }]],
-        lead: 'A Python pipeline, Google Sheets, and Google Apps Script automate customer extraction, consolidation, and prioritization.',
-        detail: 'Incremental synchronization, historical rebuilds, caching, data validation, and business rules keep the CRM in sync with the ERP, avoid unnecessary requests, and build the sales team’s daily queue.',
+        headline: [[{ text: 'A CRM on top of' }], [{ text: 'the existing pipeline.', accent: true }]],
+        lead: 'Rather than a new system, the CRM reuses the Dashboard’s Python pipeline and adds two layers: the customer base in Google Sheets and the contact queue in Google Apps Script.',
+        detail: 'Python handles everything that depends on the Bling API: importing the history, fetching contacts, and standardizing orders. Per-customer consolidation lives in spreadsheet queries, and the contact rules live in Apps Script, next to the people who use the queue.',
         steps: [
-          { icon: 'extract', title: 'Extraction', text: 'Retrieve ERP sales with incremental or historical synchronization.' },
-          { icon: 'processing', title: 'Processing', text: 'Aggregate customers, validate data, and calculate sales metrics.' },
-          { icon: 'metrics', title: 'Prioritization', text: 'Rank customers by follow-ups, purchase history, and business rules.' },
-          { icon: 'messages', title: 'CRM workflow', text: 'Build the daily queue, keep history, and manage VIP follow-ups.' },
+          { icon: 'extract', title: 'Import', text: 'Bring in the ERP’s approved orders, older ones included.' },
+          { icon: 'processing', title: 'Standardize', text: 'Clean the phone numbers and complete each order’s contact data.' },
+          { icon: 'sheet', title: 'Consolidate', text: 'Group orders by customer into a values-only base.' },
+          { icon: 'targets', title: 'Prioritize', text: 'Build the day’s queue and record each contact.' },
         ],
       },
       architecture: {
-        headline: [[{ text: 'Automation and' }], [{ text: 'data integrity.', accent: true }]],
-        lead: 'A Python pipeline carries Bling ERP sales into Google Sheets; in Apps Script, business rules and prioritization build the daily CRM workflow.',
-        summary: 'The Python pipeline authenticates with Bling over OAuth2, syncs orders with a JSON cache, and writes the bases to Google Sheets. Apps Script functions apply the rules and build the daily CRM queue.',
+        headline: [[{ text: 'Python, spreadsheet,' }], [{ text: 'and Apps Script.', accent: true }]],
+        lead: 'The Python pipeline, inherited from Dashboard Bling and extended, writes orders to Google Sheets; spreadsheet queries consolidate the customers and Apps Script builds the daily queue.',
+        summary: 'The Python pipeline authenticates with Bling over OAuth2, fetches orders and contacts, standardizes the data, and writes the raw order base to Google Sheets, with local JSON caches. A spreadsheet query groups the orders by customer and a script copies the result into a values-only base, which Apps Script uses to build the daily queue.',
         pipeline: {
           label: 'CRM workflow stages',
           file: 'pipeline.py',
           defaultId: 'sync',
           items: [
-            { id: 'bling', icon: { context: 'erp', technology: 'bling' }, tab: 'Bling', name: 'Bling ERP', role: 'Sales source', text: 'The Bling API, reached over OAuth2, provides the orders and each sale’s details.', points: ['OAuth2 authentication', 'Official API pagination'], tags: ['Bling API'], next: 'then' },
-            { id: 'sync', icon: { context: 'pipeline', technology: 'python', companion: 'json' }, tab: 'Python', name: 'Python pipeline', role: 'Synchronization and cache', text: 'The pipeline enriches and normalizes every order; a JSON cache keeps the synced IDs and the historical mode’s progress.', points: ['Incremental and historical modes', 'Resumes from the last checkpoint'], tags: ['Python', 'JSON'], next: 'then' },
-            { id: 'sheets', icon: { context: 'sheet', technology: 'sheets' }, tab: 'Sheets', name: 'Google Sheets', role: 'Order and customer bases', text: 'Orders land in a raw base; queries and the base rebuild produce the consolidated customer base.', points: ['Raw order base', 'Consolidated customer base'], tags: ['Google Sheets'], next: 'then' },
-            { id: 'apps-script', icon: { context: 'automation', technology: 'apps-script' }, tab: 'Script', name: 'Google Apps Script', role: 'Rules and automation', text: 'The scripts build the day’s queue and, at the end of the day, update history, follow-ups, and controls.', points: ['Daily queue limit', 'History and VIP group'], tags: ['Apps Script'], next: 'then' },
-            { id: 'crm', icon: 'targets', tab: 'CRM', name: 'CRM queue', role: 'Prioritized follow-up', text: 'The sales team works through the prioritized queue, with status, interest, and next contacts.', points: ['Priorities and follow-ups', 'Next contact recorded'], tags: ['CRM'] },
+            { id: 'bling', icon: { context: 'erp', technology: 'bling' }, tab: 'Bling', name: 'Bling ERP', role: 'Sales source', text: 'The Bling API, reached over OAuth2, provides the orders, each sale’s details, and the customers’ contact data.', points: ['OAuth2 authentication', 'Orders, details, and contacts'], tags: ['Bling API'], next: 'then' },
+            { id: 'sync', icon: { context: 'pipeline', technology: 'python', companion: 'json' }, tab: 'Python', name: 'Python pipeline', role: 'Import and cleanup', text: 'The Dashboard code, extended: incremental and historical modes, contact lookup, and phone cleanup. JSON caches keep the IDs already written, the contacts, and the import’s progress.', points: ['Incremental and historical modes', 'Checkpoint per page'], tags: ['Python', 'JSON'], next: 'then' },
+            { id: 'sheets', icon: { context: 'sheet', technology: 'sheets' }, tab: 'Sheets', name: 'Google Sheets', role: 'Orders and customers', text: 'Orders land in the PEDIDOS_RAW sheet; a query groups them by customer and a script rebuilds CLIENTES_BASE as values, ready for filtering and sorting.', points: ['PEDIDOS_RAW: one order per row', 'CLIENTES_BASE: one customer per row'], tags: ['Google Sheets'], next: 'then' },
+            { id: 'apps-script', icon: { context: 'automation', technology: 'apps-script' }, tab: 'Script', name: 'Google Apps Script', role: 'Queue and end of day', text: 'gerarFilaCRM reads CLIENTES_BASE and builds the day’s queue in CRM_HOJE; finalizarAtendimentoCRM closes the day over CRM_HOJE, CRM_CONTROLE, and CRM_HISTORICO.', points: ['Configured daily limit: 20', 'Queue, control, and history sheets'], tags: ['Apps Script'], next: 'then' },
+            { id: 'crm', icon: 'targets', tab: 'CRM', name: 'CRM queue', role: 'Follow-up', text: 'The team works through the queue in the spreadsheet and records status, interest, last and next contact, owner, and outcome.', points: ['Status and outcome of each contact', 'Next contact scheduled'], tags: ['CRM'] },
           ],
         },
       },
       implementation: {
-        headline: [[{ text: 'From extraction' }], [{ text: 'to follow-up.', accent: true }]],
-        lead: 'Four areas carry a sale from the ERP to the next customer contact.',
-        timelineLabel: 'Implementation areas',
+        headline: [[{ text: 'From history' }], [{ text: 'to a customer base.', accent: true }]],
+        lead: 'Four mechanisms adapt the Dashboard pipeline to the CRM.',
+        timelineLabel: 'Implementation mechanisms',
         sequenceLabel: 'Steps',
         cards: [
-          { icon: 'pipeline', title: 'Synchronization', text: 'Import sales in incremental or historical mode.', sequence: ['ERP', 'Cache', 'Raw base'] },
-          { icon: 'sheet', title: 'Processing', text: 'Aggregate customers and calculate sales metrics.', sequence: ['Raw base', 'Formulas', 'CRM'] },
-          { icon: 'targets', title: 'Prioritization', text: 'Build the daily queue from business rules and follow-ups.', sequence: ['Ranking', 'Queue'] },
-          { icon: 'automation', title: 'CRM workflow', text: 'Update history, VIP groups, and next contact dates.', sequence: ['CRM', 'History', 'Next contact'] },
+          { icon: 'pipeline', title: 'Resumable import', text: 'Historical mode saves a checkpoint after each page; on resume it skips finished pages and IDs already written.', sequence: ['Page', 'New orders', 'Checkpoint'] },
+          { icon: 'product-record', title: 'Clean contacts', text: 'Contacts come from the API with a local cache; phones lose punctuation and the 55 prefix, and numbers under 10 digits are dropped.', sequence: ['Contact', 'Phone', 'Order'] },
+          { icon: 'sheet', title: 'Values-only base', text: 'A query groups orders by customer; a script copies the result into CLIENTES_BASE as values.', sequence: ['PEDIDOS_RAW', 'Query', 'CLIENTES_BASE'] },
+          { icon: 'processing', title: 'Reconciled cache', text: 'If the local cache is lost, the IDs in PEDIDOS_RAW rebuild it without re-importing everything from the API.', sequence: ['PEDIDOS_RAW', 'IDs', 'Cache'] },
         ],
       },
       results: {
-        headline: [[{ text: 'Results in' }], [{ text: 'customer management.', accent: true }]],
-        lead: 'The CRM brought the customer base together and now shows every day whom to contact first.',
+        headline: [[{ text: 'One customer base,' }], [{ text: 'one daily queue.', accent: true }]],
+        lead: 'The CRM turns ERP orders into a customer base and a contact queue with a configured daily limit.',
         checks: [
-          { title: 'New registrations', detail: 'The CRM exposed missing customer data and contributed to more than 120 new valid registrations.' },
-          { title: 'Sales consolidated', detail: 'Sales records were combined into one customer base with history and sales metrics.' },
-          { title: 'Daily priorities', detail: 'Business rules build a prioritized customer queue every day.' },
-          { title: 'Unified CRM', detail: 'History, follow-ups, VIP management, and next contacts in one workflow.' },
+          { title: 'Historical import', detail: 'Page by page, with checkpoints and resume after interruptions.' },
+          { title: 'Customer base', detail: 'Orders grouped per customer in a values-only base, ready for filters.' },
+          { title: 'Standardized phones', detail: 'Numbers cleaned in the pipeline and incomplete ones highlighted in the sheet.' },
+          { title: 'Daily queue', detail: 'Apps Script builds the day’s queue, with a configured limit of 20 customers.' },
         ],
         figures: [
-          { value: '120+', label: 'new valid registrations' },
-          { value: '10k+', label: 'sales consolidated' },
-          { value: '20', label: 'customers in the daily queue' },
+          { value: '20', label: 'configured daily queue limit' },
+          { value: '2', label: 'import modes: incremental and historical' },
         ],
-        terminal: { command: '# daily CRM flow', status: ['sales synced', 'customers consolidated', 'daily queue built', 'history updated'] },
+        terminal: { command: '# daily CRM flow', status: ['orders synced', 'customer base rebuilt', 'daily queue built', 'day closed'] },
       },
       contact: {
         headline: [[{ text: 'Ready to organize' }], [{ text: 'your customers?', accent: true }]],
-        lead: 'CRM automation, ERP integrations, and smart sales workflows. Let’s turn your processes into scalable solutions.',
+        lead: 'CRM automation, ERP integrations, and spreadsheets that organize follow-ups. Let’s talk about your process.',
       },
     },
   },
