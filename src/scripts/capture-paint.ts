@@ -213,4 +213,3 @@ export function mountPaint(app: HTMLElement) {
     e.preventDefault();
   });
 }
-

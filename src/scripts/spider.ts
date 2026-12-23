@@ -545,4 +545,3 @@ export function mountSpider(root: HTMLElement, text: SpiderText) {
   // The first deal waits until the window is on screen (the desktop calls start once it has opened).
   return { start: newGame };
 }
-

@@ -128,4 +128,3 @@ for (const name of [...pixelIconNames, ...pixelGlyphNames]) {
   writeFileSync(join(out, 'icons', `${name}.svg`), svg(cols, rows, `<path fill="currentColor" d="${d}"/>`, crisp));
 }
 console.log(`  art/icons/*.svg (${pixelIconNames.length} icons + ${pixelGlyphNames.length} glyphs)`);
-
