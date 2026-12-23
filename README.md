@@ -4,7 +4,7 @@ Project Pages renders the portfolio's case studies at `https://projects.emmanuel
 (`/projects/{slug}` in Portuguese, `/en/projects/{slug}` in English). It is its own application
 and deployment: the main portfolio (`https://emmanuellemos.dev`) is a separate app that only links
 here. Five cases are published: Dashboard Bling, Fábrica Ecommerce, API de Pedidos, CRM Bling and
-the first portfolio (see "Adding a case study").
+the personal portfolio (see "Adding a case study").
 
 Stack: Astro 7 (static output), TypeScript, plain CSS, Lenis (smooth anchor scrolling), sharp
 (images); tests with Node's test runner and `playwright-core`. The identity is hacker-zine /

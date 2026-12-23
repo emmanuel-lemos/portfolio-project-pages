@@ -15,6 +15,11 @@
   one-time entrance (stepped reveal, palette fade, the cat rising) and a continuous idle (the city
   scrolling, the cat's 32.7 s gesture loop); a static composition with reduced motion. The window
   card, its copy, actions and language link are gone; the words are in the art.
+- The API de Pedidos, CRM Bling and personal portfolio cases are rewritten against their source
+  repositories: the CRM is presented as an extension of Dashboard Bling without unsourced figures,
+  the API's order lifecycle and permissions follow the code, and the portfolio drops the unsourced
+  "first portfolio", 2024 and Vercel claims. Fábrica's "2 layouts" figure is gone. A browser suite
+  pins each case's reviewed figures, retired claims and PT/EN parity.
 
 ### Removed
 

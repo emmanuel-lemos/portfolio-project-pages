@@ -74,7 +74,9 @@ bus is drawn only behind a single row.
 `figures` is optional: omit it when the project has no verified measurement, and the terminal shows
 the checks alone (no empty pane). When present it lists at least one figure, each with a value and a
 label. Terminal copy can be an explicitly illustrative inventory of verified deliverables. Figures
-can be short values or factual counts of deliverables. Avoid unmeasured business metrics.
+can be short values or factual counts of deliverables. Avoid unmeasured business metrics. The
+reviewed figures of each published case are listed in `tests/e2e/case-facts.test.mjs`: a new or
+changed figure needs a source (note it in the record's header comment) and an entry there.
 
 ## 3. Register it: `src/content/cases.ts`
 
@@ -208,4 +210,4 @@ content type in `types.ts`, an entry in `validateCase`'s `needs`, and a `case` i
 
 ## 12. Working examples
 
-Every file in `src/content/projects/` is a complete bilingual record. `dashboard-bling.ts` and `fabrica-ecommerce.ts` carry verified figures; `api-pedidos.ts` is qualitative only (no figures); `crm-bling.ts` and `emmanuel-portfolio.ts` show how a migrated case records, in its header comment, what was checked against the source and what was left out.
+Every file in `src/content/projects/` is a complete bilingual record, and every one carries figures counted from its source (code, configuration or deliverables). `api-pedidos.ts`, `crm-bling.ts` and `emmanuel-portfolio.ts` show how a migrated case records, in its header comment, what was checked against the source, what was left out, and the provenance of claims that could not be verified.

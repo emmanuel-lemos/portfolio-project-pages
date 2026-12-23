@@ -16,9 +16,9 @@ was a toggle on the same path. The main portfolio links all five as
 | Legacy route | Previous behaviour | Available content | Treatment | Release status |
 | --- | --- | --- | --- | --- |
 | `/projects/dashboard-bling` | case study (200) | ported: the Astro case | **Preserve** (same URL) + new `/en/projects/dashboard-bling` | ready |
-| `/projects/api-pedidos` | case study (200) | old PT/EN copy and 5 images from `c424702`, facts checked against the source repository | ported at the original path and `/en/projects/api-pedidos` | owner review |
-| `/projects/crm-bling` | case study (200) | old PT/EN copy and 4 images from `c424702`; the old "FastAPI middleware" is not in the source and was dropped | ported at the original path and `/en/projects/crm-bling` | owner review |
-| `/projects/emmanuel-portfolio` | case study (200) | old PT/EN copy and 10 of its 12 images from `c424702` (the architecture card and a near-duplicate skills capture left out) | ported at the original path and `/en/projects/emmanuel-portfolio` | owner review |
+| `/projects/api-pedidos` | case study (200) | 5 images from `c424702`; copy rewritten against the source repository (routes, order states and transitions, owner checks, schema history, README roadmap kept as roadmap) | ported at the original path and `/en/projects/api-pedidos` | owner review |
+| `/projects/crm-bling` | case study (200) | 4 images from `c424702`; copy rewritten as an extension of the Dashboard Bling codebase; the old "FastAPI middleware" and the unsourced 120+ / 10k+ / 650+ figures are not shown (provenance kept in the record's header) | ported at the original path and `/en/projects/crm-bling` | owner review |
+| `/projects/emmanuel-portfolio` | case study (200) | 10 of its 12 images from `c424702` (the architecture card and a near-duplicate skills capture left out); copy rewritten as the vanilla-JavaScript personal site, without the unsourced "first portfolio", 2024 and Vercel claims | ported at the original path and `/en/projects/emmanuel-portfolio` | owner review |
 | `/projects/fabrica-ecommerce` | case study (200) | bilingual copy and original artwork recovered from `c424702` | ported at the original path and `/en/projects/fabrica-ecommerce` | local owner review |
 | `/projects/example` | not registered (not-found screen) | template data only | **Retire** (never public) | ready |
 | any other path | not-found screen, 200, random redirect | — | custom HTTP 404, continuation to a random published case upon activation | ready (verify on Preview) |
@@ -59,7 +59,7 @@ favicon.
 
 ## Release blockers (before merging into `main`)
 
-1. Owner review of the three newly ported cases (API de Pedidos, CRM Bling, first portfolio).
+1. Owner review of the three newly ported cases (API de Pedidos, CRM Bling, personal portfolio).
 2. The Preview's HTTP checks (`pnpm test:preview`) passing: 307 on `/`, 404 on unknown paths,
    trailing-slash redirect, and 200 on each published case in both languages.
 3. Visual acceptance of the Preview by the owner.
