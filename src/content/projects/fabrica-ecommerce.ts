@@ -227,7 +227,6 @@ export const fabricaEcommerce: CaseStudy = {
         ],
         figures: [
           { value: '4', label: 'blocos no código de produto' },
-          { value: '2', label: 'layouts em destaque: desktop e celular' },
           { value: '1', label: 'manual de cadastro' },
         ],
         terminal: { command: '# entregas do projeto', status: ['tema personalizado', 'códigos definidos', 'telas adaptadas', 'regras documentadas'] },
@@ -339,7 +338,6 @@ export const fabricaEcommerce: CaseStudy = {
         ],
         figures: [
           { value: '4', label: 'product code segments' },
-          { value: '2', label: 'featured layouts: desktop and mobile' },
           { value: '1', label: 'registration manual' },
         ],
         terminal: { command: '# project deliverables', status: ['theme customized', 'codes defined', 'layouts adapted', 'rules documented'] },

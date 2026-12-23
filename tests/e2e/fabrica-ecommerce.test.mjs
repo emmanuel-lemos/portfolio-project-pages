@@ -156,7 +156,7 @@ describe('Fábrica Ecommerce', () => {
         const results = page.locator('#resultados [data-term]');
         await results.locator('[data-refresh]').click();
         assert.equal(await results.locator('[data-count]').textContent(), '4/4 ok');
-        assert.deepEqual(await results.locator('.value .ink').allTextContents(), ['4', '2', '1']);
+        assert.deepEqual(await results.locator('.value .ink').allTextContents(), ['4', '1']);
 
         const start = page.locator('[data-start]');
         const openSpider = async () => {
