@@ -1,13 +1,13 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE_URL, launchBrowser, watchErrors } from './support.mjs';
+import { BASE_URL, PUBLISHED_SLUGS, launchBrowser, watchErrors } from './support.mjs';
 
 describe('Capture desktop applications', () => {
   let browser;
   before(async () => { browser = await launchBrowser(); });
   after(async () => { await browser?.close(); });
 
-  for (const slug of ['dashboard-bling', 'fabrica-ecommerce']) {
+  for (const slug of PUBLISHED_SLUGS) {
     for (const prefix of ['', '/en']) {
       for (const width of [390, 1440]) {
         test(`${prefix}/projects/${slug} at ${width}px`, async () => {

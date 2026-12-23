@@ -7,10 +7,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { PUBLISHED_SLUGS, casePathOf } from './support.mjs';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 const casePages = ['', 'en/'].flatMap((prefix) =>
-  ['dashboard-bling', 'fabrica-ecommerce'].map((slug) => `${prefix}projects/${slug}/index.html`),
+  PUBLISHED_SLUGS.map((slug) => `${prefix}projects/${slug}/index.html`),
 );
 const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 
@@ -53,9 +54,9 @@ test('both 404 builds offer precisely the localized case routes in the productio
     .map(({ name }) => `/${prefix ? prefix + '/' : ''}projects/${name}`)
     .sort();
   const published = { pt: routes(''), en: routes('en') };
-  assert.ok(published.pt.includes('/projects/dashboard-bling'));
-  assert.ok(published.pt.includes('/projects/fabrica-ecommerce'));
-  assert.ok(published.en.includes('/en/projects/fabrica-ecommerce'));
+  // Exactly the registry: every published case in both languages, nothing else.
+  assert.deepEqual(published.pt, PUBLISHED_SLUGS.map((slug) => casePathOf('pt', slug)).sort());
+  assert.deepEqual(published.en, PUBLISHED_SLUGS.map((slug) => casePathOf('en', slug)).sort());
   const fixtures = fileURLToPath(new URL('../../dist-fixtures/', import.meta.url));
   assert.ok(existsSync(join(fixtures, 'projects/sample-case/index.html')), 'a fixture is built for comparison');
   for (const output of [dist, fixtures]) {
@@ -77,4 +78,9 @@ test('vercel.json: static Astro output, no SPA fallback, a temporary redirect fo
   assert.equal(root.length, 1, 'one rule for /');
   assert.equal(root[0].permanent, false, 'temporary (307) until there is a project index');
   assert.ok(existsSync(join(dist, root[0].destination, 'index.html')), `${root[0].destination} is a built page (no redirect to a 404)`);
+  // Both declarations are needed (Vercel answers with a real 307; astro.config's page serves dev,
+  // preview and any other host), so they must agree: the built / page refreshes to the same target.
+  const page = readFileSync(join(dist, 'index.html'), 'utf8');
+  const refresh = /<meta http-equiv="refresh" content="0;url=([^"]+)"/.exec(page)?.[1];
+  assert.equal(refresh, root[0].destination, 'astro.config.mjs and vercel.json redirect / to the same page');
 });
